@@ -37,7 +37,7 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 .avatar{width:34px;height:34px;border-radius:50%;background:#14532d;border:2px solid #d4af37;display:flex;align-items:center;justify-content:center;font-size:15px;margin:0 auto;overflow:visible}
 .avatar img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
 #avatarPreview{width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid #d4af37;display:none;vertical-align:middle}
-.seat.turn .avatar{box-shadow:0 0 0 3px #ffd700,0 0 16px 5px rgba(255,215,0,.85);transform:scale(1.22);background:#8a6d00;animation:turnPulse 1s ease-in-out infinite alternate}
+.seat.turn .avatar{box-shadow:0 0 0 3px #ffd700,0 0 16px 5px rgba(255,215,0,.85);background:#8a6d00;animation:turnPulse 1s ease-in-out infinite alternate}
 .seat.turn .pname{color:#ffd700;font-weight:800;font-size:13px}
 .turntag{display:inline-block;background:#ffd700;color:#111;font-size:10px;font-weight:800;border-radius:8px;padding:0 7px;line-height:15px;margin-top:1px}
 @keyframes turnPulse{from{box-shadow:0 0 0 3px #ffd700,0 0 8px 2px rgba(255,215,0,.6)}to{box-shadow:0 0 0 4px #ffe873,0 0 20px 7px rgba(255,215,0,.95)}}
@@ -961,6 +961,23 @@ body.ingame{background:#06382a}
 #specPick .box{background:#0d4a5c;border:2px solid rgba(255,215,0,.6);border-radius:16px;padding:18px 22px;text-align:center;color:#fff;max-width:92vw}
 #specPick h3{margin:0 0 6px}#specPick p{margin:0 0 12px;font-size:13px;color:#bfe8ef}
 #specPick .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+
+/* ===== 手动布局编辑：全部部件可拖，偏移存localStorage ===== */
+#layoutBar{display:none;position:absolute;left:50%;top:34px;transform:translateX(-50%);z-index:200;gap:8px;align-items:center;background:rgba(2,26,36,.92);border:1.5px solid #ffd700;border-radius:999px;padding:6px 10px 6px 16px;box-shadow:0 4px 16px rgba(0,0,0,.5);white-space:nowrap}
+#layoutBar .lbTxt{font-size:13px;font-weight:800;color:#ffe873}
+#layoutBar button{padding:6px 16px;font-size:13px;font-weight:800;border-radius:999px}
+#layoutBar .lbReset{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.5)}
+#layoutBar .lbDone{background:linear-gradient(180deg,#ffd94d,#f5a623);color:#7a3b00}
+body.layoutEdit [data-layout]{outline:2px dashed rgba(255,215,0,.9);outline-offset:2px;cursor:move;touch-action:none!important}
+body.layoutEdit [data-layout]::after{content:attr(data-layout-label);position:absolute;left:0;top:0;z-index:99;background:#ffd700;color:#5a3a00;font-size:10px;font-weight:900;line-height:15px;padding:0 6px;border-radius:0 0 7px 0;pointer-events:none;white-space:nowrap}
+body.layoutEdit #watermark,body.layoutEdit .playzone{pointer-events:auto!important}
+body.layoutEdit #controls{visibility:visible!important;pointer-events:auto!important;position:relative}
+body.layoutEdit #hand{position:relative;min-height:64px}
+body.layoutEdit .seat{min-height:56px}
+body.layoutEdit .playzone{min-width:120px;min-height:44px}
+body.layoutEdit #scoreTable{min-height:44px}
+body.layoutEdit #sideBtns{outline-offset:4px}
+.seat .avatar{width:32px;height:32px;flex:none}.seat .avatar img{width:100%;height:100%;object-fit:cover}
 </style></head><body><script>fitApp();setTimeout(fitApp,60);setTimeout(fitApp,400);</script>
 <div id="lobby">
   <div id="hallTop">
@@ -1119,6 +1136,8 @@ body.ingame{background:#06382a}
     <label>装到手机上</label>
     <p class="note">苹果：Safari分享→添加到主屏幕；安卓：浏览器菜单→安装应用。装好后进去直接横屏全屏。以前装过旧版的，先删掉桌面图标再重新添加，才会锁定横屏。</p>
     <div class="row"><button class="btn2" id="installBtn" type="button" style="display:none">安装到主屏幕</button></div>
+    <label>牌桌布局</label>
+    <div class="row"><button class="btn2" type="button" onclick="enterLayoutEdit()">布局编辑</button><span style="font-size:12px;color:#4a6b7a">头像/记分牌/按钮/出牌区/手牌等全部可拖，自动保存</span></div>
     <label>音效</label>
     <div class="row"><button class="btn2" id="settingsSoundBtn" type="button" onclick="toggleSound()">🔊 音效开</button></div>
   </div></div>
@@ -1170,6 +1189,7 @@ body.ingame{background:#06382a}
     <div id="gestureHint"></div>
     <div id="hand"></div>
   </div>
+  <div id="layoutBar"><span class="lbTxt">布局编辑 · 拖动任意部件</span><button type="button" class="lbReset" onclick="resetLayout()">恢复默认</button><button type="button" class="lbDone" onclick="exitLayoutEdit()">完成</button></div>
 </div>
 <div id="modal" onclick="if(event.target===this)closeModal()"><div class="box" id="modalBox"></div></div>
 <!-- 选图input放body层不在旋转大厅里；accept=image/*让iPhone弹系统菜单(照片图库/拍照)，点一张直接返回，不进打勾多选相册 -->
@@ -2115,6 +2135,63 @@ document.querySelectorAll('.codeDigit').forEach((d,i,ds)=>{
     if(t)fillCode(t);});
 });
 try{const savedName=localStorage.getItem('xhb_name');if(savedName)$('name').value=savedName;}catch(e){}
+
+/* ===== 手动布局：全部可拖，偏移存 localStorage，下次自动用 ===== */
+const LAYOUT_KEY='xhb_layout_v1';
+const LAYOUT_ITEMS={seat0:'自己座位',seat1:'右家座位',seat2:'对家座位',seat3:'左家座位',scoreTable:'记分牌',deskScore:'看分条',controls:'按钮组',sideBtns:'侧边按钮',pz0:'自己出牌区',pz1:'右家出牌区',pz2:'对家出牌区',pz3:'左家出牌区',hand:'手牌区',watermark:'水印'};
+let layoutOffsets={},layoutEdit=false,layoutPreview=false,layoutDrag=null;
+function clampLayout(v){v=Math.round(+v||0);return Math.max(-700,Math.min(700,v));}
+function layoutDelta(sx,sy,portrait){return portrait?[sy,-sx]:[sx,sy];}
+function loadLayout(){try{const o=JSON.parse(localStorage.getItem(LAYOUT_KEY)||'{}');layoutOffsets={};
+  for(const k in LAYOUT_ITEMS){if(Array.isArray(o[k]))layoutOffsets[k]=[clampLayout(o[k][0]),clampLayout(o[k][1])];}}catch(e){layoutOffsets={};}}
+function saveLayout(){try{localStorage.setItem(LAYOUT_KEY,JSON.stringify(layoutOffsets));}catch(e){}}
+function applyLayout(){for(const k in LAYOUT_ITEMS){const el=$(k);if(!el)continue;
+  el.dataset.layout=k;el.dataset.layoutLabel=LAYOUT_ITEMS[k];
+  const o=layoutOffsets[k];el.style.translate=o&&(o[0]||o[1])?(o[0]+'px '+o[1]+'px'):'';}}
+function resetLayout(){layoutOffsets={};try{localStorage.removeItem(LAYOUT_KEY);}catch(e){}applyLayout();toastMsg('布局已恢复默认');}
+function layoutPlaceholders(){
+  if(window.S&&S.view)return;
+  for(const k of['seat0','seat1','seat2','seat3'])if(!$(k).innerHTML.trim())
+    $(k).innerHTML='<div class="avatar">玩</div><div class="nameplate"><span class="npName">玩家</span><span class="npCnt">33</span></div>';
+  if(!$('scoreTable').innerHTML.trim())$('scoreTable').innerHTML='<div class="teamLine">我方 0 : 0 对方</div><table><tr><th>玩家</th><th>结算</th><th>抓</th><th>喜</th></tr><tr><td class="nm">玩家</td><td>0</td><td>0</td><td>0</td></tr></table>';
+  for(const k of['pz0','pz1','pz2','pz3'])if(!$(k).innerHTML.trim())$(k).innerHTML='<span class="passTag">出牌区</span>';
+  if(!$('hand').innerHTML.trim())$('hand').innerHTML='<div class="stack"><div class="cards"><div class="pcard"><span class="cr">A</span><span class="cs">♠</span></div></div></div><div class="stack"><div class="cards"><div class="pcard red"><span class="cr">K</span><span class="cs">♥</span></div></div></div>';
+  if(!$('wmRules').textContent)$('wmRules').textContent='3副 · 底分1 · 喜乘法';
+  $('controls').classList.add('show');
+}
+function enterLayoutEdit(){closeBox('settingsBox');
+  layoutPreview=$('table').style.display!=='flex';
+  if(layoutPreview){$('lobby').style.display='none';$('table').style.display='flex';layoutPlaceholders();}
+  layoutEdit=true;document.body.classList.add('layoutEdit');$('layoutBar').style.display='flex';applyLayout();}
+function exitLayoutEdit(){layoutEdit=false;layoutDrag=null;document.body.classList.remove('layoutEdit');
+  $('layoutBar').style.display='none';saveLayout();
+  if(layoutPreview){layoutPreview=false;$('table').style.display='none';$('lobby').style.display='';}
+  toastMsg('布局已保存');}
+document.addEventListener('pointerdown',e=>{
+  if(!layoutEdit||e.target.closest('#layoutBar'))return;
+  const el=e.target.closest('[data-layout]');e.preventDefault();e.stopPropagation();
+  if(!el)return;
+  const k=el.dataset.layout,o=layoutOffsets[k]||[0,0];
+  layoutDrag={k,pid:e.pointerId,x:e.clientX,y:e.clientY,ox:o[0],oy:o[1]};
+  try{el.setPointerCapture(e.pointerId);}catch(err){}
+},true);
+document.addEventListener('pointermove',e=>{
+  if(!layoutEdit||!layoutDrag||e.pointerId!==layoutDrag.pid)return;
+  e.preventDefault();e.stopPropagation();
+  const portrait=matchMedia('(orientation:portrait)').matches;
+  const d=layoutDelta(e.clientX-layoutDrag.x,e.clientY-layoutDrag.y,portrait);
+  layoutOffsets[layoutDrag.k]=[clampLayout(layoutDrag.ox+d[0]),clampLayout(layoutDrag.oy+d[1])];
+  applyLayout();
+},true);
+function endLayoutDrag(e){if(!layoutEdit||!layoutDrag||e.pointerId!==layoutDrag.pid)return;
+  e.preventDefault();e.stopPropagation();layoutDrag=null;saveLayout();}
+document.addEventListener('pointerup',endLayoutDrag,true);
+document.addEventListener('pointercancel',endLayoutDrag,true);
+document.addEventListener('click',e=>{
+  if(layoutEdit&&!e.target.closest('#layoutBar')){e.preventDefault();e.stopPropagation();}
+},true);
+loadLayout();applyLayout();
+
 syncName();renderOpts();
 showSoundBtn();
 </script></body></html>
