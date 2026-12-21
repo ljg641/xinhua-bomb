@@ -156,6 +156,34 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 #sideBtns button .ic{display:block;font-size:14px;line-height:1.1}
 #handwrap{background:transparent;padding-right:54px;padding-left:58px}
 #hand{padding-top:14px}
+/* ===== 分数显示精细化：层次/对齐/正负色/王明摆不挤 ===== */
+#roomInfo{font-size:12px;color:#dff6fa;opacity:.92}
+#phaseInfo{font-weight:800;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+#deskScore{background:rgba(0,0,0,.5);border:1px solid rgba(255,215,0,.75);border-radius:11px;padding:1px 12px 2px;color:#ffd94d;font-size:13px;font-weight:800;letter-spacing:.5px;text-shadow:0 1px 2px rgba(0,0,0,.8);box-shadow:0 1px 5px rgba(0,0,0,.35);font-variant-numeric:tabular-nums}
+#deskScore .dsNum{font-size:16px;line-height:1;color:#ffe873;vertical-align:-1px}
+#scoreTable{background:rgba(2,26,36,.62);border:1px solid rgba(255,215,0,.35);border-radius:8px;font-size:11px;box-shadow:0 3px 10px rgba(0,0,0,.4);overflow:hidden;font-variant-numeric:tabular-nums}
+#scoreTable th{background:rgba(255,215,0,.14);color:#ffe9a8;font-weight:800;font-size:10px;letter-spacing:1px;padding:2px 6px;line-height:14px}
+#scoreTable td{padding:1px 6px;line-height:15px;color:#e8f6f8;text-align:right}
+#scoreTable td.nm{text-align:left;font-weight:600;max-width:52px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#scoreTable td.zero{color:rgba(232,246,248,.45)}
+#scoreTable td.cap{color:#ffd94d;font-weight:700}
+#scoreTable td.xi{color:#ffb3ab;font-weight:800}
+#scoreTable td.jk{color:#ffe873;font-weight:700;white-space:nowrap}
+#scoreTable tr:nth-child(even) td{background:rgba(255,255,255,.04)}
+#scoreTable tr.me td{background:rgba(255,217,77,.22);color:#fff}
+.nameplate{background:rgba(2,26,36,.72);border:1px solid rgba(160,220,230,.3);border-radius:7px;padding:2px 7px 3px;line-height:14px;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.npName{font-size:11px;font-weight:700;color:#fff}
+.npStat{font-size:10px;color:#bfe8ef;font-variant-numeric:tabular-nums}
+.capNum{color:#ffd94d;font-size:12px;font-weight:900}
+.jokerPill{display:inline-block;margin-left:4px;background:rgba(255,215,0,.16);border:1px solid rgba(255,215,0,.65);color:#ffe873;border-radius:8px;padding:0 5px;font-size:10px;font-weight:800;line-height:13px;vertical-align:1px}
+#modal table{font-variant-numeric:tabular-nums;min-width:min(78vw,420px)}
+#modal th{background:rgba(255,215,0,.14);color:#ffe9a8;font-size:12px;letter-spacing:1px;padding:6px 10px}
+#modal td{padding:6px 10px;color:#e8f6f8}
+#modal td.num{text-align:right;font-weight:700}
+#modal td.pos{color:#ffd94d}#modal td.neg{color:#7ee2a8}#modal td.zero{color:rgba(232,246,248,.5)}
+#modal td.xi{color:#ffb3ab;font-weight:800}
+#modal tr:nth-child(even) td{background:rgba(255,255,255,.04)}
+#modal .xiLine{background:rgba(0,0,0,.28);border:1px solid rgba(255,215,0,.3);border-radius:8px;padding:7px 10px;line-height:1.6;color:#ffe9a8}
 /* 矮屏（含浏览器栏）：压缩顶栏/提示/按钮区，给牌桌让出高度 */
 @media(max-height:360px){
 #topbar{height:26px;font-size:12px}
@@ -184,7 +212,7 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
   <div class="card" id="installCard"><b>装到手机上</b>
     <p style="font-size:14px;color:#cdeeda;margin:6px 0">苹果：Safari分享→添加到主屏幕；安卓：浏览器菜单→安装应用。像App一样全屏打开。</p>
     <button class="btn2" id="installBtn" style="display:none">安装到主屏幕</button></div>
-  <div class="card" style="font-size:13px;color:#cdeeda">规则：切牌翻明牌，逆时针问包庄1打3，没人包按明牌找盟友调座；5/10/K捡分，上游奖40，半干全干（全干都是输家捡0分；半干下限5分不变、上限每加一副加20（2副5-40、3副5-60、4副5-80）），4副不包庄，队友不打直接结算。喜分取消特殊喜：2副普通5起/2和5四起，3副普通6起/2和5五起，4副普通8起/2和5七起/王4起，多一张一喜，乘法翻倍不封顶、加法多一张多一喜；匹赖子的不算喜，只按真实同点张数算（如7个K+1王凑8不算喜）。选项说明：洗牌关=按牌序发牌；最后一手可拆关=不能拆炸弹组牌；八王赖子关=4副不带王每人44张。免费版无房主付/AA/钻石，无IP限制/道具/防作弊。</div>
+  <div class="card" style="font-size:13px;color:#cdeeda">规则：切牌翻明牌，逆时针问包庄1打3，没人包按明牌找盟友调座；5/10/K捡分，上游奖40，半干全干（全干都是输家捡0分；半干下限5分不变、上限每加一副加20（2副5-40、3副5-60、4副5-80）），4副不包庄，队友不打直接结算。喜分取消特殊喜：2副普通5起/2和5四起，3副普通6起/2和5五起，4副普通8起/2和5七起/王4起，多一张一喜，乘法翻倍不封顶、加法多一张多一喜；匹赖子的不算喜，只按真实同点张数算（如7个K+1王凑8不算喜）；王喜抓到就算（发牌抓到4张王起算，分开打也算），每人王数在座位明摆。选项说明：洗牌关=按牌序发牌；最后一手可拆关=不能拆炸弹组牌；八王赖子关=4副不带王每人44张。免费版无房主付/AA/钻石，无IP限制/道具/防作弊。</div>
 </div>
 
 <div id="table">
@@ -345,9 +373,10 @@ function render(v){
   S.prevPhase=v.phase;S.view=v;
   $('roomInfo').textContent=`房间号 ${v.code} · 第${v.round}/${v.opts.rounds||'不限'}局 · ${v.opts.decks}副牌`;
   $('wmRules').textContent='新化炸弹 '+ruleText(v.opts);
-  $('deskScore').textContent='桌面分:'+(v.trick?v.trick.points||0:0);
-  $('scoreTable').innerHTML='<table><tr><th>玩家</th><th>历史</th><th>本局抓</th><th>本局喜</th></tr>'+
-    scoreRows(v).map(r=>`<tr class="${r.me?'me':''}"><td>${esc(r.name)}</td><td class="${r.total>0?'pos':r.total<0?'neg':''}">${r.total}</td><td>${r.captured}</td><td>${r.xi}</td></tr>`).join('')+'</table>';
+  $('deskScore').innerHTML=`桌面分 <span class="dsNum">${v.trick?v.trick.points||0:0}</span>`;
+  const showJk=v.opts.decks===4&&v.opts.jokers&&v.players.some(p=>p.jokers!=null);
+  $('scoreTable').innerHTML='<table><tr><th>玩家</th><th>历史</th><th>抓分</th><th>喜</th>'+(showJk?'<th>王</th>':'')+'</tr>'+
+    scoreRows(v).map(r=>`<tr class="${r.me?'me':''}"><td class="nm">${esc(r.name)}</td><td class="${r.total>0?'pos':r.total<0?'neg':'zero'}">${r.total>0?'+':''}${r.total}</td><td class="cap${r.captured?'':' zero'}">${r.captured}</td><td class="xi${r.xi?'':' zero'}">${r.xi}</td>${showJk?`<td class="jk">王×${r.jokers==null?0:r.jokers}${r.jokerXi?`喜${r.jokerXi}`:''}</td>`:''}</tr>`).join('')+'</table>';
   for(const rel of [0,1,2,3]){const el=$('seat'+rel);if(el&&!v.players.some(p=>relSeat(p.seat)===rel))el.innerHTML='';}
   const aSeat=activeSeat(v);
   $('phaseInfo').textContent=(turnText(v)||{lobby:'等待开局',settled:'结算'}[v.phase]||'')+(v.ming?` · 明牌${cardName(v.ming)}`:'');
@@ -368,7 +397,9 @@ function render(v){
     const myTeam=v.teams?v.teams.findIndex(t=>t.includes(v.mySeat)):-1;
     el.className='seat'+(aSeat===p.seat?' turn':'');
     const cnt=p.finished?'第'+p.finished+'名':(v.phase==='cut'?'':p.handCount==null?'?':p.handCount);
-    el.innerHTML=`<div class="avatar">${p.avatar?`<img src="${p.avatar}" alt="">`:esc(p.name[0]||'?')}${cnt!==''?`<span class="countbadge">${cnt}</span>`:''}</div>${aSeat===p.seat?`<div><span class="turntag">${turnTagText(v)}</span></div>`:''}<div class="pname"><span class="nameplate">${esc(p.name)}${rel===0?'(我)':''}${team>=0&&rel!==0?(team===myTeam?'·队友':'·对手'):''}<br>捡分:${p.captured}</span></div>`;}
+    // 王明摆：4副带王时座位显示当前手里王数，已算王喜一并标出（抓到就算，分开打也保留）
+    const jk=(v.opts.decks===4&&v.opts.jokers&&p.jokers!=null)?`<span class="jokerPill">王×${p.jokers}${p.jokerXi?`·喜${p.jokerXi}`:''}</span>`:'';
+    el.innerHTML=`<div class="avatar">${p.avatar?`<img src="${p.avatar}" alt="">`:esc(p.name[0]||'?')}${cnt!==''?`<span class="countbadge">${cnt}</span>`:''}</div>${aSeat===p.seat?`<div><span class="turntag">${turnTagText(v)}</span></div>`:''}<div class="pname"><span class="nameplate"><span class="npName">${esc(p.name)}${rel===0?'(我)':''}${team>=0&&rel!==0?(team===myTeam?'·队友':'·对手'):''}</span><br><span class="npStat">捡分 <b class="capNum">${p.captured}</b>${jk}</span></span></div>`;}
   $('board').className='phase-'+v.phase;
   $('log').textContent=v.log[v.log.length-1]||'';
   // 桌面出牌
@@ -543,24 +574,25 @@ function closeModal(){S.modalKind=null;$('modal').style.display='none';}
 function esc(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 // SCORE-LOGIC-START（纯逻辑，可抽出单测）
 function scoreRows(v){return v.players.map(p=>({name:p.name,seat:p.seat,isBot:!!p.isBot,me:p.seat===v.mySeat,
-  total:p.total||0,captured:p.captured||0,xi:p.xi||0,
+  total:p.total||0,captured:p.captured||0,xi:p.xi||0,jokers:p.jokers,jokerXi:p.jokerXi||0,
   win:p.stats?p.stats.win:null,lose:p.stats?p.stats.lose:null,
   banker:v.banker!=null&&v.banker===p.seat}));}
 // SCORE-LOGIC-END
 function showScore(refresh){const v=S.view;if(!v)return;S.modalKind='score';
   const rows=scoreRows(v),hasStats=rows.some(r=>r.win!=null),hasXi=v.opts.xi!==false;
+  const showJk=v.opts.decks===4&&v.opts.jokers&&rows.some(r=>r.jokers!=null);
   $('modalBox').innerHTML=`<h3 style="text-align:center">记分器 · 第${v.round}/${v.opts.rounds||'不限'}局</h3>
-  <table><tr><th>玩家</th><th>总分</th>${hasStats?'<th>胜/负</th>':''}<th>本局捡分</th>${hasXi?'<th>本局喜分</th>':''}</tr>
-  ${rows.map(r=>`<tr class="${r.me?'me':''}"><td>${esc(r.name)}${r.isBot?'(电脑)':''}${r.me?'（我）':''}${r.banker?' · 包庄':''}</td><td>${r.total>0?'+':''}${r.total}</td>${hasStats?`<td>${r.win}胜/${r.lose}负</td>`:''}<td>${r.captured}</td>${hasXi?`<td>${r.xi}喜</td>`:''}</tr>`).join('')}</table>
+  <table><tr><th>玩家</th><th>总分</th>${hasStats?'<th>胜/负</th>':''}<th>本局捡分</th>${hasXi?'<th>本局喜分</th>':''}${showJk?'<th>王</th>':''}</tr>
+  ${rows.map(r=>`<tr class="${r.me?'me':''}"><td>${esc(r.name)}${r.isBot?'(电脑)':''}${r.me?'（我）':''}${r.banker?' · 包庄':''}</td><td class="num ${r.total>0?'pos':r.total<0?'neg':'zero'}">${r.total>0?'+':''}${r.total}</td>${hasStats?`<td class="num">${r.win}胜/${r.lose}负</td>`:''}<td class="num">${r.captured}</td>${hasXi?`<td class="num xi">${r.xi}喜</td>`:''}${showJk?`<td class="num">王×${r.jokers==null?0:r.jokers}${r.jokerXi?`·喜${r.jokerXi}`:''}</td>`:''}</tr>`).join('')}</table>
   <p class="scoreNote">${v.phase==='settled'?'本局已结算，总分已更新':'对局中实时更新，结算后总分自动更新'}</p>
   <p style="margin-top:12px;text-align:center"><button class="btn" onclick="closeModal()">关闭</button></p>`;
   $('modal').style.display='flex';}
 function showSettle(){const s=S.view.settlement;if(!s)return;S.modalKind='settle';
   $('modalBox').innerHTML=`<h3>本局结算</h3>
   <table><tr><th>玩家</th><th>名次</th><th>捡分</th><th>本局</th><th>总分</th></tr>
-  ${s.players.map((p,i)=>`<tr><td>${p.name}${p.stats?`（胜${p.stats.win}负${p.stats.lose}）`:''}</td><td>${p.finished}</td><td>${p.captured}</td><td>${s.deltas[i]>0?'+':''}${s.deltas[i]}</td><td>${p.total}</td></tr>`).join('')}</table>
+  ${s.players.map((p,i)=>`<tr><td>${p.name}${p.stats?`（胜${p.stats.win}负${p.stats.lose}）`:''}</td><td class="num">${p.finished}</td><td class="num">${p.captured}</td><td class="num ${s.deltas[i]>0?'pos':s.deltas[i]<0?'neg':'zero'}">${s.deltas[i]>0?'+':''}${s.deltas[i]}</td><td class="num ${p.total>0?'pos':p.total<0?'neg':'zero'}">${p.total>0?'+':''}${p.total}</td></tr>`).join('')}</table>
   <p>${s.notes.join('；')}；两队捡分 ${s.teamCaptured.join(' : ')}（含上游奖40后 ${s.teamScore.join(' : ')}）</p>
-  <p>喜分：${s.xiEvents.length?s.xiEvents.map(e=>`${S.view.players[e.seat].name} ${e.count}个${label(e.rank)}${e.jokers&&e.rank!==16?`（另配${e.jokers}王赖子不算喜）`:''} ${e.pts}喜`).join('；'):'无'}</p>
+  <p class="xiLine">喜分：${s.xiEvents.length?s.xiEvents.map(e=>e.kind==='jokerDealt'?`${S.view.players[e.seat].name} 抓到${e.count}张王 王喜${e.pts}喜（抓到就算）`:`${S.view.players[e.seat].name} ${e.count}个${label(e.rank)}${e.jokers&&e.rank!==16?`（另配${e.jokers}王赖子不算喜）`:''} ${e.pts}喜`).join('；'):'无'}</p>
   <p style="margin-top:12px"><button class="btn" onclick="closeModal()">关闭</button></p>`;
   $('modal').style.display='flex';}
 $('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal();});

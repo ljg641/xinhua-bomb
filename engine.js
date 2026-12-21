@@ -85,15 +85,21 @@ function xiPoints(decks,rank,count,mode,opts={}){
   if(rank===5||rank===15||rank===16)return count-t+1;
   return mode==='add'?count-t+1:Math.pow(2,count-t);
 }
+// 王喜：抓到就算——发牌时按抓到的王张数算（4张起1喜，多一张+1，线性不分加乘），
+// 之后分开打/配赖子/剩余都保留，不因打出方式增减。
+function dealtJokerXi(decks,jokerCount,opts={}){
+  return xiPoints(decks,16,jokerCount,'add',opts);
+}
 // 炸弹喜分：匹赖子的不算喜——只按真实同点张数算，王赖子补的张数不计入喜。
 // 例4副7个K+1王凑8张炸弹不算喜，8个K才算1喜，8个K+1王仍只算1喜。
-// 纯王炸按王真实张数算王喜（4起）；混配时王作赖子，不再另算王喜（一手炸弹只算一份喜）。
+// 纯王炸不再另算王喜：王喜已在发牌抓到时算过（dealtJokerXi），打出/剩余都不重复算。
 // 返回 {rank,count(真实张数),total(炸弹总张数),jokers(赖子张数),pts}，非炸弹返回null。
 function bombXi(decks,cards,mode,opts={}){
   const t=classify(cards,opts); if(!t||t.type!=='bomb')return null;
   const {m,j}=countsOf(cards);
   const count=t.rank===16?j:(m.get(t.rank)||0);
-  return {rank:t.rank,count,total:t.count,jokers:j,pts:xiPoints(decks,t.rank,count,mode,opts)};
+  const pts=t.rank===16?0:xiPoints(decks,t.rank,count,mode,opts);
+  return {rank:t.rank,count,total:t.count,jokers:j,pts};
 }
 function pointValue(rank){return rank===5?5:(rank===10||rank===13)?10:0;}
 // ---- AI 候选生成 ----
@@ -252,4 +258,4 @@ function aiChoose(hand,target,ctx={}){
   if(mustBomb)return beat.slice().sort((a,b)=>a.count-b.count||a.rank-b.rank)[0].cards;
   return null;
 }
-module.exports={RANKS,SUITS,buildDeck,shuffle,sortHand,classify,beats,xiThreshold,xiPoints,bombXi,pointValue,candidates,aiChoose,groupByRank,splitsBomb,estimateMoves,baoScore,shouldBao};
+module.exports={RANKS,SUITS,buildDeck,shuffle,sortHand,classify,beats,xiThreshold,xiPoints,dealtJokerXi,bombXi,pointValue,candidates,aiChoose,groupByRank,splitsBomb,estimateMoves,baoScore,shouldBao};

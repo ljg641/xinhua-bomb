@@ -35,7 +35,7 @@ function newRoom(hostName,opts){
 }
 function validAvatar(a){return (typeof a==='string'&&a.length<=70000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(a))?a:null;}
 function addPlayer(room,name,isBot=false,avatar=null){
-  const p={id:uid(),name:name||'玩家',isBot,avatar:isBot?null:validAvatar(avatar),seat:room.players.length,hand:[],captured:0,finished:0,auto:isBot,connected:true,lastSeen:Date.now()};
+  const p={id:uid(),name:name||'玩家',isBot,avatar:isBot?null:validAvatar(avatar),seat:room.players.length,hand:[],captured:0,finished:0,dealtJokers:0,jokerXi:0,auto:isBot,connected:true,lastSeen:Date.now()};
   room.players.push(p);room.scores[p.id]=room.scores[p.id]||0;room.stats[p.id]=room.stats[p.id]||{win:0,lose:0};return p;
 }
 function fillBots(room){let i=0;while(room.players.length<room.opts.players)addPlayer(room,BOT_NAMES[i++%4],true);
@@ -46,7 +46,7 @@ function startRound(room){
   if(room.opts.shuffle)deck=E.shuffle(deck); // 洗牌关=按牌序发牌
   const perHand=deck.length/4; // 每人张数与4人局一致，2人局只发一半牌
   deck=deck.slice(0,perHand*room.opts.players);
-  room.players.forEach(p=>{p.hand=[];p.captured=0;p.finished=0;});
+  room.players.forEach(p=>{p.hand=[];p.captured=0;p.finished=0;p.dealtJokers=0;p.jokerXi=0;});
   room.deck=deck; // 先切牌翻明牌，切完才发牌，切牌阶段手里没牌
   room.phase='cut';room.cutter=room.round===1?0:(room.lastUpstreamSeat??0);
   room.ming=null;room.cutPos=null;room.banker=null;room.teams=null;room.trick=null;room.turn=null;
@@ -67,6 +67,17 @@ function doCut(room,pos){
   // 切完发牌
   (room.deck||[]).forEach((c,i)=>room.players[i%room.opts.players].hand.push(c));
   room.players.forEach(p=>E.sortHand(p.hand));room.deck=null;
+  // 王喜抓到就算：发牌后按每人抓到的王张数直接算（4起1喜多一张+1），
+  // 之后分开打/配赖子/剩余都保留这份，不重复不双算（recordXi/结算剩余不再算王）。
+  // 王数明摆：view下发每人当前王数+王喜，所有人可见（不受余牌开关影响）。
+  for(const p of room.players){
+    p.dealtJokers=p.hand.filter(c=>c.rank===16).length;
+    p.jokerXi=room.opts.xi?E.dealtJokerXi(room.opts.decks,p.dealtJokers,room.opts):0;
+    if(p.jokerXi>0){
+      room.xiEvents.push({seat:p.seat,rank:16,count:p.dealtJokers,total:p.dealtJokers,jokers:p.dealtJokers,pts:p.jokerXi,played:false,kind:'jokerDealt'});
+      room.log.push(`${p.name}抓到${p.dealtJokers}张王，王喜${p.jokerXi}喜`);
+    }
+  }
   room.mingHolders=room.players.filter(p=>p.hand.some(c=>c.rank===r&&c.suit===s&&(r!==16||c.joker===cutCard.joker))).map(p=>p.seat);
   if(room.opts.players===2){ // 2人1v1：不包庄不分组，拿到明牌者先出
     room.teams=[[0],[1]];room.leaderSeat=room.mingHolders[0]??room.cutter;
@@ -98,6 +109,10 @@ function groupByMing(room){
     const a=room.players[ally],b=room.players[opposite];
     room.players[ally]=b;room.players[opposite]=a;
     room.players.forEach((p,i)=>p.seat=i);
+    // 调座后已记的王喜事件座位同步换（王喜抓到就算，跟着人走）
+    for(const e of room.xiEvents||[]){
+      if(e.seat===ally)e.seat=opposite;else if(e.seat===opposite)e.seat=ally;
+    }
     ally=opposite;
   }
   room.teams=[[holder,ally],[0,1,2,3].filter(s=>s!==holder&&s!==ally)];
@@ -167,9 +182,10 @@ function settle(room){
   if(room.trick&&room.trick.points)room.players[room.trick.winner].captured+=room.trick.points;
   const remain=room.players.filter(p=>!p.finished).sort((a,b)=>a.hand.length-b.hand.length);
   remain.forEach(p=>{p.finished=room.finishOrder.length+1;room.finishOrder.push(p.seat);});
-  // 剩余手牌喜炸展示算喜：按真实同点分组算，王不配给其他点数凑喜（王组本身4起算王喜）
+  // 剩余手牌喜炸展示算喜：按真实同点分组算，王不配给其他点数凑喜；
+  // 王组剩余不再算——王喜发牌抓到时已算过，分开打/剩余都不重复。
   for(const p of room.players){const g=E.groupByRank(p.hand);
-    for(const [r,cs] of g)if(cs.length>=4)recordXi(room,p.seat,cs,false);}
+    for(const [r,cs] of g)if(r!==16&&cs.length>=4)recordXi(room,p.seat,cs,false);}
   const upstream=room.finishOrder[0];room.lastUpstreamSeat=upstream;
   const teamCaptured=room.teams.map(t=>t.reduce((s,seat)=>s+room.players[seat].captured,0));
   const teamScore=teamCaptured.slice();teamScore[teamOf(room,upstream)]+=40; // 上游奖40
@@ -203,7 +219,7 @@ function settle(room){
   room.teams[loseTeam].forEach(seat=>room.stats[room.players[seat].id].lose++);
   room.players.forEach((p,i)=>{room.scores[p.id]+=deltas[i];});
   room.settlement={finishOrder:room.finishOrder,teamCaptured,teamScore,winTeam,deltas,notes,
-    xiEvents:room.xiEvents,players:room.players.map(p=>({name:p.name,captured:p.captured,finished:p.finished,total:room.scores[p.id],xi:room.xiEvents.filter(e=>e.seat===p.seat).reduce((s,e)=>s+e.pts,0),stats:room.opts.stats?room.stats[p.id]:undefined}))};
+    xiEvents:room.xiEvents,players:room.players.map(p=>({name:p.name,captured:p.captured,finished:p.finished,total:room.scores[p.id],dealtJokers:p.dealtJokers||0,jokerXi:p.jokerXi||0,xi:room.xiEvents.filter(e=>e.seat===p.seat).reduce((s,e)=>s+e.pts,0),stats:room.opts.stats?room.stats[p.id]:undefined}))};
   room.phase='settled';
   room.log.push('本局结算');
 }
@@ -266,6 +282,10 @@ function view(room,playerId){
     settlement:room.settlement,mySeat:me?me.seat:-1,isHost:room.hostId===playerId,
     players:room.players.map(p=>({name:p.name,isBot:p.isBot,seat:p.seat,avatar:p.avatar||null,
       handCount:(room.opts.showRemain||p.id===playerId)?p.hand.length:null,
+      // 王明摆：发牌后每人当前手里王数+抓到的王数+已算王喜，所有人可见，不受余牌开关影响
+      jokers:(room.phase==='lobby'||room.phase==='cut')?null:p.hand.filter(c=>c.rank===16).length,
+      dealtJokers:(room.phase==='lobby'||room.phase==='cut')?null:(p.dealtJokers||0),
+      jokerXi:p.jokerXi||0,
       captured:p.captured,finished:p.finished,auto:p.auto,total:room.scores[p.id],
       xi:(room.xiEvents||[]).filter(e=>e.seat===p.seat).reduce((s,e)=>s+e.pts,0),
       stats:room.opts.stats?room.stats[p.id]:undefined,
@@ -353,4 +373,4 @@ const server=http.createServer(async(req,res)=>{
   fs.createReadStream(fp).pipe(res);
 });
 if(require.main===module)server.listen(PORT,()=>console.log('新化炸弹 listening on',PORT));
-module.exports={server,rooms,newRoom,addPlayer,fillBots,startRound,doCut,decideBao,playCards,pass,tickRoom,view,sanitizeOpts,aiCtx};
+module.exports={server,rooms,newRoom,addPlayer,fillBots,startRound,doCut,decideBao,playCards,pass,tickRoom,view,sanitizeOpts,aiCtx,settle};
