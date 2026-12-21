@@ -178,8 +178,13 @@ function advance(room,seat){
   room.turn=nextActive(room,seat);
 }
 function settle(room){
-  // 桌面分归最后大的人
-  if(room.trick&&room.trick.points)room.players[room.trick.winner].captured+=room.trick.points;
+  if(room.phase==='settled')return; // 防重复结算：桌面分/剩余喜/历史分只算一次
+  // 桌面分归最后大的人，加完立刻清掉桌面分和出牌，
+  // 否则结算界面还显示桌面分，看着像抓分+桌面分重复算（3副抓分280+桌面35=315>总分300）
+  const deskPoints=room.trick?room.trick.points||0:0;
+  const deskWinner=room.trick?room.trick.winner:null;
+  if(deskPoints&&deskWinner!=null)room.players[deskWinner].captured+=deskPoints;
+  if(room.trick)room.trick={leader:deskWinner,plays:[],winner:deskWinner,top:null,points:0,passes:0,passSeats:[],lastAction:null};
   const remain=room.players.filter(p=>!p.finished).sort((a,b)=>a.hand.length-b.hand.length);
   remain.forEach(p=>{p.finished=room.finishOrder.length+1;room.finishOrder.push(p.seat);});
   // 剩余手牌喜炸展示算喜：按真实同点分组算，王不配给其他点数凑喜；
@@ -226,6 +231,11 @@ function settle(room){
     }else{splitTeam(room.teams[winTeam],pull);splitTeam(room.teams[loseTeam],-pull);
       notes.push(`拉分${pull}（按队伍）`);}
   }else notes.push('上游下游同队，不拉分');
+  // 抓分对账写进结算备注：桌面分已归赢家（界面桌面分清零），
+  // 没打完的剩余手牌分不算抓分，所以两队抓分合计可能小于总分（每副100分）
+  if(deskPoints&&deskWinner!=null)notes.push(`桌面分${deskPoints}归${room.players[deskWinner].name}（已计入抓分）`);
+  const remainPoints=room.players.reduce((s,p)=>s+p.hand.reduce((a,c)=>a+E.pointValue(c.rank),0),0);
+  if(remainPoints)notes.push(`剩余手牌${remainPoints}分未捡，不算抓分`);
   // 喜分：其他每人扣，出喜者进(N-1)倍，零和
   for(const ev of room.xiEvents){
     for(let s=0;s<room.players.length;s++){if(s===ev.seat)deltas[s]+=ev.pts*(room.players.length-1);else deltas[s]-=ev.pts;}
