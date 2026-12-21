@@ -1,19 +1,21 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>新化炸弹 · 免费版</title>
-<link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#0b3d2e">
+<link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#0a4252">
 <style>
 *{box-sizing:border-box;margin:0;font-family:-apple-system,"PingFang SC",sans-serif}
-body{background:#07271d;color:#fff;min-height:100vh;overscroll-behavior:none}body.ingame{position:fixed;inset:0;overflow:hidden;width:100%}
-button{border:0;border-radius:10px;padding:10px 18px;font-size:16px;cursor:pointer}
+html,body{width:100%;height:100%;background:#0a4252}body{color:#fff;min-height:100dvh;overscroll-behavior:none}body.ingame{position:fixed;inset:0;overflow:hidden;width:100dvw;height:100dvh}
+button{touch-action:manipulation;border:0;border-radius:10px;padding:10px 18px;font-size:16px;cursor:pointer}
 .btn{background:#c0392b;color:#fff}.btn2{background:#14532d;color:#fff;border:1px solid #2f7d4f}
 input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:16px;width:100%}
-#lobby{max-width:420px;margin:0 auto;padding:24px 16px}
+#lobby{width:100%;min-height:100dvh;margin:0 auto;padding:calc(24px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 42%,#1a7d8c 0%,#116273 45%,#0a4252 100%)}#lobby>*{max-width:420px;margin-left:auto;margin-right:auto}
 #lobby h1{text-align:center;margin:16px 0 4px}.sub{text-align:center;color:#9fd8b4;margin-bottom:20px}
 .card{background:#0b3d2e;border:1px solid #1d6b4a;border-radius:14px;padding:16px;margin-bottom:14px}
 .card label{display:block;margin:10px 0 4px;color:#cdeeda}
-#table{display:none;height:100vh;height:100dvh;flex-direction:column;background:radial-gradient(ellipse at center,#116149,#07271d);overflow:hidden;touch-action:none;position:relative}
+#table{display:none;position:fixed;inset:0;width:100dvw;height:100dvh;flex-direction:column;background:radial-gradient(ellipse at center,#116149,#07271d);overflow:hidden;touch-action:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #topbar{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:2px 8px;font-size:12px;height:30px;flex:none;white-space:nowrap}
 #topbar button{padding:3px 7px;font-size:12px;border-radius:12px}
 #topbar>span:last-child{flex:none;display:flex;gap:4px}
@@ -34,13 +36,13 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 #board{position:relative;flex:1;min-height:0}
 #seat2{top:2px;left:50%;transform:translateX(-50%)}
 #seat1{right:4px;top:34%}#seat3{left:4px;top:34%}
-#center{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;z-index:1;width:min(46%,380px);text-align:center}
+#center{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;z-index:12;width:min(46%,380px);text-align:center;pointer-events:none}
 #center button{padding:8px 22px;font-size:16px;white-space:nowrap}
 #actionArea{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
 /* 切牌/包庄等中央操作：移到对家信息下方、手牌上方的空白区，层级最高不被遮 */
-#center:has(#actionArea:not(:empty)){top:auto;bottom:6px;transform:translateX(-50%);z-index:12;pointer-events:none}
-#center:has(#actionArea:not(:empty)) #log{display:none}
-#center:has(#actionArea:not(:empty)) button{pointer-events:auto;position:relative;z-index:13;box-shadow:0 2px 10px rgba(0,0,0,.55)}
+#center.hasAction{top:auto;bottom:6px;transform:translateX(-50%)}
+#center.hasAction #log{display:none}
+#center button{pointer-events:auto;position:relative;z-index:13;box-shadow:0 2px 10px rgba(0,0,0,.55);touch-action:manipulation}
 #board.phase-cut #seat2 .seatinfo,#board.phase-bao #seat2 .seatinfo{display:none}
 #board.phase-cut #seat2 .turntag,#board.phase-bao #seat2 .turntag{display:none}
 .cardback{width:36px;height:50px;border-radius:5px;background:repeating-linear-gradient(45deg,#14532d,#14532d 4px,#0b3d2e 4px,#0b3d2e 8px);border:2px solid #d4af37;margin:0 -8px;flex:none}
@@ -59,7 +61,7 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 .mingflip .front.red{color:#c0392b}
 @keyframes mingFlip{from{transform:rotateY(0) scale(.9)}60%{transform:rotateY(180deg) scale(1.15)}to{transform:rotateY(180deg) scale(1)}}
 #log{font-size:12px;color:#cdeeda;text-align:center;min-height:16px;text-shadow:0 1px 2px #000}
-.playzone{position:absolute;z-index:2}
+.playzone{position:absolute;z-index:2;pointer-events:none}
 .playzone .who{font-size:10px;color:#cdeeda}
 #pz2{top:66px;left:50%;transform:translateX(-50%);max-width:46%}
 #pz1{right:108px;top:50%;transform:translateY(-50%);max-width:28%}
@@ -100,7 +102,7 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 #modal table{border-collapse:collapse;margin:10px 0}
 #modal td,#modal th{border:1px solid #1d6b4a;padding:5px 10px;text-align:center}
 @media(orientation:portrait){
-#table{width:100dvh;height:100dvw;transform:rotate(90deg);transform-origin:top left;position:fixed;top:0;left:100dvw}
+#table{width:100dvh;height:100dvw;transform:rotate(90deg);transform-origin:top left;position:fixed;inset:auto;top:0;left:100dvw;padding:0}
 #modal{width:100dvh;height:100dvw;transform:rotate(90deg);transform-origin:top left;top:0;left:100dvw}
 }
 .optrow{display:flex;align-items:center;gap:6px;margin:10px 0;flex-wrap:wrap}
@@ -116,7 +118,7 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 #watermark{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);text-align:center;z-index:0;pointer-events:none;width:70%}
 #watermark .big{font-size:min(64px,11vh);font-weight:900;letter-spacing:8px;color:rgba(4,40,50,.45);font-family:"STKaiti","KaiTi",serif}
 #watermark .rules{font-size:11px;color:rgba(220,245,248,.55);margin-top:2px;line-height:1.5}
-#scoreTable{position:absolute;left:6px;top:32px;z-index:5;background:rgba(3,32,42,.38);border:1px solid rgba(160,220,230,.28);border-radius:6px;font-size:10px}
+#scoreTable{pointer-events:none;position:absolute;left:6px;top:32px;z-index:5;background:rgba(3,32,42,.38);border:1px solid rgba(160,220,230,.28);border-radius:6px;font-size:10px}
 #scoreTable table{border-collapse:collapse}
 #scoreTable th,#scoreTable td{padding:0 4px;text-align:center;border-bottom:1px solid rgba(160,220,230,.15);line-height:11px}
 #scoreTable th{color:#bfe8ef;font-weight:600}
@@ -211,7 +213,7 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 </div>
 
 <script>
-let S={code:null,playerId:null,view:null,selected:new Set(),horizontal:false,auto:false,pollTimer:null,pendingSession:null,turnKey:null,turnSince:0,modalKind:null,cutPos:.5,cutting:false,cutSent:false,cutAnimUntil:0,cutAnimKey:null,prevPhase:null};
+let S={code:null,playerId:null,view:null,selected:new Set(),horizontal:false,auto:false,pollTimer:null,pendingSession:null,turnKey:null,turnSince:0,modalKind:null,cutPos:.5,cutting:false,cutSent:false,cutAnimUntil:0,cutAnimKey:null,prevPhase:null,lastActHtml:null};
 const SESSION_KEY='xh_session';
 function saveSession(){try{localStorage.setItem(SESSION_KEY,JSON.stringify({code:S.code,playerId:S.playerId,name:$('name').value}));}catch(e){}}
 function loadSession(){try{return JSON.parse(localStorage.getItem(SESSION_KEY)||'null');}catch(e){return null;}}
@@ -368,7 +370,8 @@ function render(v){
   if(v.phase==='bao')act=v.turn===v.mySeat?`<button class="btn" onclick="bao(true)">包庄1打3</button> <button class="btn2" onclick="bao(false)">不包</button>`:'';
   if(v.phase==='settled')act=`<button class="btn" onclick="showSettle()">看结算</button>`+
     ((v.opts.rounds&&v.round>=v.opts.rounds)?' 已打满局数':` <button class="btn2" onclick="act('/api/next')">下一局</button>`);
-  $('actionArea').innerHTML=act;
+  if(act!==S.lastActHtml){S.lastActHtml=act;$('actionArea').innerHTML=act;}
+  $('center').className=act?'hasAction':'';
   renderHand(v);
   if(S.modalKind==='score')showScore(true);
   if(v.phase==='settled'&&!S.settleShown){S.settleShown=true;if(S.modalKind!=='score')showSettle();}
@@ -456,7 +459,7 @@ function endGesture(e,cancelled){
 }
 document.addEventListener('pointerup',e=>endGesture(e,false));
 document.addEventListener('pointercancel',e=>endGesture(e,true));
-document.addEventListener('click',e=>{if(Date.now()<suppressClickUntil&&e.target.closest&&e.target.closest('#handwrap')){e.stopPropagation();e.preventDefault();}},true);
+document.addEventListener('click',e=>{if(Date.now()<suppressClickUntil&&e.target.closest&&e.target.closest('#hand')){e.stopPropagation();e.preventDefault();}},true);
 // ===== 切牌手势：点/滑牌堆选位置，松手切牌 =====
 function updateCutVisual(){
   const deck=$('cutDeck');if(!deck)return;
@@ -532,5 +535,5 @@ let deferredPrompt;window.addEventListener('beforeinstallprompt',e=>{e.preventDe
 $('installBtn').onclick=()=>deferredPrompt&&deferredPrompt.prompt();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js');
 async function goLandscape(){try{await document.documentElement.requestFullscreen();}catch(e){}try{await screen.orientation.lock('landscape');}catch(e){}}
-document.addEventListener('click',function once(){goLandscape();document.removeEventListener('click',once);});
+document.addEventListener('click',function once(){document.removeEventListener('click',once);if(!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone)goLandscape();});
 </script></body></html>
