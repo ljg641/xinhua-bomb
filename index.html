@@ -28,7 +28,7 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 .mini.red{color:#c0392b}
 #handwrap{background:rgba(0,0,0,.25);padding:6px 8px 10px}
 #controls{display:flex;gap:8px;justify-content:center;margin-bottom:6px;flex-wrap:wrap}
-#hand{display:flex;justify-content:center;align-items:flex-end;min-height:104px;overflow:hidden;padding-top:14px;width:100%}
+#hand{touch-action:none;user-select:none;-webkit-user-select:none;display:flex;justify-content:center;align-items:flex-end;min-height:104px;overflow:hidden;padding-top:14px;width:100%}
 .stack{display:flex;flex-direction:column;align-items:center;margin:0 1px;cursor:pointer}
 .stack .cards{display:flex;flex-direction:column}
 .pcard{background:#fff;color:#111;border:1px solid #bbb;border-radius:6px;width:var(--cw,42px);height:calc(var(--cw,42px)*1.38);
@@ -166,10 +166,17 @@ function renderHand(v){
   const cw=Math.max(20,Math.min(46,Math.floor((innerWidth-24)/Math.max(1,gw))-2));
   $('hand').style.setProperty('--cw',cw+'px');
   $('hand').innerHTML=[...groups.entries()].map(([rank,cs])=>`
-    <div class="stack"><div class="cards">${cs.map(c=>`<div class="pcard ${(c.suit==='♥'||c.suit==='♦')?'red':''} ${S.selected.has(c.id)?'sel':''}" onclick="toggleCard(${c.id})">${label(c.rank)}<br>${c.suit}</div>`).join('')}</div>
+    <div class="stack"><div class="cards">${cs.map(c=>`<div class="pcard ${(c.suit==='♥'||c.suit==='♦')?'red':''} ${S.selected.has(c.id)?'sel':''}" data-id="${c.id}">${label(c.rank)}<br>${c.suit}</div>`).join('')}</div>
     ${cs.length>=4?`<div class="bombtag" style="background:${TAGCOLOR[cs.length]||'#9333ea'}" onclick="toggleStack(${rank})">${cs.length}张</div>`:''}</div>`).join('');
 }
 function toggleCard(id){S.selected.has(id)?S.selected.delete(id):S.selected.add(id);renderHand(S.view);}
+// 滑动选牌：手指划过哪张选哪张（同一次滑动每张只切换一次）
+let swiping=false,swiped=new Set();
+function cardAt(x,y){const el=document.elementFromPoint(x,y);return el&&el.closest?el.closest('.pcard'):null;}
+function swipePick(x,y){const el=cardAt(x,y);if(!el)return;const id=+el.dataset.id;if(swiped.has(id))return;swiped.add(id);toggleCard(id);}
+document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#hand')){swiping=true;swiped=new Set();swipePick(e.clientX,e.clientY);}});
+document.addEventListener('pointermove',e=>{if(swiping)swipePick(e.clientX,e.clientY);});
+document.addEventListener('pointerup',()=>{swiping=false;});
 function toggleStack(rank){const me=S.view.players[S.view.mySeat];const cs=me.hand.filter(c=>c.rank===rank);
   const all=cs.every(c=>S.selected.has(c.id));cs.forEach(c=>all?S.selected.delete(c.id):S.selected.add(c.id));renderHand(S.view);}
 function toggleLayout(){S.horizontal=!S.horizontal;renderHand(S.view);}
