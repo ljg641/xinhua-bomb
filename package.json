@@ -1,0 +1,1 @@
+{"name":"xinhua-bomb-online","version":"1.0.0","description":"新化炸弹联网版（免费版，房间号开房）","main":"server.js","scripts":{"start":"node server.js","test":"node test.js"},"engines":{"node":">=18"}}
