@@ -61,6 +61,10 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 .cutback{position:relative;height:var(--cutH,54px);border-radius:2px;background:linear-gradient(180deg,#2b3a4a,#1c2836);border:1px solid #5a6b7d;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);pointer-events:auto;box-sizing:border-box}
 .cutback.sel{background:linear-gradient(180deg,#dbe9f5,#a9c6de);border-color:#e8f2fa}
 .cutback.mark{outline:2px solid #ffd700;outline-offset:-1px;z-index:3}
+.cutback .cutflip{position:absolute;left:50%;top:-3px;transform:translateX(-50%);width:20px;height:calc(100% + 6px);background:linear-gradient(180deg,#fff,#eef1f4);border:1px solid #b9c4cf;border-radius:3px;box-shadow:0 2px 6px rgba(0,0,0,.45);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:2px;font-weight:900;line-height:1.05;pointer-events:none;z-index:4}
+.cutback .cutflip .cr{font-size:11px}.cutback .cutflip .cs{font-size:10px}
+.cutback .cutflip.red{color:#c81e2b}.cutback .cutflip.black{color:#1a1a1a}
+.cutback .cutflip.joker{color:#7c3aed;font-size:9px}
 #cutHint{font-size:13px;color:#ffe9a8;text-shadow:0 1px 2px #000;min-height:18px}
 #cutBtns{display:flex;gap:10px;align-items:center}
 #cutConfirm{background:linear-gradient(180deg,#ffd94d,#f5a623);color:#7a3b00;font-size:18px;font-weight:800;border:2px solid #fff2b0;border-radius:22px;padding:8px 38px;box-shadow:0 3px 10px rgba(0,0,0,.5);cursor:pointer}
@@ -904,18 +908,28 @@ body.ingame{background:#06382a}
 .bombtag{line-height:18px;font-size:12px;font-weight:800;text-shadow:0 1px 2px rgba(0,0,0,.45);border-radius:0 0 6px 6px}
 /* 看分条真机点不到修复：原来只有约16px高。改成整条顶栏中部大按钮（宽230px+、高44px），
    层级压过牌桌/水印/座位/出牌区，横屏旋转时透明层也挡不住；弹窗层级同步抬高不被顶栏盖 */
-#topbar{position:relative;z-index:30;height:38px;flex:none;overflow:visible}
+#topbar{position:relative;z-index:30;height:28px;flex:none;overflow:visible}
 #board{z-index:1}
 #watermark{pointer-events:none!important}
 #roomInfo,#phaseInfo{pointer-events:none;position:relative;z-index:31}
 #deskScore{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:50;
- width:min(52%,360px);min-width:230px;height:44px;padding:0 18px;display:flex;align-items:center;justify-content:center;gap:5px;
- font-family:inherit;font-size:13px;line-height:1;border-radius:12px;cursor:pointer;
+ width:auto;min-width:0;height:20px;padding:0 10px;display:flex;align-items:center;justify-content:center;gap:4px;
+ background:rgba(0,0,0,.35);border:1px solid rgba(255,215,0,.6);
+ font-family:inherit;font-size:11px;line-height:1;border-radius:8px;cursor:pointer;white-space:nowrap;overflow:visible;
  pointer-events:auto!important;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-#deskScore .dsNum{font-size:16px}
-#scoreTable{top:42px}
+#deskScore .dsNum{font-size:13px}
+#scoreTable{top:29px}
+#scoreTable th,#scoreTable td{line-height:11px}
+#scoreTable .teamLine{line-height:14px}
+#seat3{top:max(58%,128px)} /* 左家头像不被记分牌压：矮屏保底下移 */
+#pz3{top:max(54%,112px)}
 #modal{z-index:80}
-@media(max-height:360px){#topbar{height:34px}#deskScore{height:40px}#scoreTable{top:38px}}
+@media(max-height:360px){#topbar{height:26px}#deskScore{height:19px}#scoreTable{top:27px}}
+#specBar{display:none;position:fixed;left:50%;top:40px;transform:translateX(-50%);z-index:120;background:rgba(2,26,36,.85);border:1px solid rgba(255,215,0,.65);color:#ffe873;font-weight:800;font-size:13px;border-radius:999px;padding:5px 16px;pointer-events:none;white-space:nowrap}
+#specPick{display:none;position:fixed;inset:0;z-index:121;background:rgba(0,0,0,.45);align-items:center;justify-content:center}
+#specPick .box{background:#0d4a5c;border:2px solid rgba(255,215,0,.6);border-radius:16px;padding:18px 22px;text-align:center;color:#fff;max-width:92vw}
+#specPick h3{margin:0 0 6px}#specPick p{margin:0 0 12px;font-size:13px;color:#bfe8ef}
+#specPick .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 </style></head><body><script>fitApp();setTimeout(fitApp,60);setTimeout(fitApp,400);</script>
 <div id="lobby">
   <div id="hallTop">
@@ -1092,7 +1106,8 @@ body.ingame{background:#06382a}
     </div>
     <input id="joinCode" type="hidden">
     <div class="row" style="justify-content:center"><button class="btn2" type="button" onclick="pasteCode()">粘贴房间号</button></div>
-    <div class="row"><button class="btn2" type="button" style="flex:1" onclick="closeBox('joinBox')">取消</button><button class="btn" id="joinConfirmBtn" type="button" style="flex:2" onclick="joinRoom()">确认加入</button></div>
+    <div class="row"><button class="btn2" type="button" style="flex:1" onclick="closeBox('joinBox')">取消</button><button class="btn2" type="button" style="flex:1" onclick="joinRoom(true)">观战加入</button><button class="btn" id="joinConfirmBtn" type="button" style="flex:2" onclick="joinRoom()">确认加入</button></div>
+    <p class="note" style="text-align:center">观战不占座位，每局选一家看手牌</p>
   </div></div>
   <div id="toast"></div>
 </div>
@@ -1145,13 +1160,14 @@ body.ingame{background:#06382a}
   <div id="mjWait"><div class="box" id="mjWaitBox"></div></div>
   <div id="mjSettle"><div class="box" id="mjSettleBox"></div></div>
 </div>
+<div id="specBar"></div><div id="specPick"></div>
 <input id="avatarFile" class="filePick" type="file" accept="image/*" onchange="pickAvatar(this)">
 <input id="avatarCam" class="filePick" type="file" accept="image/*" capture="user" onchange="pickAvatar(this)">
 <input id="bgFile" class="filePick" type="file" accept="image/*" onchange="pickBg(this)">
 <script>
-let S={code:null,playerId:null,view:null,selected:new Set(),horizontal:false,auto:false,pollTimer:null,pendingSession:null,turnKey:null,turnSince:0,modalKind:null,cutPos:.5,cutting:false,cutSent:false,cutAnimUntil:0,cutAnimKey:null,prevPhase:null,lastActHtml:null,cutKey:null,cutIndex:null,sndKey:null,sndPhase:null,evSeq:null};
+let S={code:null,playerId:null,spectator:false,view:null,selected:new Set(),horizontal:false,auto:false,pollTimer:null,pendingSession:null,turnKey:null,turnSince:0,modalKind:null,cutPos:.5,cutting:false,cutSent:false,cutAnimUntil:0,cutAnimKey:null,prevPhase:null,lastActHtml:null,cutKey:null,cutIndex:null,sndKey:null,sndPhase:null,evSeq:null};
 const SESSION_KEY='xh_session';
-function saveSession(){try{localStorage.setItem(SESSION_KEY,JSON.stringify({code:S.code,playerId:S.playerId,name:$('name').value}));}catch(e){}}
+function saveSession(){try{localStorage.setItem(SESSION_KEY,JSON.stringify({code:S.code,playerId:S.playerId,spectator:!!S.spectator,name:$('name').value}));}catch(e){}}
 function loadSession(){try{return JSON.parse(localStorage.getItem(SESSION_KEY)||'null');}catch(e){return null;}}
 function clearSession(){try{localStorage.removeItem(SESSION_KEY);}catch(e){}}
 const $=id=>document.getElementById(id);
@@ -1248,17 +1264,17 @@ async function pickBg(input){const f=input.files&&input.files[0];if(!f){input.va
 function resetBg(){myBg=null;try{localStorage.removeItem('xhb_bg');}catch(e){}applyBg();}
 applyBg();
 let hallBusy=false;
-function setHallBusy(b){hallBusy=b;document.querySelectorAll('.createBtn,#joinConfirmBtn').forEach(x=>{x.disabled=b;});}
+function setHallBusy(b){hallBusy=b;document.querySelectorAll('.createBtn,#joinConfirmBtn,#joinBox .btn2').forEach(x=>{x.disabled=b;});}
 async function createRoom(){if(hallBusy)return;setHallBusy(true);toastMsg('正在连接，开房中…');
   try{const j=await api('/api/create',{name:$('name').value.trim()||'玩家',opts:OPTS,avatar:myAvatar});
-  if(j.error){alert(j.error);return;}S.code=j.code;S.playerId=j.playerId;saveSession();enter(j.view);}
+  if(j.error){alert(j.error);return;}S.code=j.code;S.playerId=j.playerId;S.spectator=false;saveSession();enter(j.view);}
   catch(e){alert('连接失败，检查网络后重试（免费服务器休眠唤醒约1分钟）');}finally{setHallBusy(false);}}
-async function joinRoom(){if(hallBusy)return;syncCodeBoxes();
+async function joinRoom(spectate){if(hallBusy)return;syncCodeBoxes();
   const code=$('joinCode').value.trim();
   if(!/^\d{6}$/.test(code)){alert('请输入6位房间号');return;}
   setHallBusy(true);toastMsg('正在连接，加入中…');
-  try{const j=await api('/api/join',{code,name:$('name').value.trim()||'玩家',avatar:myAvatar});
-  if(j.error){alert(j.error);return;}closeBox('joinBox');S.code=j.code;S.playerId=j.playerId;saveSession();enter(j.view);}
+  try{const j=await api('/api/join',{code,name:$('name').value.trim()||'玩家',avatar:myAvatar,spectate:!!spectate});
+  if(j.error){alert(j.error);return;}closeBox('joinBox');S.code=j.code;S.playerId=j.playerId;S.spectator=!!j.spectator;saveSession();enter(j.view);}
   catch(e){alert('连接失败，检查网络后重试（免费服务器休眠唤醒约1分钟）');}finally{setHallBusy(false);}}
 function enter(view){$('lobby').style.display='none';const isMj=view.opts&&view.opts.game==='mahjong';if(isMj)loadMjTiles();loadVoice();$('table').style.display=isMj?'none':'flex';$('mjTable').style.display=isMj?'flex':'none';document.body.classList.add('ingame');window.scrollTo(0,0);render(view);
   S.pollOn=true;poll();}
@@ -1285,23 +1301,23 @@ async function checkSavedSession(){
   try{const j=await api('/api/rejoin',{code:sess.code,playerId:sess.playerId,avatar:myAvatar});
     if(j.error||!j.view){clearSession();return;}
     S.pendingSession={...sess,view:j.view};
-    $('rejoinInfo').textContent=`房间号 ${j.view.code} · 第${j.view.round}局 · ${{lobby:'等待开局',cut:'切牌',bao:'问包庄',play:'出牌中',settled:'已结算'}[j.view.phase]||''}`;
+    $('rejoinInfo').textContent=`房间号 ${j.view.code} · 第${j.view.round}局 · ${j.view.spectator?'观战 · ':''}${{lobby:'等待开局',cut:'切牌',bao:'问包庄',play:'出牌中',settled:'已结算'}[j.view.phase]||''}`;
     $('rejoinBox').style.display='flex';
   }catch(e){}
 }
 function doRejoin(){const sess=S.pendingSession;if(!sess)return;
-  $('rejoinBox').style.display='none';S.code=sess.code;S.playerId=sess.playerId;enter(sess.view);}
+  $('rejoinBox').style.display='none';S.code=sess.code;S.playerId=sess.playerId;S.spectator=!!(sess.view&&sess.view.spectator);enter(sess.view);}
 async function doLeaveSaved(){const sess=S.pendingSession;$('rejoinBox').style.display='none';
   if(sess){try{await api('/api/leave',{code:sess.code,playerId:sess.playerId});}catch(e){}}
   clearSession();S.pendingSession=null;}
-async function leaveRoom(){if(!confirm('确定退出牌局？退出后座位由电脑托管'))return;
+async function leaveRoom(){if(!confirm(S.spectator?'确定退出观战？':'确定退出牌局？退出后座位由电脑托管'))return;
   try{await api('/api/leave',{code:S.code,playerId:S.playerId});}catch(e){}
   clearSession();S.pollOn=false;location.reload();}
 checkSavedSession();
 function relSeat(seat){const n=S.view.players.length;return n===2?(seat===S.view.mySeat?0:2):(seat-S.view.mySeat+4)%4;}
 function activeSeat(v){return v.phase==='cut'?(v.cutter??null):(v.phase==='bao'||v.phase==='play')?v.turn:null;}
 function turnText(v){const a=activeSeat(v);if(a==null||!v.players[a])return '';
-  const mine=a===v.mySeat,name=v.players[a].name;
+  const mine=!v.spectator&&a===v.mySeat,name=v.players[a].name;
   if(v.phase==='cut')return mine?'轮到你切牌':'等 '+name+' 切牌';
   if(v.phase==='bao')return mine?'轮到你决定包庄':'等 '+name+' 决定包庄';
   if(v.phase==='play'&&v.tailGrab)return mine?'接一手抓尾分，管上才抓得到':'等 '+name+' 接一手抓尾分';
@@ -1481,7 +1497,7 @@ async function createMjRoom(autoStart){
   if(hallBusy)return;setHallBusy(true);toastMsg('正在连接，开房中…');
   try{const j=await api('/api/create',{name:$('name').value.trim()||'玩家',opts:{...OPTS,game:'mahjong',players:4,rounds:mjRounds,base:mjBase,birds:mjBirds,baiban:mjBai},avatar:myAvatar});
     if(j.error){alert(j.error);return;}
-    S.code=j.code;S.playerId=j.playerId;saveSession();enter(j.view);
+    S.code=j.code;S.playerId=j.playerId;S.spectator=false;saveSession();enter(j.view);
     if(autoStart)await act('/api/start');
   }catch(e){alert('连接失败，检查网络后重试（免费服务器休眠唤醒约1分钟）');}
   finally{setHallBusy(false);}
@@ -1497,7 +1513,7 @@ function mjTileHtml(t,cls){
   const name=t===27?'hz':['wan','tong','tiao'][Math.floor(t/9)];
   return `<span class="mjt ${name} ${cls||''}" title="${mjTileName(t)}">${mjFace(t)}</span>`;
 }
-async function mjAct(action,tile){
+async function mjAct(action,tile){if(S.spectator)return;
   const j=await api('/api/mj',{code:S.code,playerId:S.playerId,action,tile});
   if(j.v)viewVer=j.v;if(j.view)render(j.view);
 }
@@ -1507,21 +1523,40 @@ function mjPick(t){
   if(mjSel===t){mjSel=null;mjAct('discard',t);}
   else{mjSel=t;renderMj(S.view);}
 }
-function mjToggleAuto(){S.auto=!S.auto;api('/api/auto',{code:S.code,playerId:S.playerId,auto:S.auto}).then(j=>{if(j.view)render(j.view);});}
+function mjToggleAuto(){if(S.spectator)return;S.auto=!S.auto;api('/api/auto',{code:S.code,playerId:S.playerId,auto:S.auto}).then(j=>{if(j.view)render(j.view);});}
 function mjSeatHtml(v,seat){
   const p=v.players[seat],mj=v.mj;if(!p)return '';
   const ava=p.avatar?`<img src="${p.avatar}">`:esc((p.name||'玩')[0]);
   const melds=(mj?mj.melds[seat]:[]).map(m=>`<span class="mjMeld">${mjTileHtml(m.tile,'sm').repeat(m.type==='peng'?3:4)}</span>`).join('');
-  const backs=seat===v.mySeat?'':`<div class="mjBacks">${'<span class="mjBack"></span>'.repeat(mj?mj.handCounts[seat]:0)}</div>`;
-  return `<div class="who ${mj&&mj.turn===seat&&v.phase==='mj'?'turn':''}"><span class="ava2">${ava}</span>${esc(p.name)}${seat===v.mySeat?'(我)':''}${mj&&mj.dealer===seat?'<span class="dealerTag">庄</span>':''} ${p.total>0?'+':''}${p.total}分</div>
+  const backs=(seat===v.mySeat&&!(v.spectator&&v.spectator.watchSeat==null))?'':`<div class="mjBacks">${'<span class="mjBack"></span>'.repeat(mj?mj.handCounts[seat]:0)}</div>`;
+  return `<div class="who ${mj&&mj.turn===seat&&v.phase==='mj'?'turn':''}"><span class="ava2">${ava}</span>${esc(p.name)}${seat===v.mySeat&&!v.spectator?'(我)':''}${mj&&mj.dealer===seat?'<span class="dealerTag">庄</span>':''} ${p.total>0?'+':''}${p.total}分</div>
     ${backs}<div class="mjMelds">${melds}</div>`;
 }
+function renderSpec(v){
+  const bar=$('specBar'),pick=$('specPick');if(!bar||!pick)return;
+  if(!v||!v.spectator){bar.style.display='none';pick.style.display='none';return;}
+  const sp=v.spectator;
+  bar.style.display='block';
+  bar.textContent=sp.needPick?'👀 观战中 · 选一家看手牌（本局锁定）'
+    :sp.watchSeat!=null&&v.players[sp.watchSeat]?('👀 观战中 · 看 '+v.players[sp.watchSeat].name)
+    :v.phase==='lobby'?'👀 观战中 · 开局后选一家看':'👀 观战中';
+  if(sp.needPick){
+    pick.style.display='flex';
+    const html=`<div class="box"><h3>选一家看手牌</h3><p>一局只能看一家，选定不能换，下一局重新选</p><div class="row">${v.players.map(pl=>`<button class="btn" type="button" onclick="pickWatch(${pl.seat})">${esc(pl.name)}${pl.isBot?'(电脑)':''}</button>`).join('')}</div></div>`;
+    if(pick.dataset.html!==html){pick.dataset.html=html;pick.innerHTML=html;}
+  }else{pick.style.display='none';pick.dataset.html='';}
+}
+async function pickWatch(seat){
+  const j=await api('/api/watch',{code:S.code,playerId:S.playerId,seat});
+  if(j.v)viewVer=j.v;if(j.view)render(j.view);
+  if(j.error)toastMsg(j.error);
+}
 function renderMj(v){
-  S.view=v;const mj=v.mj;
+  S.view=v;S.spectator=!!v.spectator;renderSpec(v);const mj=v.mj;
   $('mjRoomInfo').textContent=`红中麻将 · 房间号 ${v.code} · 第${v.round}/${v.opts.rounds||'不限'}局`;
   $('mjSoundBtn').textContent=muted?'🔇 静音':'🔊 音效';
   const me=v.players[v.mySeat];
-  $('mjAutoBtn').textContent=me&&me.auto?'🤖 取消托管':'🤖 托管';
+  $('mjAutoBtn').style.display=v.spectator?'none':'';$('mjAutoBtn').textContent=me&&me.auto?'🤖 取消托管':'🤖 托管';
   if(mj&&mj.event&&mj.event.seq!==mjEvSeq){
     const first=mjEvSeq===null;mjEvSeq=mj.event.seq;
     if(!first&&['peng','gang','hu','qiang'].includes(mj.event.kind))
@@ -1534,7 +1569,7 @@ function renderMj(v){
   $('mjSeat3').innerHTML=mjSeatHtml(v,rel(3));
   $('mjSeat0').innerHTML=mjSeatHtml(v,v.mySeat);
   [0,1,2,3].forEach(r=>{const st=r===0?v.mySeat:rel(r);$('mjDisc'+r).innerHTML=(mj?mj.discards[st]:[]).map(t=>mjTileHtml(t,'sm')).join('');});
-  $('mjInfo').textContent=v.phase==='lobby'?'等待开局':mj?`抓${mj.birdsTotal||6}只鸟 · 牌墙还剩 ${mj.wallLeft} 张 · ${mj.turn===v.mySeat?'轮到你':esc(v.players[mj.turn].name)+' 出牌'}`:'';
+  $('mjInfo').textContent=v.phase==='lobby'?'等待开局':mj?`抓${mj.birdsTotal||6}只鸟 · 牌墙还剩 ${mj.wallLeft} 张 · ${!v.spectator&&mj.turn===v.mySeat?'轮到你':esc(v.players[mj.turn].name)+' 出牌'}`:'';
   $('mjWallNum').textContent=mj?mj.wallLeft:'--';
   [0,1,2,3].forEach(r=>$('mjDir'+r).classList.toggle('on',!!mj&&v.phase==='mj'&&(mj.turn-v.mySeat+4)%4===r));
   $('mjLast').innerHTML=mj&&mj.lastDiscard?`${esc(v.players[mj.lastDiscard.seat].name)} 打了 ${mjTileName(mj.lastDiscard.tile)} ${mjTileHtml(mj.lastDiscard.tile,'md')}`:'';
@@ -1571,12 +1606,12 @@ function renderMj(v){
     $('mjSettleBox').innerHTML=`<h3 style="margin:0">${esc(s.text)}</h3>
       ${s.birds?`<p style="font-size:13px">鸟牌：${s.birds.map(t=>mjTileName(t)).join('、')}（中${s.birdCount}只）</p>`:''}
       <table><tr><th>玩家</th><th>杠分</th><th>胡分</th><th>本局</th><th>总分</th></tr>${rows}</table>
-      ${(v.opts.rounds&&v.round>=v.opts.rounds)?'<b>已打满局数</b>':`<button class="btn" type="button" onclick="act('/api/next')">下一局</button>`}
+      ${v.spectator?'<b>等玩家开下一局</b>':(v.opts.rounds&&v.round>=v.opts.rounds)?'<b>已打满局数</b>':`<button class="btn" type="button" onclick="act('/api/next')">下一局</button>`}
       <button class="btn2" type="button" onclick="leaveRoom()">退出</button>`;
   }else st.style.display='none';
 }
 
-function render(v){fillAvatars(v);
+function render(v){fillAvatars(v);S.spectator=!!v.spectator;renderSpec(v);
   if(v.opts&&v.opts.game==='mahjong'){$('lobby').style.display='none';$('table').style.display='none';$('mjTable').style.display='flex';renderMj(v);return;}
   // 切牌完成（自己切/电脑切都一样）：先播翻明牌动画，再显示发好的牌
   if(S.prevPhase==='cut'&&v.phase!=='cut'&&v.ming){
@@ -1615,7 +1650,7 @@ function render(v){fillAvatars(v);
     const fmt2=n=>(n>0?'+':'')+n;
     $('scoreTable').innerHTML='<table onclick="showScore()" title="点开记分器"><tr><th>玩家</th><th>历史总分</th></tr>'+
       v.players.map(pl=>{const settle=(pl.historyTotal??pl.total)||0;
-        return `<tr class="${pl.seat===v.mySeat?'myteam':''}"><td class="nm">${esc(pl.name)}${pl.seat===v.mySeat?'(我)':''}</td><td class="settle ${settle>0?'pos':settle<0?'neg':'zero'}">${fmt2(settle)}</td></tr>`;}).join('')+'</table>';
+        return `<tr class="${pl.seat===v.mySeat?'myteam':''}"><td class="nm">${esc(pl.name)}${pl.seat===v.mySeat&&!v.spectator?'(我)':''}</td><td class="settle ${settle>0?'pos':settle<0?'neg':'zero'}">${fmt2(settle)}</td></tr>`;}).join('')+'</table>';
   }
   for(const rel of [0,1,2,3]){const el=$('seat'+rel);if(el&&!v.players.some(p=>relSeat(p.seat)===rel))el.innerHTML='';}
   const aSeat=activeSeat(v);
@@ -1629,14 +1664,15 @@ function render(v){fillAvatars(v);
   th.className=aSeat!=null&&aSeat===v.mySeat?'mine':'';
   $('handwrap').className=aSeat!=null&&aSeat===v.mySeat?'myturn':'';
   $('gestureHint').textContent='';
-  const myPlay=v.phase==='play'&&v.turn===v.mySeat;
+  const myPlay=!v.spectator&&v.phase==='play'&&v.turn===v.mySeat;
   $('controls').className=myPlay?'show':'';
   document.querySelectorAll('#controls button').forEach(b=>b.disabled=!myPlay);
   // 接一手抓尾分：管上才抓得到，也可以不要（没接起桌面分归打出最后一手那队）
   $('passBtn').style.display='';
   // 提前结束按钮：达到包赢条件才出，只给包赢队伍看，点了才结算（不自动结束）
   const myTeamIdx=v.teams?v.teams.findIndex(t=>t.includes(v.mySeat)):-1;
-  $('earlyBtn').style.display=(v.phase==='play'&&v.earlyEnd&&myTeamIdx===v.earlyEnd.winTeam)?'':'none';
+  $('earlyBtn').style.display=(!v.spectator&&v.phase==='play'&&v.earlyEnd&&myTeamIdx===v.earlyEnd.winTeam)?'':'none';
+  {const ab=$('autoBtn');if(ab)ab.style.display=v.spectator?'none':'';}
   for(const p of v.players){const rel=relSeat(p.seat);
     const el=$('seat'+rel);const team=v.teams?v.teams.findIndex(t=>t.includes(p.seat)):-1;
     const myTeam=v.teams?v.teams.findIndex(t=>t.includes(v.mySeat)):-1;
@@ -1682,12 +1718,12 @@ function render(v){fillAvatars(v);
     <div style="font-size:34px;font-weight:900;letter-spacing:6px;color:#ffe873;line-height:1.2">${v.code}</div>
     <button class="btn2" onclick="copyCode()">复制房间号</button>
     <div style="font-size:12px;color:#cdeeda;margin-top:8px">${v.opts.decks}副牌 · ${v.opts.rounds?v.opts.rounds+'局':'不限局'} · ${ruleText(v.opts)}</div>
-    <div style="font-size:13px;margin-top:6px">已加入 ${v.players.length}/${v.opts.players} 人：${v.players.map(p=>esc(p.name)+(p.isBot?'(电脑)':'')+(p.seat===v.mySeat?'(我)':'')).join('、')}${v.players.length<v.opts.players?' · 等待加入…':''}</div>
+    <div style="font-size:13px;margin-top:6px">已加入 ${v.players.length}/${v.opts.players} 人：${v.players.map(p=>esc(p.name)+(p.isBot?'(电脑)':'')+(p.seat===v.mySeat&&!v.spectator?'(我)':'')).join('、')}${v.players.length<v.opts.players?' · 等待加入…':''}</div>
     <div style="margin-top:10px">${v.isHost?`<button class="btn" onclick="act('/api/start')">开局（电脑补位）</button> <button class="btn2" onclick="act('/api/addbot')">加电脑</button>`:'<b style="color:#ffd700">等房主开局</b>'}</div></div>`;
   if(v.phase==='cut')act=''; // 切牌在下方牌堆上点/滑完成，不用按钮
-  if(v.phase==='bao')act=v.turn===v.mySeat?`<button class="btn" onclick="bao(true)">包庄1打3</button> <button class="btn2" onclick="bao(false)">不包</button>`:'';
+  if(v.phase==='bao')act=!v.spectator&&v.turn===v.mySeat?`<button class="btn" onclick="bao(true)">包庄1打3</button> <button class="btn2" onclick="bao(false)">不包</button>`:'';
   if(v.phase==='settled')act=`<button class="btn" onclick="showSettle()">看结算</button>`+
-    ((v.opts.rounds&&v.round>=v.opts.rounds)?' 已打满局数':` <button class="btn2" onclick="act('/api/next')">下一局</button>`);
+    (v.spectator?' 等玩家开下一局':(v.opts.rounds&&v.round>=v.opts.rounds)?' 已打满局数':` <button class="btn2" onclick="act('/api/next')">下一局</button>`);
   if(act!==S.lastActHtml){S.lastActHtml=act;$('actionArea').innerHTML=act;}
   $('center').className=act?'hasAction':'';
   renderHand(v);
@@ -1702,16 +1738,18 @@ function renderHand(v){
   if(Date.now()<S.cutAnimUntil&&v.ming){ // 翻明牌动画，播完才发牌显示手牌
     $('hand').innerHTML=`<div id="cutWrap"><div class="mingflip"><div class="face back"></div><div class="face front ${cardCls(v.ming)}">${v.ming.rank===16?cardFace(v.ming):`<span>${label(v.ming.rank)}</span><span>${v.ming.suit}</span>`}</div></div><div id="cutHint">明牌 ${cardName(v.ming)}，发牌…</div></div>`;return;}
   if(v.phase==='cut'){
-    const mine=v.cutter===v.mySeat,N=cutDeckCount(v);
-    const key=v.round+'|'+v.cutter+'|'+N+'|'+(mine?1:0);
+    const mine=!v.spectator&&v.cutter===v.mySeat,N=cutDeckCount(v);
+    const mingIdx=v.cutMing?v.cutMing.index:null;
+    const key=v.round+'|'+v.cutter+'|'+N+'|'+(mine?1:0)+'|'+mingIdx;
     if(S.cutKey===key&&$('cutDeck'))return; // 轮询不重建切牌区，免得点按中途DOM被换掉
     S.cutKey=key;S.cutIndex=mine?Math.floor(N/2):null;
     const rows=2,cols=Math.ceil(N/rows); // 参考图：整副牌背两排横排
     const th=$('table').clientHeight||innerHeight;
     const cutH=Math.max(38,Math.min(62,Math.floor(th*.17)));
-    const backs=Array.from({length:N},(_,i)=>`<div class="cutback${mine&&i>=S.cutIndex?' sel':''}${mine&&i===S.cutIndex?' mark':''}" data-i="${i}"></div>`).join('');
+    const flipHtml=v.cutMing?`<span class="cutflip ${v.cutMing.rank===16?'joker':((v.cutMing.suit==='♥'||v.cutMing.suit==='♦')?'red':'black')}">${v.cutMing.rank===16?`<span>${v.cutMing.joker==='small'?'小':'大'}</span><span>王</span>`:`<span class="cr">${label(v.cutMing.rank)}</span><span class="cs">${v.cutMing.suit}</span>`}</span>`:'';
+    const backs=Array.from({length:N},(_,i)=>`<div class="cutback${mine&&i>=S.cutIndex?' sel':''}${mine&&i===S.cutIndex?' mark':''}" data-i="${i}">${i===mingIdx?flipHtml:''}</div>`).join('');
     $('hand').className='';
-    $('hand').innerHTML=`<div id="cutWrap"><div id="cutDeck" class="${mine?'':'disabled'}" data-n="${N}" data-cols="${cols}" data-rows="${rows}" style="grid-template-columns:repeat(${cols},1fr);--cutH:${cutH}px">${backs}</div><div id="cutHint">${mine?`滑动选切牌位置 · 第${S.cutIndex+1}张 / 共${N}张`:'等 '+esc(v.players[v.cutter]?v.players[v.cutter].name:'')+' 切牌…'}</div>${mine?'<div id="cutBtns"><button class="btn2" style="padding:6px 16px;font-size:13px;border-radius:18px" onclick="randomCut()">随机切</button><button id="cutConfirm" onclick="confirmCut()">确定切牌</button></div>':''}</div>`;
+    $('hand').innerHTML=`<div id="cutWrap"><div id="cutDeck" class="${mine?'':'disabled'}" data-n="${N}" data-cols="${cols}" data-rows="${rows}" style="grid-template-columns:repeat(${cols},1fr);--cutH:${cutH}px">${backs}</div><div id="cutHint">${v.cutMing?`明牌 ${cardName(v.cutMing)} 已翻开 · `:''}${mine?`滑动选切点 · 第${S.cutIndex+1}张 / 共${N}张`:'等 '+esc(v.players[v.cutter]?v.players[v.cutter].name:'')+' 切牌…'}</div>${mine?'<div id="cutBtns"><button class="btn2" style="padding:6px 16px;font-size:13px;border-radius:18px" onclick="randomCut()">随机切</button><button id="cutConfirm" onclick="confirmCut()">确定切牌</button></div>':''}</div>`;
     return;}
   const me=v.players[v.mySeat];const hand=me&&me.hand?me.hand:[];
   const groups=new Map();for(const c of hand){if(!groups.has(c.rank))groups.set(c.rank,[]);groups.get(c.rank).push(c);}
@@ -1732,7 +1770,7 @@ function renderHand(v){
     ${selN?`<div class="selcount">已选${selN}</div>`:''}
     ${cs.length>=4?`<div class="bombtag" style="background:linear-gradient(180deg,${TAGCOLOR[cs.length]||'#9333ea'}d9,${TAGCOLOR[cs.length]||'#9333ea'})" onclick="toggleStack(${rank})">${cs.length}张</div>`:''}</div>`;}).join('');
 }
-function toggleCard(id){S.selected.has(id)?S.selected.delete(id):S.selected.add(id);renderHand(S.view);}
+function toggleCard(id){if(S.spectator)return;S.selected.has(id)?S.selected.delete(id):S.selected.add(id);renderHand(S.view);}
 // ===== 选牌手势：点牌选/取消 / 横滑选多叠 / 一叠上上滑多选、下滑少选 =====
 // GESTURE-LOGIC-START（纯逻辑，可抽出单测）
 function gestureAxis(dx,dy){if(Math.hypot(dx,dy)<10)return null;return Math.abs(dy)>Math.abs(dx)*1.2?'v':'h';}
@@ -1752,6 +1790,7 @@ function stackAt(x,y){const el=document.elementFromPoint(x,y);
   let best=null,bd=70;document.querySelectorAll('#hand .stack').forEach(el2=>{const r=el2.getBoundingClientRect();
     const d=Math.hypot(x-(r.left+r.right)/2,y-(r.top+r.bottom)/2);if(d<bd){bd=d;best=+el2.dataset.rank;}});return best;}
 document.addEventListener('pointerdown',e=>{
+  if(S.spectator)return; // 观战不能选牌
   if(!e.target.closest||!e.target.closest('#hand'))return;
   if(gesture)return;
   if(S.view&&S.view.phase==='cut')return; // 切牌阶段不走选牌手势
@@ -1813,13 +1852,14 @@ function cutIndexFromEvent(e){
   if(fx<0||fx>1||fy<0||fy>1)return null;
   return cutIndexFromFrac(fx,fy,cols,rows,N);
 }
-function selectCut(i){ // 滑动/点选只选位置：显示第N张，选中位置之后一段高亮，不切
+function selectCut(i){ // 滑动/点选只选切点：明牌本来就翻开露着不动，选中位置之后一段高亮
   const deck=$('cutDeck');if(!deck||i==null||S.cutSent)return;
   const N=+deck.dataset.n;i=Math.max(0,Math.min(N-1,i));S.cutIndex=i;
   deck.querySelectorAll('.cutback').forEach(el=>{const k=+el.dataset.i;
     el.classList.toggle('sel',k>=i);el.classList.toggle('mark',k===i);});
-  const h=$('cutHint');if(h)h.textContent=`滑动选切牌位置 · 第${i+1}张 / 共${N}张`;}
-async function confirmCut(){ // 点确定才切并翻明牌
+  const h=$('cutHint'),cm=S.view&&S.view.cutMing;
+  if(h)h.textContent=`${cm?`明牌 ${cardName(cm)} 已翻开 · `:''}滑动选切点 · 第${i+1}张 / 共${N}张`;}
+async function confirmCut(){if(S.spectator)return; // 点确定才切并翻明牌
   const i=S.cutIndex;if(S.cutSent||i==null)return;
   sfx('cut');S.cutSndAt=Date.now();
   const deck=$('cutDeck'),N=deck?+deck.dataset.n:cutDeckCount(S.view);
@@ -1847,14 +1887,14 @@ document.addEventListener('pointermove',e=>{
 function endCutDrag(e){if(cutDragPid==null||e.pointerId!==cutDragPid)return;cutDragPid=null;S.cutting=false;}
 document.addEventListener('pointerup',endCutDrag,true);
 document.addEventListener('pointercancel',endCutDrag,true);
-function toggleStack(rank){const me=S.view.players[S.view.mySeat];const cs=me.hand.filter(c=>c.rank===rank);
+function toggleStack(rank){if(S.spectator)return;const me=S.view.players[S.view.mySeat];const cs=me.hand.filter(c=>c.rank===rank);
   const all=cs.every(c=>S.selected.has(c.id));cs.forEach(c=>all?S.selected.delete(c.id):S.selected.add(c.id));renderHand(S.view);}
 function toggleLayout(){S.horizontal=!S.horizontal;renderHand(S.view);}
-async function act(path,extra={}){const j=await api(path,{code:S.code,playerId:S.playerId,...extra});if(j.v)viewVer=j.v;if(j.view)render(j.view);return j;}
-async function bao(want){await act('/api/bao',{want});} // 包庄/不包音效+语音由服务端事件统一播，避免重复
+async function act(path,extra={}){if(S.spectator)return{error:'观战中不能操作'};const j=await api(path,{code:S.code,playerId:S.playerId,...extra});if(j.v)viewVer=j.v;if(j.view)render(j.view);return j;}
+async function bao(want){if(S.spectator)return;await act('/api/bao',{want});} // 包庄/不包音效+语音由服务端事件统一播，避免重复
 let actBusy=false;
 // 乐观更新：点出牌/不要立刻本地显示，不等服务器回包；服务器报错/断网回滚到原画面并恢复选牌
-function optimistic(kind,cards){const v=S.view;if(!v||v.phase!=='play'||v.turn!==v.mySeat)return null;
+function optimistic(kind,cards){const v=S.view;if(S.spectator||!v||v.phase!=='play'||v.turn!==v.mySeat)return null;
   const me=v.players[v.mySeat];if(!me||!me.hand)return null;
   let players=v.players,trick=v.trick;
   if(kind==='play'){const ids=new Set(cards.map(c=>c.id));
@@ -1864,7 +1904,7 @@ function optimistic(kind,cards){const v=S.view;if(!v||v.phase!=='play'||v.turn!=
   else{trick={...(trick||{points:0,winner:null}),passes:[...new Set([...((trick&&trick.passes)||[]),v.mySeat])],
       plays:((trick&&trick.plays)||[]).filter(pl=>pl.seat!==v.mySeat)};}
   render({...v,players,trick,turn:null,tailGrab:null});return v;}
-async function play(){if(actBusy)return;if(!S.selected.size){$('msg').textContent='先选牌再出';return;}
+async function play(){if(S.spectator||actBusy)return;if(!S.selected.size){$('msg').textContent='先选牌再出';return;}
   const sel=[...S.selected],me=S.view&&S.view.players[S.view.mySeat];
   const cards=me&&me.hand?me.hand.filter(c=>S.selected.has(c.id)):[];
   const prev=optimistic('play',cards);S.selected.clear();actBusy=true;
@@ -1873,16 +1913,16 @@ async function play(){if(actBusy)return;if(!S.selected.size){$('msg').textConten
     else $('msg').textContent='';}
   catch(e){S.selected=new Set(sel);if(prev)render(prev);$('msg').textContent='网络断了，再点出牌';}
   finally{actBusy=false;}}
-async function pass(){if(actBusy)return;const prev=optimistic('pass');actBusy=true;
+async function pass(){if(S.spectator||actBusy)return;const prev=optimistic('pass');actBusy=true;
   try{const j=await act('/api/pass');if(j.error&&!j.view&&prev)render(prev);if(!j.error)$('msg').textContent='';}
   catch(e){if(prev)render(prev);$('msg').textContent='网络断了，再点不要';}
   finally{actBusy=false;}}
-async function earlyEnd(){const ee=S.view&&S.view.earlyEnd;if(!ee)return;
+async function earlyEnd(){if(S.spectator)return;const ee=S.view&&S.view.earlyEnd;if(!ee)return;
   if(!confirm(`已包赢：我队抓分${ee.captured}（包赢线${ee.line}，${ee.hasUpstream?'有上游':'没上游'}），对方抓分${ee.opponentCaptured}已过半干线${ee.halfDryMax}，不会半干全干。提前结束本局？剩余喜照算，名次按剩余牌数。`))return;
   await act('/api/earlyEnd');}
-async function hint(){const j=await api('/api/hint',{code:S.code,playerId:S.playerId});
+async function hint(){if(S.spectator)return;const j=await api('/api/hint',{code:S.code,playerId:S.playerId});
   S.selected=new Set(j.cardIds||[]);$('msg').textContent=j.cardIds&&j.cardIds.length?(S.view&&S.view.tailGrab?'已选管上抓分最多的一手':'已智能选牌'):'没有能管的牌，建议不要';renderHand(S.view);}
-async function toggleAuto(){S.auto=!S.auto;{const ab=$('autoBtn');ab.innerHTML='<span class="ic">▶</span>';ab.classList.toggle('on',S.auto);ab.title=S.auto?'托管中，点取消':'托管';};await act('/api/auto',{auto:S.auto});}
+async function toggleAuto(){if(S.spectator)return;S.auto=!S.auto;{const ab=$('autoBtn');ab.innerHTML='<span class="ic">▶</span>';ab.classList.toggle('on',S.auto);ab.title=S.auto?'托管中，点取消':'托管';};await act('/api/auto',{auto:S.auto});}
 function closeModal(){S.modalKind=null;$('modal').style.display='none';}
 function esc(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 // SCORE-LOGIC-START（纯逻辑，可抽出单测）

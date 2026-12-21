@@ -302,12 +302,13 @@ function tick(room,force){
   if(gangs.length){doGangSelf(room,seat,gangs[0].tile,gangs[0].kind);return;}
   doDiscard(room,seat,botDiscard(hand,melds));
 }
-function viewMj(room,playerId){
+function viewMj(room,playerId,specOpts){
   const mj=room.mj;if(!mj)return null;
   const me=room.players.find(p=>p.id===playerId);
-  const mySeat=me?me.seat:-1;
+  const isSpec=!!specOpts; // 观战：只看所选一家手牌，没选定谁的都看不到，也没有任何动作
+  const mySeat=isSpec?(specOpts.watchSeat!=null?specOpts.watchSeat:0):(me?me.seat:-1);
   let myActions=null;
-  if(room.phase==='mj'&&mySeat>=0){
+  if(!isSpec&&room.phase==='mj'&&mySeat>=0){
     if(mj.phase==='discard'&&mj.turn===mySeat)
       myActions={discard:true,hu:mj.justPeng!==mySeat&&canHu(mj.hands[mySeat],mj.melds[mySeat].length),
         gangs:gangOptions(mj,mySeat)};
@@ -318,10 +319,10 @@ function viewMj(room,playerId){
     }
   }
   return {dealer:mj.dealer,turn:mj.turn,phase:mj.phase,wallLeft:Math.max(0,mj.wall.length-reserveN(room)),birdsTotal:birdN(room),
-    hands:mj.hands.map((h,i)=>i===mySeat?h.slice():null),
+    hands:mj.hands.map((h,i)=>(i===mySeat&&(!isSpec||specOpts.watchSeat!=null))?h.slice():null),
     handCounts:mj.hands.map(h=>h.length),
     melds:mj.melds,discards:mj.discards,lastDiscard:mj.lastDiscard,
-    gangDelta:mj.gangDelta,birds:mj.birds,drawn:mySeat===mj.turn?mj.drawn:null,
+    gangDelta:mj.gangDelta,birds:mj.birds,drawn:((!isSpec||specOpts.watchSeat!=null)&&mySeat===mj.turn)?mj.drawn:null,
     pending:mj.pending?{type:mj.pending.type,tile:mj.pending.tile,from:mj.pending.from,waiting:mj.pending.waiting}:null,
     event:mj.event,myActions};
 }
