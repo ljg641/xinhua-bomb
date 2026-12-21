@@ -260,6 +260,14 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 #pz0{bottom:2px;left:50%;max-width:42%}
 /* 手牌间距加大：叠与叠之间留空，竖叠露出由JS --step控制 */
 .stack{margin:0 2.5px}
+/* 出分窗口：顶部小条已出分|桌面分，点开5/10/K明细 */
+#deskScore{cursor:pointer;pointer-events:auto;left:47%;padding:0 6px;font-size:10px;line-height:16px;border-radius:8px}
+#deskScore .dsNum{font-size:11px}
+#deskScore .playedNum{color:#ffe873}#deskScore .deskNum{color:#7ee2a8}#deskScore .more{color:#bfe8ef;font-size:10px;font-weight:600}
+#modal .pointBox{min-width:min(86vw,380px);position:relative}
+#modal .pointClose{position:absolute;right:8px;top:6px;background:transparent;border:0;color:#fff;font-size:22px;line-height:1;cursor:pointer;padding:4px 8px}
+#modal .pointFoot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#dff6fa;font-size:13px}
+#modal .pointFoot b{color:#ffe873}#modal .pointFoot .desk b{color:#7ee2a8}
 </style></head><body>
 <div id="lobby">
   <h1>新化炸弹</h1><div class="sub">免费版 · 无钻石房卡 · 房间号联网</div>
@@ -282,7 +290,7 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 
 <div id="table">
   <div id="rotate" onclick="goLandscape()">点这里自动横屏全屏</div>
-  <div id="topbar"><span id="roomInfo"></span><span id="deskScore">桌面分:0</span><span id="phaseInfo"></span></div>
+  <div id="topbar"><span id="roomInfo"></span><span id="deskScore" onclick="showPointStats()" title="点看5/10/K出分明细">已出分 0 | 桌面分 0 <span class="more">›</span></span><span id="phaseInfo"></span></div>
   <div id="ruleInfo"></div>
   <div id="scoreTable"></div>
   <div id="board">
@@ -310,7 +318,7 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
     <div id="hand"></div>
   </div>
 </div>
-<div id="modal"><div class="box" id="modalBox"></div></div>
+<div id="modal" onclick="if(event.target===this)closeModal()"><div class="box" id="modalBox"></div></div>
 <div id="rejoinBox" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:30;align-items:center;justify-content:center">
   <div style="background:#0b3d2e;border:1px solid #2f7d4f;border-radius:14px;padding:22px;max-width:88vw;text-align:center">
     <h3 style="margin-bottom:8px">你有一局未结束的对局</h3>
@@ -572,7 +580,8 @@ function render(v){
    if(myAuto!==S.auto){S.auto=myAuto;const ab=$('autoBtn');if(ab)ab.innerHTML=S.auto?'<span class="ic">🤖</span>取消':'<span class="ic">🤖</span>托管';}}
   $('roomInfo').textContent=`房间号 ${v.code} · 第${v.round}/${v.opts.rounds||'不限'}局 · ${v.opts.decks}副牌`;
   $('wmRules').textContent='新化炸弹 '+ruleText(v.opts);
-  $('deskScore').innerHTML=`桌面分 <span class="dsNum">${v.trick?v.trick.points||0:0}</span>`;
+  {const ps=v.pointStats||{playedPoints:0,deskPoints:v.trick?v.trick.points||0:0};
+   $('deskScore').innerHTML=`已出分 <span class="dsNum playedNum">${ps.playedPoints}</span> | 桌面分 <span class="dsNum deskNum">${ps.deskPoints}</span> <span class="more">›</span>`;}
   // 左上记分表局内只算队伍分：队伍/局内队伍分(抓分±拉分)/抓分/喜；个人抓分在座位和记分器里作参考，结算才算个人
   if(v.teamInfo&&v.teamInfo.length){
     const myT=v.teams?v.teams.findIndex(t=>t.includes(v.mySeat)):-1;
@@ -644,7 +653,8 @@ function render(v){
   $('center').className=act?'hasAction':'';
   renderHand(v);
   if(S.modalKind==='score')showScore(true);
-  if(v.phase==='settled'&&!S.settleShown){S.settleShown=true;if(S.modalKind!=='score')showSettle();}
+  if(S.modalKind==='points')showPointStats(true);
+  if(v.phase==='settled'&&!S.settleShown){S.settleShown=true;if(S.modalKind!=='score'&&S.modalKind!=='points')showSettle();}
   if(v.phase!=='settled')S.settleShown=false;
 }
 const TAGCOLOR={4:'#2563eb',5:'#16a34a',6:'#ec4899',7:'#f97316',8:'#dc2626',9:'#9333ea',10:'#ca8a04',11:'#0891b2',12:'#be185d'};
@@ -804,7 +814,15 @@ function scoreRows(v){return v.players.map(p=>({name:p.name,seat:p.seat,isBot:!!
   banker:v.banker!=null&&v.banker===p.seat}));}
 // SCORE-LOGIC-END
 function xiDetail(events,players){return (events&&events.length)?events.map(e=>e.kind==='jokerDealt'?`${players[e.seat].name} 抓到${e.count}张王 王喜${e.pts}喜（抓到就算）`:`${players[e.seat].name} ${e.count}个${label(e.rank)}${e.jokers&&e.rank!==16?`（另配${e.jokers}王赖子不算喜）`:''} ${e.pts}喜${e.played?'':'（剩余未打）'}`).join('；'):'无';}
-function showScore(refresh){const v=S.view;if(!v)return;S.modalKind='score';
+function showPointStats(refresh){const v=S.view;if(!v)return;S.modalKind='points';
+  const ps=v.pointStats||{ranks:[],playedPoints:0,remainingPoints:0,deskPoints:v.trick?v.trick.points||0:0};
+  $('modalBox').className='box pointBox';
+  $('modalBox').innerHTML=`<button class="pointClose" onclick="closeModal()" aria-label="关闭">×</button><h3 style="text-align:center">出分明细</h3>
+  <table><tr><th>分牌</th><th>已出</th><th>剩余</th><th>已出分</th></tr>
+  ${ps.ranks.map(r=>`<tr><td><b>${r.label}</b>（${r.value}分）</td><td class="num">${r.played}张</td><td class="num">${r.remaining}张</td><td class="num pos">${r.playedPoints}分</td></tr>`).join('')}
+  </table><div class="pointFoot"><span>合计已出 <b>${ps.playedPoints}分</b></span><span>还剩 <b>${ps.remainingPoints}分</b>没出</span><span class="desk">桌面分 <b>${ps.deskPoints}分</b></span></div>`;
+  $('modal').style.display='flex';}
+function showScore(refresh){const v=S.view;if(!v)return;S.modalKind='score';$('modalBox').className='box';
   const rows=scoreRows(v),hasStats=rows.some(r=>r.win!=null),hasXi=v.opts.xi!==false;
   const showJk=v.opts.decks===4&&v.opts.jokers&&rows.some(r=>r.jokers!=null);
   const teamHtml=(v.teamInfo&&v.teamInfo.length)?`<table style="margin-bottom:8px"><tr><th>队伍</th><th>局内队伍分</th><th>抓分±拉分</th><th>队伍历史总分</th>${hasXi?'<th>本局喜分</th>':''}</tr>${v.teamInfo.map(t=>`<tr><td>${esc(t.names.join(' + '))}</td><td class="num ${t.roundScore>0?'pos':t.roundScore<0?'neg':'zero'}"><b style="font-size:16px">${t.roundScore}</b></td><td class="num">${t.captured}${t.pullAdj?` ${t.pullAdj>0?'+':''}${t.pullAdj}拉分`:(t.pullState==='no'?'（上下游同队不拉分）':'（拉分待下游定）')}</td><td class="num ${t.total>0?'pos':t.total<0?'neg':'zero'}">${t.total>0?'+':''}${t.total}</td>${hasXi?`<td class="num xi">${t.xi}喜</td>`:''}</tr>`).join('')}</table>`:'';
@@ -817,7 +835,7 @@ function showScore(refresh){const v=S.view;if(!v)return;S.modalKind='score';
   <p class="scoreNote">${v.phase==='settled'?'本局已结算：单局结算分已加进历史总分；本局抓分不另加，喜分已含在单局结算分里，不要重复加':'局内只算队伍分（抓分±拉分比大小），个人抓分仅参考；结算才算个人分，单局结算分加进个人历史总分'}</p>
   <p style="margin-top:12px;text-align:center"><button class="btn" onclick="closeModal()">关闭</button></p>`;
   $('modal').style.display='flex';}
-function showSettle(){const s=S.view.settlement;if(!s)return;S.modalKind='settle';
+function showSettle(){const s=S.view.settlement;if(!s)return;S.modalKind='settle';$('modalBox').className='box';
   const teamNames=(s.teams||[]).map(t=>t.map(seat=>S.view.players[seat].name).join(' + '));
   const teamHtml=(s.teamDeltas)?`<table style="margin-bottom:8px"><tr><th>队伍</th><th>单局队伍结算分</th><th>队伍历史总分</th><th>本局抓分</th></tr>${s.teamDeltas.map((d,i)=>`<tr><td>${esc(teamNames[i]||('队伍'+(i+1)))}${i===s.winTeam?'（胜）':''}</td><td class="num ${d>0?'pos':d<0?'neg':'zero'}"><b>${d>0?'+':''}${d}</b></td><td class="num ${s.teamTotals[i]>0?'pos':s.teamTotals[i]<0?'neg':'zero'}"><b>${s.teamTotals[i]>0?'+':''}${s.teamTotals[i]}</b></td><td class="num">${s.teamCaptured[i]}</td></tr>`).join('')}</table>`:'';
   $('modalBox').innerHTML=`<h3>本局结算</h3>

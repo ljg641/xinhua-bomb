@@ -33,7 +33,7 @@ function sanitizeOpts(o={}){
 }
 function newRoom(hostName,opts){
   const room={code:roomCode(),hostId:null,opts:sanitizeOpts(opts),
-    players:[],phase:'lobby',round:0,scores:{},historySnapshot:{},stats:{},log:[],events:[],eventSeq:0,createdAt:Date.now()};
+    players:[],phase:'lobby',round:0,scores:{},historySnapshot:{},stats:{},log:[],events:[],eventSeq:0,playedPointCounts:{5:0,10:0,13:0},pointTotals:null,createdAt:Date.now()};
   rooms.set(room.code,room);return room;
 }
 function validAvatar(a){return (typeof a==='string'&&a.length<=70000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(a))?a:null;}
@@ -57,6 +57,9 @@ function startRound(room){
   deck=deck.slice(0,perHand*room.opts.players);
   room.players.forEach(p=>{p.hand=[];p.captured=0;p.finished=0;p.dealtJokers=0;p.jokerXi=0;});
   room.deck=deck; // 先切牌翻明牌，切完才发牌，切牌阶段手里没牌
+  // 出分窗口统计：按本局实际发出的牌算5/10/K总数（2人局只发一半也准），已出数随出牌累加
+  room.pointTotals={5:0,10:0,13:0};deck.forEach(c=>{if(c.rank in room.pointTotals)room.pointTotals[c.rank]++;});
+  room.playedPointCounts={5:0,10:0,13:0};
   room.phase='cut';room.cutter=room.round===1?0:(room.lastUpstreamSeat??0);
   room.ming=null;room.cutPos=null;room.banker=null;room.teams=null;room.trick=null;room.turn=null;
   room.xiEvents=[];room.finishOrder=[];room.settlement=null;room.lastPlay=null;
@@ -160,6 +163,8 @@ function playCards(room,seat,cardIds){
   pushEvent(room,'play',seat,{type:t,cards:cards.map(c=>({rank:c.rank,joker:c.joker||null}))});room.trick.passSeats=(room.trick.passSeats||[]).filter(x=>x!==seat);
   room.trick.top=t;room.trick.winner=seat;room.trick.passes=0;
   room.trick.points+=cards.reduce((s,c)=>s+E.pointValue(c.rank),0);
+  room.playedPointCounts=room.playedPointCounts||{5:0,10:0,13:0};
+  cards.forEach(c=>{if(c.rank in room.playedPointCounts)room.playedPointCounts[c.rank]++;});
   room.lastPlay={seat,cards,type:t};
   room.log.push(`${p.name}出${describe(t)}`);
   if(p.hand.length===0){p.finished=room.finishOrder.length+1;room.finishOrder.push(seat);
@@ -354,6 +359,15 @@ function view(room,playerId){
   // roundCaptured/roundXi是局内分，roundDelta结算前为null（待结算）
   const historyOf=p=>room.phase==='settled'?(room.scores[p.id]||0):((room.historySnapshot&&room.historySnapshot[p.id])??(room.scores[p.id]||0));
   const roundXiOf=p=>(room.xiEvents||[]).filter(e=>e.seat===p.seat).reduce((a,e)=>a+e.pts,0);
+  const pointStats=(()=>{const ranks=[5,10,13].map(rank=>{const value=E.pointValue(rank);
+    const total=room.pointTotals?room.pointTotals[rank]||0:room.opts.decks*room.opts.players;
+    const played=Math.min(total,(room.playedPointCounts||{})[rank]||0);
+    return {rank,label:rankLabel(rank),value,played,total,remaining:total-played,
+      playedPoints:played*value,remainingPoints:(total-played)*value};});
+    return {ranks,playedPoints:ranks.reduce((a,r)=>a+r.playedPoints,0),
+      totalPoints:ranks.reduce((a,r)=>a+r.total*r.value,0),
+      remainingPoints:ranks.reduce((a,r)=>a+r.remainingPoints,0),
+      deskPoints:room.trick?room.trick.points||0:0};})();
   return {code:room.code,opts:room.opts,phase:room.phase,round:room.round,turn:room.turn,cutter:(room.cutter??null),
     ming:room.ming,cutPos:(room.cutPos??null),banker:room.banker,teams:room.teams,log:room.log.slice(-8),events:(room.events||[]).slice(-30),
     trick:room.trick?{winner:room.trick.winner,points:room.trick.points,lastAction:room.trick.lastAction||null,
@@ -363,7 +377,7 @@ function view(room,playerId){
       plays:(()=>{const passed=new Set(room.trick.passSeats||[]);const m=new Map();
         for(const pl of room.trick.plays||[])if(!passed.has(pl.seat))m.set(pl.seat,{seat:pl.seat,cards:pl.cards,type:pl.type});
         return [...m.values()].sort((a,b)=>a.seat-b.seat);})()}:null,
-    settlement:room.settlement,mySeat:me?me.seat:-1,isHost:room.hostId===playerId,
+    settlement:room.settlement,pointStats,mySeat:me?me.seat:-1,isHost:room.hostId===playerId,
     // 局内喜分明细（已打出+王喜；未打出的剩余喜结算才算，不提前暴露手牌）
     xiEvents:(room.xiEvents||[]).map(e=>({...e})),
     pull:40+(room.opts.decks-2)*20,
