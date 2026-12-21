@@ -255,6 +255,8 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 #pz1{right:146px;top:50%;max-width:24%}
 #pz3{left:164px;top:56%;max-width:24%}
 #pz0{bottom:2px;left:50%;max-width:42%}
+/* 手牌间距加大：叠与叠之间留空，竖叠露出由JS --step控制 */
+.stack{margin:0 2.5px}
 </style></head><body>
 <div id="lobby">
   <h1>新化炸弹</h1><div class="sub">免费版 · 无钻石房卡 · 房间号联网</div>
@@ -569,10 +571,13 @@ function renderHand(v){
   $('hand').className=S.horizontal?'horizontal':'';
   const gw=S.horizontal?[...groups.values()].reduce((a,cs)=>a+1+(cs.length-1)*.42,0):groups.size;
   const tw=$('table').clientWidth||innerWidth, th=$('table').clientHeight||innerHeight;
-  const cw=Math.max(18,Math.min(52,Math.floor((tw-120)/Math.max(1,gw))-2,Math.floor(th*.30/1.38)));
+  const cw=Math.max(18,Math.min(52,Math.floor((tw-120)/Math.max(1,gw))-7,Math.floor(th*.30/1.38)));
   const maxN=Math.max(1,...[...groups.values()].map(cs=>cs.length));
-  const cardH=cw*1.38, stackMax=cardH+16;
-  const step=maxN>1?Math.max(2.5,Math.min(cw*.25,(stackMax-cardH)/(maxN-1))):cw*.25;
+  const cardH=cw*1.38;
+  // 竖叠每张露出约6-8px明显层叠（同用户截图），堆叠总高最多占屏高约38%，不挡桌面
+  const wantStep=Math.max(6,Math.min(8,cw*.14));
+  const maxExtra=Math.max(28,th*.38-cardH);
+  const step=maxN>1?Math.max(5,Math.min(wantStep,maxExtra/(maxN-1))):wantStep;
   $('hand').style.setProperty('--cw',cw+'px');
   $('hand').style.setProperty('--step',step+'px');
   $('hand').innerHTML=[...groups.entries()].map(([rank,cs])=>{const selN=cs.filter(c=>S.selected.has(c.id)).length;return `
