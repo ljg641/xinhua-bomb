@@ -868,6 +868,30 @@ body.ingame{background:#06382a}
 #pz2 .played{justify-content:flex-start}
 #pz0{bottom:2px;left:50%;max-width:42%}
 #scoreTable .teamLine{text-align:center;color:#ffe873;font-weight:900;font-size:11px;line-height:16px;padding:1px 4px;cursor:pointer}
+
+/* ===== 出牌区不重叠+手牌牌面照参考（2026-12-21） ===== */
+.playzone{box-sizing:border-box;overflow:hidden}
+.playzone .who{display:none!important}
+#pz2{left:max(26%,208px);right:max(24%,150px);top:34px;max-width:none;max-height:28%;transform:none}
+#pz3{left:92px;width:min(20%,calc(36% - 100px));max-width:20%;top:54%;max-height:42%;transform:none}
+#pz1{right:138px;width:min(19%,calc(36% - 146px));max-width:19%;top:54%;max-height:42%;transform:none}
+#pz0{left:36%;right:36%;bottom:0;max-width:none;max-height:34%;transform:none}
+.played{width:100%;justify-content:center;row-gap:calc(var(--pw,28px)*-.62)}
+#pz2 .played{justify-content:center}
+.mini{height:calc(var(--pw,36px)*1.45);background:linear-gradient(180deg,#fff,#f2f2f2);border-color:#9a9a9a;border-radius:calc(var(--pw,36px)*.12)}
+.pcard{height:calc(var(--cw,52px)*1.48);margin-top:calc(var(--step,14px) - var(--cw,52px)*1.48);
+ background:linear-gradient(180deg,#fff,#f2f2f2);border:1px solid #9a9a9a;border-radius:calc(var(--cw,52px)*.1);
+ box-shadow:0 1px 4px rgba(0,0,0,.35);padding:2px 0 0 4px}
+.pcard:first-child{margin-top:0}
+.cr{display:block;font-weight:800;line-height:.95;transform:scaleX(.78);transform-origin:left top;letter-spacing:-.02em}
+.cs{display:block;line-height:1;margin-top:1px}
+.pcard .cr{font-size:calc(var(--cw,52px)*.5)}
+.pcard .cs{font-size:calc(var(--cw,52px)*.34)}
+.mini .cr{font-size:calc(var(--pw,36px)*.5)}
+.mini .cs{font-size:calc(var(--pw,36px)*.34)}
+#watermark{top:40%}
+#watermark .rules{display:block;font-size:12px;color:rgba(220,245,248,.38);line-height:1.7;letter-spacing:2px;font-weight:600;margin-top:2px}
+.bombtag{line-height:18px;font-size:12px;font-weight:800;text-shadow:0 1px 2px rgba(0,0,0,.45);border-radius:0 0 6px 6px}
 </style></head><body><script>fitApp();setTimeout(fitApp,60);setTimeout(fitApp,400);</script>
 <div id="lobby">
   <div id="hallTop">
@@ -1114,7 +1138,7 @@ const jokerKind=c=>c&&c.rank===16?(c.joker||(c.id%2?'big':'small')):null; // 旧
 const cardName=c=>c.rank===16?(jokerKind(c)==='small'?'小王':'大王'):c.suit+label(c.rank);
 function jokerArt(kind){const main=kind==='big'?'#d4af37':'#9aa5ad',dark=kind==='big'?'#c0392b':'#333',gem=kind==='big'?'#c0392b':'#5b7a8c';
   return `<svg class="jart" viewBox="0 0 48 38" aria-hidden="true"><path d="M5 31 L9 12 L18 22 L24 6 L30 22 L39 12 L43 31 Z" fill="${main}" stroke="${dark}" stroke-width="1.6" stroke-linejoin="round"/><circle cx="9" cy="10" r="3" fill="${gem}"/><circle cx="24" cy="5" r="3.4" fill="${gem}"/><circle cx="39" cy="10" r="3" fill="${gem}"/><rect x="5" y="31" width="38" height="4" rx="2" fill="${dark}"/><circle cx="24" cy="24" r="3" fill="${gem}"/></svg>`;}
-function cardFace(c){if(c.rank!==16)return `${label(c.rank)}<br>${c.suit}`;
+function cardFace(c){if(c.rank!==16)return `<span class="cr">${label(c.rank)}</span><span class="cs">${c.suit}</span>`;
   const k=jokerKind(c);return `<span class="jcorner"><span>${k==='big'?'大':'小'}</span><span>王</span></span>`;}
 const cardCls=c=>c.rank===16?`joker ${jokerKind(c)}`:((c.suit==='♥'||c.suit==='♦')?'red':'');
 
@@ -1547,7 +1571,8 @@ function render(v){fillAvatars(v);
    const myAuto=!!(me&&me.auto);
    if(myAuto!==S.auto){S.auto=myAuto;const ab=$('autoBtn');if(ab)ab.innerHTML='<span class="ic">▶</span>';ab.classList.toggle('on',S.auto);ab.title=S.auto?'托管中，点取消':'托管';}}
   $('roomInfo').textContent=`${v.code} · ${v.round}/${v.opts.rounds||'不限'}局 · ${v.opts.decks}副`;
-  $('wmRules').textContent='';
+  {const o=v.opts,line2=[o.showRemain?'余牌':'',o.shuffle?'洗牌':'',o.jokers?'八王赖子':'',o.four5?xiLab('four5',o.decks):'',o.four2?xiLab('four2',o.decks):'',o.stats?'统计':''].filter(Boolean).join(' · ');
+   $('wmRules').innerHTML=`${o.decks}副 · 底分${o.base} · 喜${o.xi?(o.xiMode==='mul'?'乘法':'加法'):'关'}${line2?'<br>'+line2:''}`;}
   {const ps=v.pointStats||{playedPoints:0,deskPoints:v.trick?v.trick.points||0:0};
    $('deskScore').innerHTML=`已出 <span class="dsNum playedNum">${ps.playedPoints}</span> | 桌面 <span class="dsNum deskNum">${ps.deskPoints}</span>`;}
   // 左上记分表格子版：顶部局内队伍分，下面四人个人结算分(历史总分)/抓分/喜；抓分只比输赢不进结算分
@@ -1610,11 +1635,14 @@ function render(v){fillAvatars(v);
     for(const pl of shownPlays){
       const rel=relSeat(pl.seat);const z=$('pz'+rel);
       z.className='playzone'+(pl.seat===latestSeat?' latest':'');
-      const tw=$('table').clientWidth||innerWidth,th=$('table').clientHeight||innerHeight;
-      const maxW=tw*(rel===0?.42:rel===2?.38:.24);
-      let pw=Math.min(36,th*.095,maxW/(1+Math.max(0,pl.cards.length-1)*.64));
-      if(pl.seat===latestSeat)pw=Math.min(pw+2,38,maxW/(1+Math.max(0,pl.cards.length-1)*.64));
-      z.style.setProperty('--pw',Math.max(18,Math.floor(pw))+'px');
+      const bh=$('board').clientHeight||($('table').clientHeight||innerHeight)*.5;
+      const boxW=Math.max(60,z.clientWidth-12),boxH=Math.max(34,bh*(rel===2?.28:rel===0?.34:.42)-8);
+      const n=pl.cards.length;let pw=14,best=-1;
+      for(let r=1;r<=6;r++){const cols=Math.ceil(n/r);
+        const cand=Math.min(28,boxW/(1+Math.max(0,cols-1)*.64),boxH/(1.45+(r-1)*.83));
+        const score=cand*(1-.08*(r-1));
+        if(score>best){best=score;pw=cand;}}
+      z.style.setProperty('--pw',Math.max(10,Math.floor(pw))+'px');
       z.innerHTML=`<span class="played">${pl.cards.map(c=>`<span class="mini ${cardCls(c)}">${cardFace(c)}</span>`).join('')}</span>`;
     }
     for(const seat of v.trick.passes||[]){
@@ -1666,18 +1694,18 @@ function renderHand(v){
   const gw=S.horizontal?[...groups.values()].reduce((a,cs)=>a+1+(cs.length-1)*.42,0):groups.size;
   const tw=$('table').clientWidth||innerWidth, th=$('table').clientHeight||innerHeight;
   // 参考视频量测(1560x720):牌宽约110(7%屏宽)高约160,列距约3px;
-  // 非炸弹叠(<=3张)每张露出约48px=44%牌宽(点数花色看全),炸弹叠(4+)露出约17px=16%牌宽细条
-  const cw=Math.max(18,Math.min(62,Math.floor(tw*.80/Math.max(1,gw))-3,Math.floor(th*.34/1.38)));
-  const cardH=cw*1.38;
-  const stackStep=n=>{if(n<=1)return cw*.44;
-    const want=n>=4?cw*.16:cw*.44;
+  // 非炸弹叠每张露出约48px(只露点数,花色被盖),炸弹叠露出约25px细条(点数露一半);牌宽上限52
+  const cw=Math.max(18,Math.min(52,Math.floor(tw*.80/Math.max(1,gw))-3,Math.floor(th*.34/1.48)));
+  const cardH=cw*1.48;
+  const stackStep=n=>{if(n<=1)return cw*.48;
+    const want=n>=4?cw*.24:cw*.48;
     return Math.max(6,Math.min(want,(th*.30)/(n-1)));};
   $('hand').style.setProperty('--cw',cw+'px');
   $('hand').style.setProperty('--step',stackStep(3)+'px');
   $('hand').innerHTML=[...groups.entries()].map(([rank,cs])=>{const selN=cs.filter(c=>S.selected.has(c.id)).length;return `
     <div class="stack" data-rank="${rank}" style="--step:${stackStep(cs.length).toFixed(1)}px"><div class="cards">${cs.slice().sort((a,b)=>(jokerKind(b)==='big')-(jokerKind(a)==='big')).map(c=>`<div class="pcard ${cardCls(c)} ${S.selected.has(c.id)?'sel':''}" data-id="${c.id}">${cardFace(c)}</div>`).join('')}</div>
     ${selN?`<div class="selcount">已选${selN}</div>`:''}
-    ${cs.length>=4?`<div class="bombtag" style="background:${TAGCOLOR[cs.length]||'#9333ea'}" onclick="toggleStack(${rank})">${cs.length}张</div>`:''}</div>`;}).join('');
+    ${cs.length>=4?`<div class="bombtag" style="background:linear-gradient(180deg,${TAGCOLOR[cs.length]||'#9333ea'}d9,${TAGCOLOR[cs.length]||'#9333ea'})" onclick="toggleStack(${rank})">${cs.length}张</div>`:''}</div>`;}).join('');
 }
 function toggleCard(id){S.selected.has(id)?S.selected.delete(id):S.selected.add(id);renderHand(S.view);}
 // ===== 选牌手势：点牌选/取消 / 横滑选多叠 / 一叠上上滑多选、下滑少选 =====
