@@ -280,37 +280,50 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 
 /* ===== 游戏大厅（欢乐斗地主式横屏大厅，自有配色；牌局规则/桌面不动） ===== */
 #lobby{width:100%;height:100dvh;min-height:100dvh;display:flex;flex-direction:column;overflow:hidden;color:#173a4d;
- background:linear-gradient(180deg,#7ec8ee 0%,#bfe6f7 42%,#e8f7ee 78%,#cdeeda 100%);
- padding:calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
+ background:radial-gradient(ellipse 340px 70px at 22% 12%,rgba(255,255,255,.35),transparent 70%),radial-gradient(ellipse 420px 80px at 78% 88%,rgba(255,255,255,.28),transparent 70%),linear-gradient(180deg,#3fa9e0 0%,#6fc3ec 45%,#8fd0f0 78%,#5fb6e6 100%);
+ padding:calc(6px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
 #lobby>*{max-width:none;margin:0}
 #hallTop{display:flex;align-items:center;gap:7px;flex:none;flex-wrap:nowrap}
-#hallAvatarBtn{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.85);border:2px solid #fff;border-radius:999px;padding:3px 12px 3px 3px;box-shadow:0 3px 10px rgba(23,58,77,.25);color:#173a4d;text-align:left}
-#hallAvatarBtn .ava{position:relative;width:34px;height:34px;border-radius:50%;background:linear-gradient(160deg,#ffb03a,#f07818);border:2px solid #ffd94d;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:900;color:#fff;overflow:visible;flex:none}
+#hallAvatarBtn{display:flex;align-items:center;gap:8px;background:transparent;border:0;border-radius:999px;padding:2px 6px 2px 2px;color:#fff;text-align:left}
+#hallAvatarBtn .ava{position:relative;width:32px;height:32px;border-radius:50%;background:linear-gradient(160deg,#ffb03a,#f07818);border:2px solid #ffd94d;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:900;color:#fff;overflow:visible;flex:none}
 #hallAvatarImg{width:100%;height:100%;object-fit:cover;border-radius:50%;display:none}
 #hallAvatarBtn .editTag{position:absolute;right:-5px;bottom:-3px;background:#c0392b;color:#fff;font-size:10px;font-weight:800;border-radius:8px;padding:0 5px;line-height:15px;border:1px solid #fff}
-#hallName{font-size:16px;font-weight:900;line-height:1.15;max-width:32vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hallSub{font-size:11px;color:#2f7d4f;font-weight:700}
-#joinShortcut{background:linear-gradient(180deg,#3fbf5a,#1e9e42);color:#fff;font-weight:900;font-size:13px;border-radius:999px;padding:7px 14px;white-space:nowrap;box-shadow:0 4px 0 #146c2c,0 6px 14px rgba(20,108,44,.4)}
-.hallTool{background:rgba(255,255,255,.85);color:#173a4d;font-weight:800;font-size:12px;border-radius:999px;padding:6px 11px;white-space:nowrap;box-shadow:0 3px 8px rgba(23,58,77,.2)}
+#hallName{font-size:15px;font-weight:900;line-height:1.15;color:#fff;text-shadow:0 1px 3px rgba(23,58,77,.45);max-width:32vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hallSub{font-size:10px;color:#e8f7ff;font-weight:700;white-space:nowrap}
+#joinShortcut{background:linear-gradient(180deg,#3fbf5a,#1e9e42);border:2px solid #fff;color:#fff;font-weight:900;font-size:13px;border-radius:999px;padding:6px 16px;white-space:nowrap;box-shadow:0 4px 0 #146c2c,0 6px 14px rgba(20,108,44,.4)}
+.hallTool{background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.9);color:#fff;font-weight:800;font-size:12px;border-radius:999px;padding:5px 14px;white-space:nowrap}
+.hallTool.orange{background:linear-gradient(180deg,#ffa53d,#f07818);border-color:#ffd94d}
 .hallTool.mutedBtn{background:#c0392b;color:#fff}
 #rejoinBox{display:none;align-items:center;gap:10px;flex-wrap:wrap;background:#fff3cd;border:2px solid #f0b429;color:#6b4e00;border-radius:12px;padding:7px 12px;margin-top:8px;font-size:14px;font-weight:700;box-shadow:0 3px 10px rgba(107,78,0,.25)}
 #rejoinBox button{padding:6px 16px;font-size:14px}
-.screen{display:none;flex:1;min-height:0;overflow:auto;padding:7px 2px 4px}
+.screen{display:none;flex:1;min-height:0;overflow:auto;padding:8px 2px 6px}
+#hallScreen{overflow:hidden}
 .screen.on{display:block}
-#modules{display:grid;gap:10px;height:100%;min-height:0;grid-template-columns:.92fr 1fr 1fr;grid-template-rows:1fr 1fr;grid-template-areas:'bomb majiang zipai' 'bomb poker poker'}
-.module{min-width:0;min-height:0;border-radius:16px;border:3px solid rgba(255,255,255,.9);box-shadow:0 8px 20px rgba(23,58,77,.3);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 6px 34px;position:relative;overflow:hidden;text-align:center}
-.module .icon{font-size:min(52px,11vh);line-height:1;text-shadow:0 4px 10px rgba(0,0,0,.3)}
-.module .mname{font-size:min(24px,4.6vh);font-weight:900;letter-spacing:2px;text-shadow:0 2px 5px rgba(0,0,0,.35)}
-.module .mdesc{font-size:11px;white-space:nowrap;font-weight:700;background:rgba(0,0,0,.22);border-radius:999px;padding:3px 12px}
-.module .mtitle{position:absolute;left:0;right:0;bottom:0;background:rgba(255,255,255,.94);color:#173a4d;font-weight:900;font-size:13px;padding:5px 4px;white-space:nowrap}
-.module.bomb{grid-area:bomb;background:linear-gradient(165deg,#ff9a3d,#f0512e 55%,#c0392b)}
-.module.bomb .icon{font-size:min(84px,17vh)}
-.module.bomb .mname{font-size:min(30px,5.6vh)}
-.module.majiang{grid-area:majiang;background:linear-gradient(165deg,#35b57a,#12805c)}
-.module.zipai{grid-area:zipai;background:linear-gradient(165deg,#5b8def,#2f56c4)}
-.module.poker{grid-area:poker;background:linear-gradient(165deg,#7db9ec,#3f7fd0)}
-.module.locked{filter:saturate(.45) brightness(.92)}
-.module .lock{position:absolute;top:6px;right:8px;font-size:16px;background:rgba(0,0,0,.3);border-radius:50%;width:30px;height:30px;display:flex;align-items:center;justify-content:center}
+#modules{display:grid;gap:14px;height:100%;min-height:0;grid-template-columns:.88fr 1fr 1fr;grid-template-rows:1fr 1fr;grid-template-areas:'bomb majiang zipai' 'bomb poker poker'}
+.module{min-width:0;min-height:0;border-radius:18px;border:0;box-shadow:0 8px 20px rgba(23,58,77,.28);color:#fff;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;padding:0;position:relative;overflow:hidden;text-align:center}
+.module .art{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:4px 8px;position:relative}
+.module.bomb .art{justify-content:space-evenly}
+.module .tiles{display:flex;gap:9px;align-items:center;justify-content:center}
+.module .tile{width:46px;height:60px;flex:none;background:linear-gradient(180deg,#fff,#eef3f6);border-radius:9px;box-shadow:0 4px 0 rgba(23,58,77,.22),0 6px 12px rgba(23,58,77,.25);display:flex;align-items:center;justify-content:center;font-size:31px;font-weight:900;line-height:1}
+.module .tile.g{color:#1e9e57}.module .tile.r{color:#d92b2b}.module .tile.b{color:#2456a6}.module .tile.k{color:#22303c}
+.module .lockPill{flex:none;background:rgba(18,38,66,.88);color:#ffd94d;font-size:11px;font-weight:800;border-radius:999px;padding:2px 13px;line-height:15px;white-space:nowrap}
+.module .mtitle{flex:none;background:#fff;color:#173a4d;padding:5px 4px 6px;white-space:nowrap;line-height:1.15}
+.module .mname{display:block;font-size:20px;font-weight:900;letter-spacing:3px}
+.module .msub{display:block;font-size:10px;color:#7a8b96;font-weight:600;letter-spacing:0;margin-top:1px}
+.module.bomb{grid-area:bomb;background:linear-gradient(170deg,#ffa53d,#f68b1f 60%,#ef7d12)}
+.module.bomb .mname{font-size:24px}
+.module.bomb .bombBall{position:relative;width:150px;height:150px;flex:none;border-radius:50%;background:radial-gradient(circle at 34% 28%,#54657f,#232f47 62%,#141d2e);box-shadow:0 10px 22px rgba(23,58,77,.4);display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900;color:#ffd94d}
+.module.bomb .bombBall:before{content:'● ●';position:absolute;top:40px;left:0;right:0;font-size:17px;letter-spacing:16px;text-indent:16px;color:#fff}
+.module.bomb .bombBall:after{content:'⌒';position:absolute;top:62px;left:0;right:0;font-size:44px;color:#ffd94d}
+.module.bomb .bombBall span{margin-top:88px}
+.module.bomb .miniCard{position:absolute;top:16px;width:52px;height:72px;background:#fff;border-radius:8px;box-shadow:0 5px 12px rgba(23,58,77,.3);font-size:17px;font-weight:900;padding:5px 7px;text-align:left;line-height:1.15}
+.module.bomb .miniCard.l{left:12px;transform:rotate(-9deg);color:#d92b2b}
+.module.bomb .miniCard.r{right:12px;transform:rotate(9deg);color:#22303c}
+.module.bomb .enterPill{flex:none;background:linear-gradient(180deg,#ffd94d,#ffb03a);color:#7a4a00;font-size:14px;font-weight:900;border-radius:999px;padding:6px 26px;box-shadow:0 3px 0 #d98a12}
+.module.majiang{grid-area:majiang;background:linear-gradient(170deg,#6fc49b,#4da87e)}
+.module.zipai{grid-area:zipai;background:linear-gradient(170deg,#a99ae0,#8b7bd0)}
+.module.poker{grid-area:poker;background:linear-gradient(170deg,#79b6e8,#5b9ede)}
+.module.locked{filter:none}
 .screenHead{display:flex;align-items:center;gap:12px;margin-bottom:10px}
 .backBtn{background:rgba(255,255,255,.9);color:#173a4d;font-weight:900;border-radius:999px;padding:8px 16px;box-shadow:0 3px 8px rgba(23,58,77,.2)}
 .screenHead h2{font-size:min(26px,4.6vh);letter-spacing:1px;text-shadow:0 1px 0 rgba(255,255,255,.7)}
@@ -331,9 +344,9 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 .panel .chip{background:#eef7fa;color:#173a4d;border:2px solid #bfe0ee;font-weight:800}
 .panel .chip.on{background:#f07818;border-color:#f07818;color:#fff}
 #optSummary{margin-top:10px;background:#14532d;color:#dff6e4;border-radius:12px;padding:9px 14px;font-size:13px;font-weight:700;text-align:center}
-#hallNav{flex:none;display:flex;gap:8px;justify-content:center;padding-top:4px}
-#hallNav button{background:rgba(255,255,255,.85);color:#173a4d;font-weight:900;font-size:13px;border-radius:12px;padding:5px 18px;white-space:nowrap;box-shadow:0 3px 8px rgba(23,58,77,.18)}
-#hallNav button.grey{color:#8aa0ab}
+#hallNav{flex:none;display:flex;gap:34px;justify-content:center;padding-top:2px}
+#hallNav button{background:transparent;color:#fff;font-weight:900;font-size:12px;border-radius:12px;padding:3px 10px;white-space:nowrap;text-shadow:0 1px 3px rgba(23,58,77,.4)}
+#hallNav button.grey{color:rgba(255,255,255,.72)}
 .hallOverlay{display:none;position:fixed;inset:0;background:rgba(10,35,48,.62);z-index:40;align-items:center;justify-content:center;padding:14px}
 .hallOverlay .box{background:#fff;color:#173a4d;border-radius:18px;padding:18px;width:min(440px,94vw);max-height:88dvh;overflow:auto;box-shadow:0 14px 40px rgba(0,0,0,.4);position:relative}
 .hallOverlay h3{text-align:center;font-size:19px;margin-bottom:12px}
@@ -349,18 +362,14 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 @media(orientation:portrait){
  /* 固定横屏：竖屏时大厅和牌桌一样旋转90度横屏显示，不再竖排网格 */
  html,body{overflow:hidden}
- #lobby{width:100dvh;height:100dvw;min-height:0;transform:rotate(90deg);transform-origin:top left;position:fixed;top:0;left:100dvw;padding:8px 12px}
+ #lobby{width:100dvh;height:100dvw;min-height:0;transform:rotate(90deg);transform-origin:top left;position:fixed;top:0;left:100dvw;padding:6px 14px}
  #hallName{max-width:32dvh}
- .module .icon{font-size:min(52px,11dvw)}
- .module.bomb .icon{font-size:min(84px,17dvw)}
- .module .mname{font-size:min(24px,4.6dvw)}
- .module.bomb .mname{font-size:min(30px,5.6dvw)}
  .screenHead h2{font-size:min(26px,4.6dvw)}
  .deckCard .dn{font-size:min(28px,5dvw)}
  .hallOverlay .box{width:min(440px,94dvh);max-height:88dvw}
  .bigCreate{width:min(460px,92dvh)}
 }
-@media(max-height:430px){.module .icon{font-size:38px}.module.bomb .icon{font-size:64px}.module .mname{font-size:19px}.module.bomb .mname{font-size:25px}.screen{padding:6px 2px 3px}}
+@media(max-height:430px){.screen{padding:6px 2px 4px}}
 </style></head><body>
 <div id="lobby">
   <div id="hallTop">
@@ -372,7 +381,7 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
     <button id="joinShortcut" type="button" onclick="openJoin()">加入房间 · 输6位房间号</button>
     <button class="hallTool" id="lobbySoundBtn" type="button" onclick="toggleSound()">🔊 音效开</button>
     <button class="hallTool" type="button" onclick="openBox('rulesBox')">规则</button>
-    <button class="hallTool" type="button" onclick="openBox('settingsBox')">设置</button>
+    <button class="hallTool orange" type="button" onclick="openBox('settingsBox')">设置</button>
   </div>
   <div id="rejoinBox"><span>⚠ 你有一局未结束的对局</span><span id="rejoinInfo"></span>
     <button class="btn" type="button" onclick="doRejoin()">重新加入</button>
@@ -382,21 +391,20 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
   <section id="hallScreen" class="screen on">
     <div id="modules">
       <button class="module bomb" type="button" onclick="showScreen('bombScreen')">
-        <span class="icon">💣🃏</span><span class="mname">新化炸弹</span>
-        <span class="mdesc">已开放 · 2副 / 3副 / 4副牌，点进去选怎么打</span>
-        <span class="mtitle">点击进入 ›</span>
+        <span class="art"><span class="miniCard l">A<br>♥</span><span class="miniCard r">A<br>♠</span><span class="bombBall"><span>炸</span></span><span class="enterPill">点击进入 ›</span></span>
+        <span class="mtitle"><span class="mname">新化炸弹</span><span class="msub">2副 / 3副 / 4副牌 · 点进去选怎么打</span></span>
       </button>
       <button class="module majiang locked" type="button" onclick="locked('麻将')">
-        <span class="lock">🔒</span><span class="icon">🀄</span><span class="mname">麻将</span>
-        <span class="mtitle">暂时不开放 · 敬请期待</span>
+        <span class="art"><span class="tiles"><span class="tile g">發</span><span class="tile r">中</span><span class="tile b">筒</span></span><span class="lockPill">🔒 暂时不开放</span></span>
+        <span class="mtitle"><span class="mname">麻将</span></span>
       </button>
       <button class="module zipai locked" type="button" onclick="locked('字牌')">
-        <span class="lock">🔒</span><span class="icon">🀪</span><span class="mname">字牌</span>
-        <span class="mtitle">暂时不开放 · 敬请期待</span>
+        <span class="art"><span class="tiles"><span class="tile k">上</span><span class="tile r">大</span><span class="tile b">人</span></span><span class="lockPill">🔒 暂时不开放</span></span>
+        <span class="mtitle"><span class="mname">字牌</span></span>
       </button>
       <button class="module poker locked" type="button" onclick="locked('扑克')">
-        <span class="lock">🔒</span><span class="icon">♠️</span><span class="mname">扑克</span>
-        <span class="mtitle">暂时不开放 · 敬请期待</span>
+        <span class="art"><span class="tiles"><span class="tile k">A</span><span class="tile r">K</span><span class="tile r">Q</span></span><span class="lockPill">🔒 暂时不开放</span></span>
+        <span class="mtitle"><span class="mname">扑克</span></span>
       </button>
     </div>
   </section>
