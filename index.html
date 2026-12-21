@@ -275,7 +275,7 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
   <div class="card" id="installCard"><b>装到手机上</b>
     <p style="font-size:14px;color:#cdeeda;margin:6px 0">苹果：Safari分享→添加到主屏幕；安卓：浏览器菜单→安装应用。像App一样全屏打开。</p>
     <button class="btn2" id="installBtn" style="display:none">安装到主屏幕</button></div>
-  <div class="card" style="font-size:13px;color:#cdeeda">规则：切牌翻明牌，逆时针问包庄1打3，没人包按明牌找盟友调座；5/10/K捡分，拉分按队伍算（2副40、3副60、4副80；比大小上游队加拉分、对方扣拉分，差距拉开2倍，结算赢队加、输队扣同样拉分；上游下游同队不拉分，包庄庄家收/赔拉分），半干全干（全干都是输家捡0分；半干下限5分不变、上限每加一副加20（2副5-40、3副5-60、4副5-80）），4副不包庄，队友不打直接结算。提前结束（手动按钮，不自动）：赢队抓分已包赢（没上游2副141/3副211/4副281，有上游101/151/201，对方拿光剩余也追不上）且对方已过半干线（抓分超40/60/80，不会半干全干）时，赢队可点提前结束，剩余喜照算、名次按剩余牌数。喜分取消特殊喜：2副普通5起/2和5四起，3副普通6起/2和5五起，4副普通8起/2和5七起/王4起，多一张一喜，乘法翻倍不封顶、加法多一张多一喜；匹赖子的不算喜，只按真实同点张数算（如7个K+1王凑8不算喜）；王喜抓到就算（发牌抓到4张王起算，分开打也算），每人王数在座位明摆。拆炸规则：所有炸弹都能随心拆，单张、对子、顺子、连对、三带、飞机都可从炸弹里拆出，不限最后一手；选项说明：洗牌关=按牌序发牌；八王赖子关=4副不带王每人44张。免费版无房主付/AA/钻石，无IP限制/道具/防作弊。</div>
+  <div class="card" style="font-size:13px;color:#cdeeda">规则：切牌翻明牌，逆时针问包庄1打3，没人包按明牌找盟友调座；5/10/K捡分，拉分按队伍算（2副40、3副60、4副80；拉分只算局内分比大小：上游队抓分加拉分、对方抓分扣拉分定胜负，结算分不加减拉分（结算=底分+喜分）；上游下游同队不拉分，包庄拉分同样只比大小不进结算），半干全干（全干都是输家捡0分；半干下限5分不变、上限每加一副加20（2副5-40、3副5-60、4副5-80）），4副不包庄，队友不打直接结算。提前结束（手动按钮，不自动）：赢队抓分已包赢（没上游2副141/3副211/4副281，有上游101/151/201，对方拿光剩余也追不上）且对方已过半干线（抓分超40/60/80，不会半干全干）时，赢队可点提前结束，剩余喜照算、名次按剩余牌数。喜分取消特殊喜：2副普通5起/2和5四起，3副普通6起/2和5五起，4副普通8起/2和5七起/王4起，多一张一喜，乘法翻倍不封顶、加法多一张多一喜；匹赖子的不算喜，只按真实同点张数算（如7个K+1王凑8不算喜）；王喜抓到就算（发牌抓到4张王起算，分开打也算），每人王数在座位明摆。拆炸规则：所有炸弹都能随心拆，单张、对子、顺子、连对、三带、飞机都可从炸弹里拆出，不限最后一手；选项说明：洗牌关=按牌序发牌；八王赖子关=4副不带王每人44张。免费版无房主付/AA/钻石，无IP限制/道具/防作弊。</div>
 </div>
 
 <div id="table">
@@ -486,9 +486,15 @@ function render(v){
   $('roomInfo').textContent=`房间号 ${v.code} · 第${v.round}/${v.opts.rounds||'不限'}局 · ${v.opts.decks}副牌`;
   $('wmRules').textContent='新化炸弹 '+ruleText(v.opts);
   $('deskScore').innerHTML=`桌面分 <span class="dsNum">${v.trick?v.trick.points||0:0}</span>`;
-  // 左上紧凑四列小记分表：玩家/历史得分/本局抓分/本局喜分；点开记分器看单局分/队伍/王详情
-  $('scoreTable').innerHTML='<table onclick="showScore()" title="点开记分器"><tr><th>玩家</th><th>历史总分</th><th>本局抓分</th><th>本局喜分</th></tr>'+
-    scoreRows(v).map(r=>`<tr class="${r.me?'me':''}"><td class="nm">${esc(r.name)}${r.me?'(我)':''}</td><td class="ptot ${r.total>0?'pos':r.total<0?'neg':'zero'}">${r.total>0?'+':''}${r.total}</td><td class="cap${r.captured?'':' zero'}">${r.captured}</td><td class="xi${r.xi?'':' zero'}">${r.xi}喜</td></tr>`).join('')+'</table>';
+  // 左上记分表局内只算队伍分：队伍/局内队伍分(抓分±拉分)/抓分/喜；个人抓分在座位和记分器里作参考，结算才算个人
+  if(v.teamInfo&&v.teamInfo.length){
+    const myT=v.teams?v.teams.findIndex(t=>t.includes(v.mySeat)):-1;
+    $('scoreTable').innerHTML='<table onclick="showScore()" title="点开记分器（个人抓分参考）"><tr><th>队伍</th><th>局内队伍分</th><th>抓分</th><th>喜</th></tr>'+
+      v.teamInfo.map((t,i)=>`<tr class="${i===myT?'me':''}"><td class="nm">${esc(t.names.join('+'))}${i===myT?'(我队)':''}</td><td class="ptot ${t.roundScore>0?'pos':t.roundScore<0?'neg':'zero'}">${t.roundScore}</td><td class="cap${t.captured?'':' zero'}">${t.captured}${t.pullAdj?`(${t.pullAdj>0?'+':''}${t.pullAdj}拉)`:''}</td><td class="xi${t.xi?'':' zero'}">${t.xi}喜</td></tr>`).join('')+'</table>';
+  }else{
+    $('scoreTable').innerHTML='<table onclick="showScore()" title="点开记分器"><tr><th>玩家</th><th>历史总分</th></tr>'+
+      scoreRows(v).map(r=>`<tr class="${r.me?'me':''}"><td class="nm">${esc(r.name)}${r.me?'(我)':''}</td><td class="ptot ${r.total>0?'pos':r.total<0?'neg':'zero'}">${r.total>0?'+':''}${r.total}</td></tr>`).join('')+'</table>';
+  }
   for(const rel of [0,1,2,3]){const el=$('seat'+rel);if(el&&!v.players.some(p=>relSeat(p.seat)===rel))el.innerHTML='';}
   const aSeat=activeSeat(v);
   $('phaseInfo').textContent=(turnText(v)||{lobby:'等待开局',settled:'结算'}[v.phase]||'')+(v.ming?` · 明牌${cardName(v.ming)}`:'');
@@ -713,13 +719,14 @@ function xiDetail(events,players){return (events&&events.length)?events.map(e=>e
 function showScore(refresh){const v=S.view;if(!v)return;S.modalKind='score';
   const rows=scoreRows(v),hasStats=rows.some(r=>r.win!=null),hasXi=v.opts.xi!==false;
   const showJk=v.opts.decks===4&&v.opts.jokers&&rows.some(r=>r.jokers!=null);
-  const teamHtml=(v.teamInfo&&v.teamInfo.length)?`<table style="margin-bottom:8px"><tr><th>队伍</th><th>队伍历史总分</th><th>本局抓分</th>${hasXi?'<th>本局喜分</th>':''}</tr>${v.teamInfo.map(t=>`<tr><td>${esc(t.names.join(' + '))}</td><td class="num ${t.total>0?'pos':t.total<0?'neg':'zero'}"><b>${t.total>0?'+':''}${t.total}</b></td><td class="num">${t.captured}</td>${hasXi?`<td class="num xi">${t.xi}喜</td>`:''}</tr>`).join('')}</table>`:'';
+  const teamHtml=(v.teamInfo&&v.teamInfo.length)?`<table style="margin-bottom:8px"><tr><th>队伍</th><th>局内队伍分</th><th>抓分±拉分</th><th>队伍历史总分</th>${hasXi?'<th>本局喜分</th>':''}</tr>${v.teamInfo.map(t=>`<tr><td>${esc(t.names.join(' + '))}</td><td class="num ${t.roundScore>0?'pos':t.roundScore<0?'neg':'zero'}"><b style="font-size:16px">${t.roundScore}</b></td><td class="num">${t.captured}${t.pullAdj?` ${t.pullAdj>0?'+':''}${t.pullAdj}拉分`:'（拉分待上游定）'}</td><td class="num ${t.total>0?'pos':t.total<0?'neg':'zero'}">${t.total>0?'+':''}${t.total}</td>${hasXi?`<td class="num xi">${t.xi}喜</td>`:''}</tr>`).join('')}</table>`:'';
   $('modalBox').innerHTML=`<h3 style="text-align:center">记分器 · 第${v.round}/${v.opts.rounds||'不限'}局</h3>
+  ${teamHtml}
+  <p class="scoreNote">个人（参考，结算才算个人分）</p>
   <table><tr><th>玩家</th><th>历史总分</th><th>单局结算分</th><th>本局抓分</th>${hasXi?'<th>本局喜分</th>':''}${hasStats?'<th>胜/负</th>':''}${showJk?'<th>王</th>':''}</tr>
   ${rows.map(r=>`<tr class="${r.me?'me':''}"><td>${esc(r.name)}${r.isBot?'(电脑)':''}${r.me?'（我）':''}${r.banker?' · 包庄':''}</td><td class="num ${r.total>0?'pos':r.total<0?'neg':'zero'}"><b style="font-size:15px">${r.total>0?'+':''}${r.total}</b></td><td class="num ${r.delta==null?'zero':r.delta>0?'pos':r.delta<0?'neg':'zero'}">${r.delta==null?'待结算':(r.delta>0?'+':'')+r.delta}</td><td class="num">${r.captured}</td>${hasXi?`<td class="num xi">${r.xi}喜</td>`:''}${hasStats?`<td class="num">${r.win}胜/${r.lose}负</td>`:''}${showJk?`<td class="num">王×${r.jokers==null?0:r.jokers}${r.jokerXi?`·王喜${r.jokerXi}`:''}</td>`:''}</tr>`).join('')}</table>
-  ${teamHtml}
   ${hasXi?`<p class="xiLine">喜分明细：${xiDetail(v.xiEvents,v.players)}</p>`:''}
-  <p class="scoreNote">${v.phase==='settled'?'本局已结算：单局结算分已加进历史总分；本局抓分不另加，喜分已含在单局结算分里，不要重复加':'局内分开算：历史总分是上一局结束的值，本局抓分/喜分未计入；结算后单局结算分才加进历史总分'}</p>
+  <p class="scoreNote">${v.phase==='settled'?'本局已结算：单局结算分已加进历史总分；本局抓分不另加，喜分已含在单局结算分里，不要重复加':'局内只算队伍分（抓分±拉分比大小），个人抓分仅参考；结算才算个人分，单局结算分加进个人历史总分'}</p>
   <p style="margin-top:12px;text-align:center"><button class="btn" onclick="closeModal()">关闭</button></p>`;
   $('modal').style.display='flex';}
 function showSettle(){const s=S.view.settlement;if(!s)return;S.modalKind='settle';
@@ -729,8 +736,8 @@ function showSettle(){const s=S.view.settlement;if(!s)return;S.modalKind='settle
   ${teamHtml}
   <table><tr><th>玩家</th><th>名次</th><th>本局抓分</th><th>本局喜分</th><th>单局结算分</th><th>历史总分</th></tr>
   ${s.players.map((p,i)=>`<tr><td>${p.name}${p.stats?`（胜${p.stats.win}负${p.stats.lose}）`:''}</td><td class="num">${p.finished}</td><td class="num">${p.captured}</td><td class="num xi">${p.xi||0}喜</td><td class="num ${s.deltas[i]>0?'pos':s.deltas[i]<0?'neg':'zero'}"><b>${s.deltas[i]>0?'+':''}${s.deltas[i]}</b></td><td class="num ${p.total>0?'pos':p.total<0?'neg':'zero'}"><b style="font-size:15px">${p.total>0?'+':''}${p.total}</b></td></tr>`).join('')}</table>
-  ${s.breakdown?`<p class="xiLine">单局分拆解：${s.breakdown.map((b,i)=>`${s.players[i].name} ${b.total>0?'+':''}${b.total}=底分${b.base>0?'+':''}${b.base}+拉分${b.pull>0?'+':''}${b.pull}+喜分${b.xi>0?'+':''}${b.xi}`).join('；')}</p>`:''}
-  <p>${s.notes.join('；')}；两队抓分 ${s.teamCaptured.join(' : ')}（上游队+拉分${s.pull||0}、对方-拉分${s.pull||0}后队伍分 ${s.teamScore.join(' : ')}）<br>单局结算分已加进历史总分；本局抓分不另加，喜分已含在单局结算分里。</p>
+  ${s.breakdown?`<p class="xiLine">单局分拆解：${s.breakdown.map((b,i)=>`${s.players[i].name} ${b.total>0?'+':''}${b.total}=底分${b.base>0?'+':''}${b.base}+喜分${b.xi>0?'+':''}${b.xi}`).join('；')}</p>`:''}
+  <p>${s.notes.join('；')}；两队抓分 ${s.teamCaptured.join(' : ')}（上游队+拉分${s.pull||0}、对方-拉分${s.pull||0}后队伍分 ${s.teamScore.join(' : ')}）<br>拉分只算局内分比大小、结算不加减；单局结算分（底分+喜分）已加进历史总分，本局抓分不另加。</p>
   <p class="xiLine">喜分明细：${xiDetail(s.xiEvents,S.view.players)}</p>
   <p style="margin-top:12px"><button class="btn" onclick="closeModal()">关闭</button></p>`;
   $('modal').style.display='flex';}

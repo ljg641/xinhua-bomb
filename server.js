@@ -263,31 +263,24 @@ function settle(room,opts={}){
     notes.push(`底分${room.opts.base}${dry?'，'+dry:''}`);
   }
   const baseDeltas=deltas.slice(); // 单局分拆解：底分部分（含半干/全干/包庄翻倍）
-  // 拉分结算按队伍：赢队加、输队扣同样总数，队内平分到个人（余数给队内前位），保持零和
-  const splitTeam=(seats,total)=>{const q=Math.trunc(total/seats.length);let rem=total-q*seats.length;
-    seats.forEach(seat=>{deltas[seat]+=q+(rem>0?1:rem<0?-1:0);if(rem>0)rem--;else if(rem<0)rem++;});};
-  if(pull>0){
-    if(isBao){const bankerWin=winTeam===teamOf(room,room.banker);
-      if(bankerWin){deltas[room.banker]+=pull;splitTeam(room.teams[loseTeam],-pull);}
-      else{deltas[room.banker]-=pull;splitTeam(room.teams[winTeam],pull);}
-      notes.push(`包庄拉分${pull}（上游队+${pull}、对方-${pull}比大小；庄家${bankerWin?'收':'赔'}${pull}）`);
-    }else{splitTeam(room.teams[winTeam],pull);splitTeam(room.teams[loseTeam],-pull);
-      notes.push(`拉分${pull}（上游队+${pull}、对方-${pull}比大小；结算赢队加${pull}、输队扣${pull}）`);}
-  }else notes.push('上游下游同队，不拉分');
+  // 拉分只算进局内分比大小（上游队抓分+pull、对方抓分-pull定胜负），
+  // 结算分不加减拉分；包庄拉分同样只比大小、不进结算（庄家不收/赔拉分）。
+  // 结算分=底分（含半干/全干/包庄翻倍）+喜分。
+  if(pull>0)notes.push(`${isBao?'包庄拉分':'拉分'}${pull}只算局内分比大小（上游队+${pull}、对方-${pull}），结算不加减拉分`);
+  else notes.push('上游下游同队，不拉分');
   // 抓分对账写进结算备注：桌面分已归赢家（界面桌面分清零），
   // 没打完的剩余手牌分不算抓分，所以两队抓分合计可能小于总分（每副100分）
   if(deskPoints&&deskWinner!=null)notes.push(`桌面分${deskPoints}归${room.players[deskWinner].name}（已计入抓分）`);
   const remainPoints=room.players.reduce((s,p)=>s+p.hand.reduce((a,c)=>a+E.pointValue(c.rank),0),0);
   if(remainPoints)notes.push(`剩余手牌${remainPoints}分未捡，不算抓分`);
   notes.push('单局结算分已加进历史总分；本局抓分不另加，喜分已含在单局结算分里');
-  const pullDeltas=deltas.map((d,i)=>d-baseDeltas[i]); // 单局分拆解：拉分部分（队内平分）
   // 喜分：其他每人扣喜数，出喜者进喜数x(N-1)，零和。
   // 例2喜：出喜者+6、其他每人-2（不是+12/-4，那是4喜）。
   for(const ev of room.xiEvents){
     for(let s=0;s<room.players.length;s++){if(s===ev.seat)deltas[s]+=ev.pts*(room.players.length-1);else deltas[s]-=ev.pts;}
   }
-  const xiDeltas=deltas.map((d,i)=>d-baseDeltas[i]-pullDeltas[i]); // 单局分拆解：喜分部分
-  const breakdown=room.players.map((p,i)=>({base:baseDeltas[i],pull:pullDeltas[i],xi:xiDeltas[i],total:deltas[i]}));
+  const xiDeltas=deltas.map((d,i)=>d-baseDeltas[i]); // 单局分拆解：喜分部分
+  const breakdown=room.players.map((p,i)=>({base:baseDeltas[i],xi:xiDeltas[i],total:deltas[i]}));
   // 输赢统计
   room.teams[winTeam].forEach(seat=>room.stats[room.players[seat].id].win++);
   room.teams[loseTeam].forEach(seat=>room.stats[room.players[seat].id].lose++);
@@ -368,15 +361,23 @@ function view(room,playerId){
     xiEvents:(room.xiEvents||[]).map(e=>({...e})),
     pull:40+(room.opts.decks-2)*20,
     earlyEnd:earlyEndInfo(room), // 达到包赢+对方过半干线才有值，前端只给赢队出按钮
-    teamInfo:room.teams?room.teams.map(t=>({seats:t,names:t.map(seat=>room.players[seat].name),
-      captured:t.reduce((sum,seat)=>sum+room.players[seat].captured,0),
-      roundCaptured:t.reduce((sum,seat)=>sum+room.players[seat].captured,0),
+    // 局内只算队伍分：队伍局内分=队伍抓分±拉分（上游已定：上游队+拉分、对方-拉分；
+    // 上游未定拉分暂计0；结算后按settlement实际拉分，上游下游同队为0）。
+    // 个人抓分只作参考，结算才算个人分。
+    teamInfo:room.teams?room.teams.map((t,ti)=>{const cap=t.reduce((sum,seat)=>sum+room.players[seat].captured,0);
+      const pullBase=40+(room.opts.decks-2)*20;
+      const upSeat=room.finishOrder&&room.finishOrder.length?room.finishOrder[0]:null;
+      const upTeam=upSeat==null?-1:room.teams.findIndex(x=>x.includes(upSeat));
+      const pullAdj=room.phase==='settled'&&room.settlement?(ti===upTeam?room.settlement.pull:-room.settlement.pull)
+        :(upTeam<0?0:(ti===upTeam?pullBase:-pullBase));
+      return {seats:t,names:t.map(seat=>room.players[seat].name),
+      captured:cap,roundCaptured:cap,pull:pullBase,pullAdj,roundScore:cap+pullAdj,upstreamTeam:upTeam,
       xi:t.reduce((sum,seat)=>sum+roundXiOf(room.players[seat]),0),
       roundXi:t.reduce((sum,seat)=>sum+roundXiOf(room.players[seat]),0),
       roundDelta:(room.phase==='settled'&&room.settlement&&room.settlement.teamDeltas)?room.settlement.teamDeltas[room.teams.indexOf(t)]:null,
       jokers:t.reduce((sum,seat)=>sum+room.players[seat].hand.filter(c=>c.rank===16).length,0),
       total:t.reduce((sum,seat)=>sum+historyOf(room.players[seat]),0),
-      historyTotal:t.reduce((sum,seat)=>sum+historyOf(room.players[seat]),0)})):null,
+      historyTotal:t.reduce((sum,seat)=>sum+historyOf(room.players[seat]),0)};}):null,
     players:room.players.map(p=>({name:p.name,isBot:p.isBot,seat:p.seat,avatar:p.avatar||null,
       handCount:(room.opts.showRemain||p.id===playerId)?p.hand.length:null,
       // 王明摆：发牌后每人当前手里王数+抓到的王数+已算王喜，所有人可见，不受余牌开关影响
