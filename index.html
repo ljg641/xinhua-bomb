@@ -1002,11 +1002,13 @@ body.layoutEdit #sideBtns{outline-offset:4px}
 #sideBtns button{width:34px;height:34px}
 #sideBtns #autoBtn{width:42px;height:34px}
 @media(max-height:360px){#handwrap{padding-right:40px}#sideBtns{gap:4px}#sideBtns button{width:30px;height:30px}#sideBtns #autoBtn{width:38px;height:30px}}
-/* 头像下名字：小字、宽度不超过头像（头像32px，名牌含边框34px），长了自动换行 */
-.seat .nameplate{max-width:34px;box-sizing:border-box;white-space:normal;word-break:break-all;overflow-wrap:anywhere;text-align:center;padding:1px 2px;line-height:11px}
-.seat .npName{font-size:9px;line-height:11px;overflow-wrap:anywhere;word-break:break-all}
-.seat .npCnt{font-size:9px;margin-left:2px}
-.seat .jokerPill{font-size:8px;padding:0 3px;margin-left:2px}
+/* 名牌两行紧凑版（2026-12-22）：第一行名字一行小字（太长省略），第二行余牌+王同一行；宽度适中不竖长 */
+.seat .nameplate{display:inline-block;width:max-content;min-width:46px;max-width:72px;box-sizing:border-box;white-space:nowrap;text-align:center;padding:2px 6px;border-width:1px;line-height:13px}
+.seat .npName{display:block;font-size:10px;line-height:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60px}
+.seat .npCnt{display:inline;font-size:10px;line-height:13px;margin-left:0;white-space:nowrap}
+/* 对家出牌靠右，贴在对家头像左侧（照参考图），不居中飘在水印上 */
+#pz2 .played{justify-content:flex-end}
+.seat .jokerPill{display:inline-block;font-size:9px;line-height:12px;padding:0 4px;margin-left:4px;white-space:nowrap;vertical-align:1px}
 </style></head><body><script>fitApp();setTimeout(fitApp,60);setTimeout(fitApp,400);</script>
 <div id="lobby">
   <div id="hallTop">
