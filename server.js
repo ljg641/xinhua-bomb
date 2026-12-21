@@ -85,7 +85,8 @@ function nextBotName(room){const used=new Set(room.players.map(p=>p.name));
 function fillBots(room){while(room.players.length<room.opts.players)addPlayer(room,nextBotName(room),true);
   room.players.forEach((p,idx)=>p.seat=idx);}
 function startRound(room){
-  fillBots(room);room.round++;room.specLocks={}; // 新一局观战可重新选家，旧锁清掉
+  fillBots(room);room.players.forEach(p=>{if(!p.isBot)p.auto=false;}); // 每局真人托管自动取消，防误触残留跨局自动不要
+  room.round++;room.specLocks={}; // 新一局观战可重新选家，旧锁清掉
   if(room.opts.game==='mahjong'){
     room.historySnapshot={};room.players.forEach(p=>room.historySnapshot[p.id]=room.scores[p.id]||0);
     room.players.forEach(p=>{p.hand=[];p.captured=0;p.finished=0;});
@@ -437,6 +438,7 @@ function tailChoice(room,seat){
 }
 function botAct(room){
   const seat=room.turn,p=room.players[seat];
+  if(!p||(!p.isBot&&!p.auto))return; // 真人未托管绝不替他行动
   if(room.tailGrab&&room.tailGrab.seat===seat){ // 电脑/托管接尾分：能管上且抓得到分才打，管不上就不要
     const choice=tailChoice(room,seat);
     if(choice){const r=playCards(room,seat,choice.map(c=>c.id));if(!r.error)return;}
@@ -469,7 +471,8 @@ function tickRoom(room){
     botAct(room);
   }catch(e){console.error('tickRoom',room.code,e);
     // 最后一道兜底：强制推进，避免整局卡死
-    try{if(room.phase==='play')pass(room,room.turn);}catch(_){}}
+    try{const cp=room.players[room.turn];if(room.phase==='play'&&cp&&(cp.isBot||cp.auto))pass(room,room.turn);}catch(_){} // 兜底只对电脑/托管，真人未托管绝不替他不要
+  }
 }
 setInterval(()=>{for(const room of rooms.values()){try{tickRoom(room);notifyRoom(room);}catch(e){console.error(e);}}
   // 房间清理：2小时无真人活动删（任何阶段，防刷房占内存）；大厅没真人10分钟删
@@ -603,7 +606,8 @@ const server=http.createServer(async(req,res)=>{
         return send(res,{code:room.code,playerId:sp.id,spectator:true,...viewResp(room,sp.id,knownAva)});}
       const p=room.players.find(x=>x.id===b.playerId&&!x.isBot);
       if(!p)return send(res,{error:'对局已结束或已退出'},404);
-      p.connected=true;p.lastSeen=Date.now();if(b.avatar!==undefined)p.avatar=validAvatar(b.avatar);
+      p.connected=true;p.lastSeen=Date.now();p.auto=false;if(b.avatar!==undefined) // 重进取消托管，防残留自动不要
+      p.avatar=validAvatar(b.avatar);
       return send(res,{code:room.code,playerId:p.id,...viewResp(room,p.id,knownAva)});
     }
     const me=room.players.find(p=>p.id===b.playerId);

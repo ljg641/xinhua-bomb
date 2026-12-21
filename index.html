@@ -1690,6 +1690,7 @@ function render(v){fillAvatars(v);S.spectator=!!v.spectator;renderSpec(v);
   $('handwrap').className=aSeat!=null&&aSeat===v.mySeat?'myturn':'';
   $('gestureHint').textContent='';
   const myPlay=!v.spectator&&v.phase==='play'&&v.turn===v.mySeat;
+  if(myPlay&&!S.controlsShown)S.controlsShownAt=Date.now();S.controlsShown=myPlay; // 按钮刚出现防幽灵点击落到不要
   $('controls').className=myPlay?'show':'';
   document.querySelectorAll('#controls button').forEach(b=>b.disabled=!myPlay);
   // 接一手抓尾分：管上才抓得到，也可以不要（没接起桌面分归打出最后一手那队）
@@ -1954,7 +1955,7 @@ function optimistic(kind,cards){const v=S.view;if(S.spectator||!v||v.phase!=='pl
   else{trick={...(trick||{points:0,winner:null}),passes:[...new Set([...((trick&&trick.passes)||[]),v.mySeat])],
       plays:((trick&&trick.plays)||[]).filter(pl=>pl.seat!==v.mySeat)};}
   render({...v,players,trick,turn:null,tailGrab:null});return v;}
-async function play(){if(S.spectator||actBusy)return;if(!S.selected.size){$('msg').textContent='先选牌再出';return;}
+async function play(){if(S.spectator||actBusy)return;if(!S.view||S.view.phase!=='play'||S.view.turn!==S.view.mySeat)return;if(!S.selected.size){$('msg').textContent='先选牌再出';return;}
   const sel=[...S.selected],me=S.view&&S.view.players[S.view.mySeat];
   const cards=me&&me.hand?me.hand.filter(c=>S.selected.has(c.id)):[];
   const prev=optimistic('play',cards);S.selected.clear();actBusy=true;
@@ -1963,7 +1964,8 @@ async function play(){if(S.spectator||actBusy)return;if(!S.selected.size){$('msg
     else $('msg').textContent='';}
   catch(e){S.selected=new Set(sel);if(prev)render(prev);$('msg').textContent='网络断了，再点出牌';}
   finally{actBusy=false;}}
-async function pass(){if(S.spectator||actBusy)return;const prev=optimistic('pass');actBusy=true;
+async function pass(){if(S.spectator||actBusy)return;if(!S.view||S.view.phase!=='play'||S.view.turn!==S.view.mySeat)return;if(Date.now()-(S.controlsShownAt||0)<350)return; // 轮到自己350ms内的点击多半是预选牌幽灵点击，不算不要
+  const prev=optimistic('pass');if(!prev)return;actBusy=true;
   try{const j=await act('/api/pass',{seq:prev?prev.actionSeq:undefined});if(j.error&&!j.view&&prev)render(prev);if(!j.error)$('msg').textContent='';}
   catch(e){if(prev)render(prev);$('msg').textContent='网络断了，再点不要';}
   finally{actBusy=false;}}
