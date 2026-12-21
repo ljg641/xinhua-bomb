@@ -20,7 +20,9 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 #phaseInfo{color:#ffd700}
 #ruleInfo{font-size:10px;color:#9fd8b4;padding:0 8px;height:14px;line-height:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
 .seat{position:absolute;text-align:center;font-size:11px;width:104px;line-height:1.25;z-index:2;text-shadow:0 1px 2px #000}
-.avatar{width:34px;height:34px;border-radius:50%;background:#14532d;border:2px solid #d4af37;display:flex;align-items:center;justify-content:center;font-size:15px;margin:0 auto}
+.avatar{width:34px;height:34px;border-radius:50%;background:#14532d;border:2px solid #d4af37;display:flex;align-items:center;justify-content:center;font-size:15px;margin:0 auto;overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+#avatarPreview{width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid #d4af37;display:none;vertical-align:middle}
 .seat.turn .avatar{box-shadow:0 0 0 3px #ffd700,0 0 16px 5px rgba(255,215,0,.85);transform:scale(1.22);background:#8a6d00;animation:turnPulse 1s ease-in-out infinite alternate}
 .seat.turn .pname{color:#ffd700;font-weight:800;font-size:13px}
 .turntag{display:inline-block;background:#ffd700;color:#111;font-size:10px;font-weight:800;border-radius:8px;padding:0 7px;line-height:15px;margin-top:1px}
@@ -51,7 +53,8 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 #turnHint{text-align:center;height:20px;line-height:20px;font-size:14px;font-weight:800;color:#cdeeda;white-space:nowrap;overflow:hidden}
 #turnHint.mine{color:#ffd700;font-size:16px;text-shadow:0 0 8px rgba(255,215,0,.7)}
 #msg{position:absolute;left:8px;top:6px;color:#ffd700;font-size:12px;max-width:32%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#controls{display:flex;gap:8px;justify-content:center;height:38px;align-items:center}
+#controls{display:flex;gap:8px;justify-content:center;height:38px;align-items:center;visibility:hidden;pointer-events:none}
+#controls.show{visibility:visible;pointer-events:auto}
 #controls button{padding:6px 20px;font-size:15px;border-radius:16px}
 #hand{touch-action:none;user-select:none;-webkit-user-select:none;display:flex;justify-content:center;align-items:flex-end;overflow:hidden;padding-top:12px;width:100%}
 .stack{display:flex;flex-direction:column;align-items:center;margin:0 1px;cursor:pointer;flex:none;position:relative}
@@ -83,6 +86,7 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
   <h1>新化炸弹</h1><div class="sub">免费版 · 无钻石房卡 · 房间号联网</div>
   <div class="card">
     <label>你的名字</label><input id="name" value="玩家">
+    <p style="margin-top:10px;display:flex;align-items:center;gap:10px"><img id="avatarPreview" alt="头像"><button class="btn2" type="button" onclick="document.getElementById('avatarFile').click()">上传头像</button><span id="avatarMsg" style="font-size:12px;color:#cdeeda"></span><input id="avatarFile" type="file" accept="image/*" style="display:none" onchange="pickAvatar(this)"></p>
     <div id="optBox"></div>
     <p style="margin-top:14px"><button class="btn" style="width:100%" onclick="createRoom()">开房</button></p>
   </div>
@@ -162,9 +166,20 @@ function setOpt(k,v){OPTS[k]=v;renderOpts();}
 renderOpts();
 function ruleText(o){const on=b=>b?'开':'关';
  return `${o.players}人 · 底分${o.base} · 余牌${on(o.showRemain)} · 洗牌${on(o.shuffle)} · 可拆${on(o.lastSplit)} · 喜分${o.xi?(o.xiMode==='mul'?'乘法':'加法'):'关'} · 四王${on(o.jokers)} · 4个5喜${on(o.four5)} · 4个2喜${on(o.four2)} · 统计${on(o.stats)}`;}
-async function createRoom(){const j=await api('/api/create',{name:$('name').value,opts:OPTS});
+let myAvatar=null;try{myAvatar=localStorage.getItem('xhb_avatar')||null;}catch(e){}
+function showAvatar(){const im=$('avatarPreview');if(myAvatar){im.src=myAvatar;im.style.display='block';$('avatarMsg').textContent='已设置头像';}}
+function pickAvatar(input){const f=input.files&&input.files[0];if(!f)return;const img=new Image();const url=URL.createObjectURL(f);
+  img.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
+    const side=Math.min(img.width,img.height);x.drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,128,128);
+    let q=.82,data=c.toDataURL('image/jpeg',q);while(data.length>45000&&q>.3){q-=.12;data=c.toDataURL('image/jpeg',q);}
+    myAvatar=data;try{localStorage.setItem('xhb_avatar',data);}catch(e){}showAvatar();
+  }catch(e){$('avatarMsg').textContent='头像处理失败，换一张试试';}URL.revokeObjectURL(url);input.value='';};
+  img.onerror=()=>{$('avatarMsg').textContent='图片读不了，换一张试试';URL.revokeObjectURL(url);};
+  img.src=url;}
+showAvatar();
+async function createRoom(){const j=await api('/api/create',{name:$('name').value,opts:OPTS,avatar:myAvatar});
   if(j.error){alert(j.error);return;}S.code=j.code;S.playerId=j.playerId;saveSession();enter(j.view);}
-async function joinRoom(){const j=await api('/api/join',{code:$('joinCode').value.trim(),name:$('name').value});
+async function joinRoom(){const j=await api('/api/join',{code:$('joinCode').value.trim(),name:$('name').value,avatar:myAvatar});
   if(j.error){alert(j.error);return;}S.code=j.code;S.playerId=j.playerId;saveSession();enter(j.view);}
 function enter(view){$('lobby').style.display='none';$('table').style.display='flex';document.body.classList.add('ingame');window.scrollTo(0,0);render(view);
   if(S.pollTimer)clearInterval(S.pollTimer);S.pollTimer=setInterval(poll,900);}
@@ -174,7 +189,7 @@ async function poll(){try{const r=await fetch(`/api/state?code=${S.code}&playerI
 async function checkSavedSession(){
   const sess=loadSession();if(!sess||!sess.code||!sess.playerId)return;
   if(sess.name)$('name').value=sess.name;
-  try{const j=await api('/api/rejoin',{code:sess.code,playerId:sess.playerId});
+  try{const j=await api('/api/rejoin',{code:sess.code,playerId:sess.playerId,avatar:myAvatar});
     if(j.error||!j.view){clearSession();return;}
     S.pendingSession={...sess,view:j.view};
     $('rejoinInfo').textContent=`房间号 ${j.view.code} · 第${j.view.round}局 · ${{lobby:'等待开局',cut:'切牌',bao:'问包庄',play:'出牌中',settled:'已结算'}[j.view.phase]||''}`;
@@ -213,11 +228,14 @@ function render(v){S.view=v;
   const th=$('turnHint');th.textContent=turnText(v)?turnText(v)+(secs>=3?' · 思考'+secs+'秒':''):'';
   th.className=aSeat!=null&&aSeat===v.mySeat?'mine':'';
   $('handwrap').className=aSeat!=null&&aSeat===v.mySeat?'myturn':'';
+  const myPlay=v.phase==='play'&&v.turn===v.mySeat;
+  $('controls').className=myPlay?'show':'';
+  document.querySelectorAll('#controls button').forEach(b=>b.disabled=!myPlay);
   for(const p of v.players){const rel=relSeat(p.seat);if(rel===0)continue;
     const el=$('seat'+rel);const team=v.teams?v.teams.findIndex(t=>t.includes(p.seat)):-1;
     const myTeam=v.teams?v.teams.findIndex(t=>t.includes(v.mySeat)):-1;
     el.className='seat'+(aSeat===p.seat?' turn':'');
-    el.innerHTML=`<div class="avatar">${p.name[0]}</div>${aSeat===p.seat?`<div><span class="turntag">${turnTagText(v)}</span></div>`:''}<div class="pname">${p.name}${p.isBot?'(电脑)':''}${team>=0?(team===myTeam?' · 队友':' · 对手'):''}</div>
+    el.innerHTML=`<div class="avatar">${p.avatar?`<img src="${p.avatar}" alt="">`:p.name[0]}</div>${aSeat===p.seat?`<div><span class="turntag">${turnTagText(v)}</span></div>`:''}<div class="pname">${p.name}${p.isBot?'(电脑)':''}${team>=0?(team===myTeam?' · 队友':' · 对手'):''}</div>
       <div>${p.finished?'第'+p.finished+'名':(p.handCount==null?'余牌隐藏':p.handCount+'张')} · 捡${p.captured}分 · 总${p.total}${p.stats?` · 胜${p.stats.win}负${p.stats.lose}`:''}</div>
       ${p.revealed?`<div class="played">${p.revealed.map(c=>`<span class="mini ${(c.suit==='♥'||c.suit==='♦')?'red':''}">${label(c.rank)}${c.suit}</span>`).join('')}</div>`:''}`;}
   $('log').textContent=v.log[v.log.length-1]||'';
@@ -238,8 +256,8 @@ function render(v){S.view=v;
   // 动作区
   let act='';
   if(v.phase==='lobby')act=v.isHost?`<button class="btn" onclick="act('/api/start')">开局（电脑补位）</button> <button class="btn2" onclick="act('/api/addbot')">加电脑</button><div style="font-size:12px;color:#cdeeda;margin-top:6px">已加入 ${v.players.length}/${v.opts.players} 人：${v.players.map(p=>p.name+(p.isBot?'(电脑)':'')).join('、')}</div>`:'等房主开局，把房间号发给朋友';
-  if(v.phase==='cut')act=aSeat===v.mySeat?`<button class="btn" onclick="act('/api/cut')">切牌翻明牌</button>`:`<div style="color:#ffd700;font-weight:700">${turnText(v)}</div>`;
-  if(v.phase==='bao')act=v.turn===v.mySeat?`<button class="btn" onclick="bao(true)">包庄1打3</button> <button class="btn2" onclick="bao(false)">不包</button>`:`<div style="color:#ffd700;font-weight:700">${turnText(v)}</div>`;
+  if(v.phase==='cut')act=aSeat===v.mySeat?`<button class="btn" onclick="act('/api/cut')">切牌翻明牌</button>`:'';
+  if(v.phase==='bao')act=v.turn===v.mySeat?`<button class="btn" onclick="bao(true)">包庄1打3</button> <button class="btn2" onclick="bao(false)">不包</button>`:'';
   if(v.phase==='settled')act=`<button class="btn" onclick="showSettle()">看结算</button>`+
     ((v.opts.rounds&&v.round>=v.opts.rounds)?' 已打满局数':` <button class="btn2" onclick="act('/api/next')">下一局</button>`);
   $('actionArea').innerHTML=act;

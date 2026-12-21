@@ -33,8 +33,9 @@ function newRoom(hostName,opts){
     players:[],phase:'lobby',round:0,scores:{},stats:{},log:[],createdAt:Date.now()};
   rooms.set(room.code,room);return room;
 }
-function addPlayer(room,name,isBot=false){
-  const p={id:uid(),name:name||'玩家',isBot,seat:room.players.length,hand:[],captured:0,finished:0,auto:isBot,connected:true,lastSeen:Date.now()};
+function validAvatar(a){return (typeof a==='string'&&a.length<=70000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(a))?a:null;}
+function addPlayer(room,name,isBot=false,avatar=null){
+  const p={id:uid(),name:name||'玩家',isBot,avatar:isBot?null:validAvatar(avatar),seat:room.players.length,hand:[],captured:0,finished:0,auto:isBot,connected:true,lastSeen:Date.now()};
   room.players.push(p);room.scores[p.id]=room.scores[p.id]||0;room.stats[p.id]=room.stats[p.id]||{win:0,lose:0};return p;
 }
 function fillBots(room){let i=0;while(room.players.length<room.opts.players)addPlayer(room,BOT_NAMES[i++%4],true);
@@ -250,7 +251,7 @@ function view(room,playerId){
       plays:(room.trick.lastAction&&room.trick.lastAction.kind==='play'&&room.trick.plays.length)
         ?[{seat:room.trick.plays[room.trick.plays.length-1].seat,cards:room.trick.plays[room.trick.plays.length-1].cards}]:[]}:null,
     settlement:room.settlement,mySeat:me?me.seat:-1,isHost:room.hostId===playerId,
-    players:room.players.map(p=>({name:p.name,isBot:p.isBot,seat:p.seat,
+    players:room.players.map(p=>({name:p.name,isBot:p.isBot,seat:p.seat,avatar:p.avatar||null,
       handCount:(room.opts.showRemain||p.id===playerId)?p.hand.length:null,
       captured:p.captured,finished:p.finished,auto:p.auto,total:room.scores[p.id],
       stats:room.opts.stats?room.stats[p.id]:undefined,
@@ -265,7 +266,7 @@ const server=http.createServer(async(req,res)=>{
     const b=req.method==='POST'?await body(req):{};
     const room=rooms.get(b.code||url.searchParams.get('code'));
     if(url.pathname==='/api/create'){
-      const r=newRoom(b.name,b.opts||{});const p=addPlayer(r,b.name);r.hostId=p.id;
+      const r=newRoom(b.name,b.opts||{});const p=addPlayer(r,b.name,false,b.avatar);r.hostId=p.id;
       return send(res,{code:r.code,playerId:p.id,view:view(r,p.id)});
     }
     if(!room)return send(res,{error:'房间不存在'},404);
@@ -274,15 +275,15 @@ const server=http.createServer(async(req,res)=>{
       // 顶替电脑
       const botIdx=room.players.findIndex(p=>p.isBot);
       let p;
-      if(botIdx>=0&&(room.phase!=='lobby'||room.players.length>=room.opts.players)){p=room.players[botIdx];p.isBot=false;p.auto=false;p.name=b.name||'玩家';p.id=uid();room.scores[p.id]=room.scores[p.id]||0;room.stats[p.id]={win:0,lose:0};}
-      else if(room.players.length<room.opts.players)p=addPlayer(room,b.name);
+      if(botIdx>=0&&(room.phase!=='lobby'||room.players.length>=room.opts.players)){p=room.players[botIdx];p.isBot=false;p.auto=false;p.name=b.name||'玩家';p.avatar=validAvatar(b.avatar);p.id=uid();room.scores[p.id]=room.scores[p.id]||0;room.stats[p.id]={win:0,lose:0};}
+      else if(room.players.length<room.opts.players)p=addPlayer(room,b.name,false,b.avatar);
       else return send(res,{error:'房间已满'},400);
       return send(res,{code:room.code,playerId:p.id,view:view(room,p.id)});
     }
     if(url.pathname==='/api/rejoin'){
       const p=room.players.find(x=>x.id===b.playerId&&!x.isBot);
       if(!p)return send(res,{error:'对局已结束或已退出'},404);
-      p.connected=true;p.lastSeen=Date.now();
+      p.connected=true;p.lastSeen=Date.now();if(b.avatar!==undefined)p.avatar=validAvatar(b.avatar);
       return send(res,{code:room.code,playerId:p.id,view:view(room,p.id)});
     }
     const me=room.players.find(p=>p.id===b.playerId);
