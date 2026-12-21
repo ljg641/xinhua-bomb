@@ -922,12 +922,12 @@ function stopVoice(){voiceQueue=[];voicePlaying=false;voiceToken++;if(voiceEl){t
 function playNextVoice(){if(muted){stopVoice();return;}const b64=voiceQueue.shift();if(!b64){voicePlaying=false;return;}voicePlaying=true;const tok=++voiceToken;
   try{if(!voiceEl)voiceEl=new Audio();voiceEl.muted=false;voiceEl.volume=1;
     voiceEl.onended=()=>{if(tok===voiceToken)playNextVoice();};voiceEl.onerror=()=>{if(tok===voiceToken)playNextVoice();};
-    voiceEl.src='data:audio/mpeg;base64,'+b64;voiceEl.playbackRate=1.05;
+    voiceEl.src='data:audio/mpeg;base64,'+b64;voiceEl.playbackRate=1.25;try{voiceEl.preservesPitch=true;}catch(e){} // 提速跟上出牌，尽量不变调
     const p=voiceEl.play();if(p&&p.catch)p.catch(()=>{if(tok===voiceToken)playNextVoice();});
   }catch(e){if(tok===voiceToken)playNextVoice();}}
 function speakEmbedded(text){const b64=VOICE_AUDIO[text];if(!b64)return false;
-  if(voiceQueue.length>5)voiceQueue.splice(0,voiceQueue.length-5); // 连出太快丢旧报牌
-  voiceQueue.push(b64);if(!voicePlaying)playNextVoice();return true;}
+  try{speechSynthesis.cancel();}catch(e){}speechQueue=0; // 新语音覆盖旧语音：TTS旧句也停掉
+  stopVoice();voiceQueue=[b64];playNextVoice();return true;} // 不排队：打断正在播的旧报牌，立刻播最新一手
 let zhVoice=null;
 function pickVoice(){try{const vs=(speechSynthesis.getVoices()||[]).filter(v=>/^zh/i.test(v.lang));
   // 御姐自然女声：按分挑，不再按名单顺序硬排——自然/神经语音最像真人，优先于老式合成音；
@@ -947,17 +947,17 @@ function pickVoice(){try{const vs=(speechSynthesis.getVoices()||[]).filter(v=>/^
 try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice;}catch(e){}
 let speechQueue=0,speechGen=0; // 自己数排队句数：speechSynthesis.pending是布尔值不是数字，旧判断>5永远不成立
 function speak(text){if(muted||!text)return;
-  const gen0=speechGen;
-  setTimeout(()=>{if(muted||gen0!==speechGen)return; // 等出牌音效先响完再报牌，人声不被啪牌声盖住；这90ms里点了静音就别再出声
-  if(speakEmbedded(text))return; // 有感情御姐预生成音频优先
-  speakTts(text);},90);}
+  const seq=++speechGen; // 最新一手作废还没开播的旧报牌：同一批事件只报最后一手
+  setTimeout(()=>{if(muted||seq!==speechGen)return; // 只等25ms让出牌音效先响一下；期间来了新报牌/点了静音，旧句直接丢掉
+  if(speakEmbedded(text))return; // 有感情御姐预生成音频优先，新语音覆盖旧语音
+  speakTts(text);},25);}
 function speakTts(text){ // 兜底：13个以上炸弹等没预生成的词走浏览器TTS
   try{if(!('speechSynthesis' in window))return;
     if(!zhVoice)pickVoice(); // iOS的getVoices常晚到，报牌前再挑一次
     if(speechSynthesis.paused)speechSynthesis.resume(); // cancel/切后台后iOS常卡在paused，不resume就一直没声
-    if(speechQueue>5){speechSynthesis.cancel();speechQueue=0;speechGen++;} // 电脑连出太快时丢旧报牌，不越拖越后
-    // 御姐自然：语速接近真人（短词再慢一点听清），音调只略低——旧的1.05速+0.85调又赶又闷，像变声器
-    const u=new SpeechSynthesisUtterance(text);u.lang='zh-CN';u.rate=text.length<=2?.94:.98;u.pitch=.95;u.volume=1;
+    stopVoice();speechSynthesis.cancel();speechQueue=0; // 新语音覆盖旧语音：嵌入音频和TTS旧句都停掉，不排队
+    // TTS兜底也提速跟上出牌，音调只略低保持御姐感
+    const u=new SpeechSynthesisUtterance(text);u.lang='zh-CN';u.rate=text.length<=2?1.05:1.12;u.pitch=.95;u.volume=1;
     const gen=speechGen;speechQueue++;
     const done=()=>{if(gen===speechGen)speechQueue=Math.max(0,speechQueue-1);};
     u.onend=done;u.onerror=done;
