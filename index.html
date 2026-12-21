@@ -222,10 +222,10 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 #phaseInfo{margin-left:auto}
 #deskScore{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:0 10px 1px;font-size:12px;border-radius:9px;white-space:nowrap}
 #deskScore .dsNum{font-size:14px}
-#scoreTable{pointer-events:auto;cursor:pointer;z-index:1;left:4px;top:30px;width:152px;opacity:.94;font-size:10px}
+#scoreTable{pointer-events:auto;cursor:pointer;z-index:1;left:4px;top:30px;width:auto;min-width:152px;max-width:212px;opacity:.94;font-size:10px}
 #scoreTable th{font-size:9px;padding:0 3px;line-height:12px;letter-spacing:0;white-space:nowrap}
 #scoreTable td{padding:0 3px;line-height:11px}
-#scoreTable td.nm{max-width:34px}
+#scoreTable td.nm{max-width:72px}
 #scoreTable td.ptot{font-size:11px}
 #seat2{top:0;left:70%;transform:translateX(-50%)}
 #seat1{right:54px;top:50%;transform:translateY(-50%)}
@@ -485,6 +485,12 @@ function render(v){
   if(v.phase==='cut'&&S.prevPhase!=='cut'){S.cutSent=false;S.cutPos=.5;S.cutKey=null;}
   soundEvents(v);
   S.prevPhase=v.phase;S.view=v;
+  // 选牌清理：托管/下一局/牌已打出后，残留的旧牌id不能再带进出牌（否则报“牌不存在”）
+  {const me=v.players[v.mySeat];const ids=new Set(me&&me.hand?me.hand.map(c=>c.id):[]);
+   for(const id of [...S.selected])if(!ids.has(id))S.selected.delete(id);
+   // 托管按钮与服务端状态同步（重进时已托管，按钮要显示“取消”）
+   const myAuto=!!(me&&me.auto);
+   if(myAuto!==S.auto){S.auto=myAuto;const ab=$('autoBtn');if(ab)ab.innerHTML=S.auto?'<span class="ic">🤖</span>取消':'<span class="ic">🤖</span>托管';}}
   $('roomInfo').textContent=`房间号 ${v.code} · 第${v.round}/${v.opts.rounds||'不限'}局 · ${v.opts.decks}副牌`;
   $('wmRules').textContent='新化炸弹 '+ruleText(v.opts);
   $('deskScore').innerHTML=`桌面分 <span class="dsNum">${v.trick?v.trick.points||0:0}</span>`;
@@ -701,8 +707,9 @@ function toggleStack(rank){const me=S.view.players[S.view.mySeat];const cs=me.ha
 function toggleLayout(){S.horizontal=!S.horizontal;renderHand(S.view);}
 async function act(path,extra={}){const j=await api(path,{code:S.code,playerId:S.playerId,...extra});if(j.view)render(j.view);return j;}
 async function bao(want){if(!want)sfx('nobao');await act('/api/bao',{want});}
-async function play(){const j=await act('/api/play',{cardIds:[...S.selected]});if(!j.error)S.selected.clear();}
-async function pass(){await act('/api/pass');}
+async function play(){if(!S.selected.size){$('msg').textContent='先选牌再出';return;}
+  const j=await act('/api/play',{cardIds:[...S.selected]});if(!j.error){S.selected.clear();$('msg').textContent='';}}
+async function pass(){const j=await act('/api/pass');if(!j.error)$('msg').textContent='';}
 async function earlyEnd(){const ee=S.view&&S.view.earlyEnd;if(!ee)return;
   if(!confirm(`已包赢：我队抓分${ee.captured}（包赢线${ee.line}，${ee.hasUpstream?'有上游':'没上游'}），对方抓分${ee.opponentCaptured}已过半干线${ee.halfDryMax}，不会半干全干。提前结束本局？剩余喜照算，名次按剩余牌数。`))return;
   await act('/api/earlyEnd');}

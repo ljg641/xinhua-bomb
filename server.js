@@ -38,7 +38,9 @@ function addPlayer(room,name,isBot=false,avatar=null){
   const p={id:uid(),name:name||'玩家',isBot,avatar:isBot?null:validAvatar(avatar),seat:room.players.length,hand:[],captured:0,finished:0,dealtJokers:0,jokerXi:0,auto:isBot,connected:true,lastSeen:Date.now()};
   room.players.push(p);room.scores[p.id]=room.scores[p.id]||0;room.historySnapshot[p.id]=room.historySnapshot[p.id]||0;room.stats[p.id]=room.stats[p.id]||{win:0,lose:0};return p;
 }
-function fillBots(room){let i=0;while(room.players.length<room.opts.players)addPlayer(room,BOT_NAMES[i++%4],true);
+function nextBotName(room){const used=new Set(room.players.map(p=>p.name));
+  return BOT_NAMES.find(n=>!used.has(n))||('电脑'+(room.players.filter(p=>p.isBot).length+1));}
+function fillBots(room){while(room.players.length<room.opts.players)addPlayer(room,nextBotName(room),true);
   room.players.forEach((p,idx)=>p.seat=idx);}
 function startRound(room){
   fillBots(room);room.round++;
@@ -425,6 +427,7 @@ const server=http.createServer(async(req,res)=>{
       return send(res,{view:view(room,url.searchParams.get('playerId'))});}
     if(!me)return send(res,{error:'不在房间里'},403);
     if(url.pathname==='/api/start'){if(room.hostId!==me.id)return send(res,{error:'只有房主能开局'},403);
+      if(room.phase!=='lobby')return send(res,{error:'已开局，不能重复开局',view:view(room,me.id)},400);
       startRound(room);return send(res,{view:view(room,me.id)});}
     if(url.pathname==='/api/cut'){if(room.phase==='cut'&&room.cutter===me.seat)doCut(room,typeof b.pos==='number'?b.pos:undefined);
       return send(res,{view:view(room,me.id)});}
@@ -444,7 +447,7 @@ const server=http.createServer(async(req,res)=>{
       if(room.hostId!==me.id)return send(res,{error:'只有房主能加电脑'},403);
       if(room.phase!=='lobby')return send(res,{error:'已开局，电脑会自动补位'},400);
       if(room.players.length>=room.opts.players)return send(res,{error:'人数已满'},400);
-      addPlayer(room,BOT_NAMES[room.players.filter(x=>x.isBot).length%4],true);
+      addPlayer(room,nextBotName(room),true);
       room.players.forEach((x,i)=>x.seat=i);
       return send(res,{view:view(room,me.id)});}
     if(url.pathname==='/api/leave'){
