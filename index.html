@@ -52,13 +52,18 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 #hand.horizontal .pcard:first-child{margin-left:0}
 .bombtag{font-size:11px;color:#fff;border-radius:4px;padding:0 6px;margin-top:1px;font-weight:700;line-height:16px}
 #rotate{display:none}
-#table{width:100dvh;height:100dvw;transform:rotate(90deg);transform-origin:top left;position:fixed;top:0;left:100dvw}}
-#rotate{display:none;text-align:center;background:#14532d;padding:4px;font-size:13px}
+#modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);align-items:center;justify-content:center;z-index:20}
+#modal .box{background:#0b3d2e;border-radius:14px;padding:18px;max-width:92vw;max-height:88vh;overflow:auto}
+#modal table{border-collapse:collapse;margin:10px 0}
+#modal td,#modal th{border:1px solid #1d6b4a;padding:5px 10px;text-align:center}
+@media(orientation:portrait){
+#table{width:100dvh;height:100dvw;transform:rotate(90deg);transform-origin:top left;position:fixed;top:0;left:100dvw}
+#modal{width:100dvh;height:100dvw;transform:rotate(90deg);transform-origin:top left;top:0;left:100dvw}
+}
 .optrow{display:flex;align-items:center;gap:6px;margin:10px 0;flex-wrap:wrap}
 .optrow .lab{width:76px;color:#cdeeda;font-size:14px;flex:none}
 .chip{background:#0b3d2e;color:#cdeeda;border:1px solid #2f7d4f;border-radius:16px;padding:6px 12px;font-size:14px}
 .chip.on{background:#c0392b;color:#fff;border-color:#c0392b}
-#ruleInfo{font-size:12px;color:#9fd8b4;padding:0 12px 4px}
 </style></head><body>
 <div id="lobby">
   <h1>新化炸弹</h1><div class="sub">免费版 · 无钻石房卡 · 房间号联网</div>
