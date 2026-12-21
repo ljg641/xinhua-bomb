@@ -200,6 +200,19 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 #sideBtns{gap:5px}
 #sideBtns button{width:34px;height:34px}
 }
+
+/* 记分表缩小半透明且层级低于出牌区，上家牌不被挡；对家出牌区右移避开记分表 */
+#scoreTable{z-index:1;left:4px;top:28px;opacity:.9;background:rgba(2,26,36,.5);font-size:10px}
+#scoreTable th{font-size:9px;padding:1px 4px;line-height:12px;letter-spacing:0}
+#scoreTable td{padding:0 4px;line-height:13px}
+#scoreTable td.nm{max-width:40px}
+#scoreTable td.ptot{font-size:11px}
+#scoreTable .teamBar{padding:1px 4px;line-height:13px;max-width:196px;overflow:hidden;text-overflow:ellipsis}
+.playzone{z-index:6}
+.playzone.latest{z-index:7}
+#pz2{top:60px;left:61%;max-width:38%}
+#pz3{left:104px;top:54%}
+@media(max-height:360px){#scoreTable{top:26px}}
 </style></head><body>
 <div id="lobby">
   <h1>新化炸弹</h1><div class="sub">免费版 · 无钻石房卡 · 房间号联网</div>
@@ -232,6 +245,7 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
       <button onclick="toggleLayout()"><span class="ic">⇄</span>横竖</button>
       <button id="autoBtn" onclick="toggleAuto()"><span class="ic">🤖</span>托管</button>
       <button onclick="showScore()"><span class="ic">☰</span>记分</button>
+      <button id="soundBtn" onclick="toggleSound()"><span class="ic">🔊</span>音效</button>
       <button onclick="leaveRoom()"><span class="ic">⎋</span>退出</button>
     </div>
     <div class="playzone" id="pz2"></div><div class="playzone" id="pz1"></div><div class="playzone" id="pz3"></div><div class="playzone" id="pz0"></div><div id="center"><div id="log"></div><div id="actionArea"></div></div>
@@ -259,7 +273,7 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 </div>
 
 <script>
-let S={code:null,playerId:null,view:null,selected:new Set(),horizontal:false,auto:false,pollTimer:null,pendingSession:null,turnKey:null,turnSince:0,modalKind:null,cutPos:.5,cutting:false,cutSent:false,cutAnimUntil:0,cutAnimKey:null,prevPhase:null,lastActHtml:null,cutKey:null,cutIndex:null};
+let S={code:null,playerId:null,view:null,selected:new Set(),horizontal:false,auto:false,pollTimer:null,pendingSession:null,turnKey:null,turnSince:0,modalKind:null,cutPos:.5,cutting:false,cutSent:false,cutAnimUntil:0,cutAnimKey:null,prevPhase:null,lastActHtml:null,cutKey:null,cutIndex:null,sndKey:null,sndPhase:null};
 const SESSION_KEY='xh_session';
 function saveSession(){try{localStorage.setItem(SESSION_KEY,JSON.stringify({code:S.code,playerId:S.playerId,name:$('name').value}));}catch(e){}}
 function loadSession(){try{return JSON.parse(localStorage.getItem(SESSION_KEY)||'null');}catch(e){return null;}}
@@ -367,6 +381,53 @@ function turnText(v){const a=activeSeat(v);if(a==null||!v.players[a])return '';
   if(v.phase==='play')return mine?'轮到你出牌':'等 '+name+' 出牌';
   return '';}
 function turnTagText(v){return v.phase==='cut'?'切牌中':v.phase==='bao'?'选包庄':'出牌中';}
+
+/* ===== 音效：WebAudio合成，无外部文件，可静音（localStorage记住） ===== */
+let AC=null,muted=false;try{muted=localStorage.getItem('xhb_muted')==='1';}catch(e){}
+function showSoundBtn(){const b=$('soundBtn');if(b)b.innerHTML=muted?'<span class="ic">🔇</span>静音':'<span class="ic">🔊</span>音效';}
+function toggleSound(){muted=!muted;try{localStorage.setItem('xhb_muted',muted?'1':'0');}catch(e){}showSoundBtn();if(!muted)sfx('turn');}
+function audio(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC;}catch(e){return null;}}
+document.addEventListener('pointerdown',()=>{if(!muted)audio();},{passive:true});
+function tone(f0,f1,t0,dur,type,vol){const ac=AC,o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';
+  o.frequency.setValueAtTime(f0,ac.currentTime+t0);o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),ac.currentTime+t0+dur);
+  g.gain.setValueAtTime(0,ac.currentTime+t0);g.gain.linearRampToValueAtTime(vol||.15,ac.currentTime+t0+.012);
+  g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t0+dur);o.connect(g).connect(ac.destination);o.start(ac.currentTime+t0);o.stop(ac.currentTime+t0+dur+.05);}
+function noise(t0,dur,vol,freq){const ac=AC,len=Math.max(1,ac.sampleRate*dur),buf=ac.createBuffer(1,len,ac.sampleRate),d=buf.getChannelData(0);
+  for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+  const src=ac.createBufferSource();src.buffer=buf;const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=freq||1200;
+  const g=ac.createGain();g.gain.setValueAtTime(vol,ac.currentTime+t0);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t0+dur);
+  src.connect(f).connect(g).connect(ac.destination);src.start(ac.currentTime+t0);}
+function sfx(kind,delay){if(muted||!audio())return;const t=delay||0;
+  if(kind==='play'){noise(t,.12,.12,2600);tone(560,420,t,.09,'triangle',.08);}
+  else if(kind==='bomb'){noise(t,.5,.35,500);tone(120,38,t,.5,'sine',.32);tone(240,60,t,.3,'square',.08);}
+  else if(kind==='pass'){tone(320,210,t,.16,'sine',.09);}
+  else if(kind==='turn'){tone(880,880,t,.12,'sine',.12);tone(1175,1175,t+.13,.16,'sine',.12);}
+  else if(kind==='win'){[523,659,784,1047].forEach((f,i)=>tone(f,f,t+i*.13,.22,'triangle',.14));}
+  else if(kind==='lose'){[392,330,262].forEach((f,i)=>tone(f,f,t+i*.16,.24,'triangle',.12));}
+  else if(kind==='cut'){noise(t,.18,.16,4200);tone(740,1180,t+.05,.14,'triangle',.1);} // 切牌翻明牌
+  else if(kind==='deal'){for(let i=0;i<6;i++){noise(t+i*.09,.06,.1,3000);tone(500+i*40,380,t+i*.09,.05,'triangle',.04);}} // 发牌唰唰
+  else if(kind==='shuffle'){for(let i=0;i<8;i++)noise(t+i*.06,.05,.09,2400);} // 洗牌
+  else if(kind==='bao'){tone(196,196,t,.5,'sine',.26);tone(294,294,t,.45,'sine',.16);tone(392,392,t+.02,.4,'triangle',.1);noise(t,.25,.1,900);} // 包庄锣声
+  else if(kind==='nobao'){tone(262,196,t,.18,'sine',.09);}}
+function isBombCards(cs){if(!cs||cs.length<4)return false;const r=cs.filter(c=>c.rank!==16).map(c=>c.rank);return r.every(x=>x===r[0]);}
+function soundEvents(v){
+  const plays=(v.trick&&v.trick.plays)||[],la=v.trick&&v.trick.lastAction;
+  const key=v.round+'|'+plays.map(pl=>pl.seat+':'+pl.cards.map(c=>c.id).join(',')).join(';')+'|'+((v.trick&&v.trick.passes)||[]).join(',');
+  const first=S.sndKey===null,changed=key!==S.sndKey;S.sndKey=key;
+  if(first){S.sndPhase=v.phase;S.sndBanker=v.banker;return;}
+  if(v.phase==='cut'&&S.sndPhase!=='cut')sfx('shuffle');
+  if(S.sndPhase==='cut'&&v.phase!=='cut'){ // 切完翻明牌+发牌
+    if(!(S.cutSndAt&&Date.now()-S.cutSndAt<1600))sfx('cut');
+    sfx('deal',.45);}
+  if(v.banker!=null&&S.sndBanker==null)sfx('bao',.1);
+  S.sndBanker=v.banker;
+  if(v.phase==='settled'&&S.sndPhase!=='settled'){
+    const d=v.settlement&&v.settlement.deltas?v.settlement.deltas[v.mySeat]:0;sfx(d>=0?'win':'lose');}
+  else if(changed&&la&&v.phase==='play'){
+    if(la.kind==='pass')sfx('pass');
+    else{const pl=plays.filter(x=>x.seat===la.seat).pop();sfx(pl&&isBombCards(pl.cards)?'bomb':'play');}}
+  S.sndPhase=v.phase;
+}
 function render(v){
   // 切牌完成（自己切/电脑切都一样）：先播翻明牌动画，再显示发好的牌
   if(S.prevPhase==='cut'&&v.phase!=='cut'&&v.ming){
@@ -375,6 +436,7 @@ function render(v){
       setTimeout(()=>{if(S.view)renderHand(S.view);},1150);}
   }
   if(v.phase==='cut'&&S.prevPhase!=='cut'){S.cutSent=false;S.cutPos=.5;S.cutKey=null;}
+  soundEvents(v);
   S.prevPhase=v.phase;S.view=v;
   $('roomInfo').textContent=`房间号 ${v.code} · 第${v.round}/${v.opts.rounds||'不限'}局 · ${v.opts.decks}副牌`;
   $('wmRules').textContent='新化炸弹 '+ruleText(v.opts);
@@ -391,7 +453,7 @@ function render(v){
   // 轮次变化：记思考起点，轮到自己震动一下
   const tKey=v.round+'|'+v.phase+'|'+aSeat+'|'+(v.trick?v.trick.plays.length+(v.trick.lastAction?v.trick.lastAction.kind+v.trick.lastAction.seat:'')+'|'+(v.trick.passes||[]).join(','):'');
   if(tKey!==S.turnKey){const first=S.turnKey===null;S.turnKey=tKey;S.turnSince=Date.now();
-    if(!first&&aSeat!=null&&aSeat===v.mySeat){try{navigator.vibrate&&navigator.vibrate(50);}catch(e){}}}
+    if(!first&&aSeat!=null&&aSeat===v.mySeat){try{navigator.vibrate&&navigator.vibrate(50);}catch(e){}if(v.phase==='play'||v.phase==='bao'||v.phase==='cut')sfx('turn',.22);}}
   const secs=aSeat==null?0:Math.max(0,Math.floor((Date.now()-S.turnSince)/1000));
   const th=$('turnHint');th.textContent=turnText(v)?turnText(v)+(secs>=3?' · 思考'+secs+'秒':''):'';
   th.className=aSeat!=null&&aSeat===v.mySeat?'mine':'';
@@ -561,6 +623,7 @@ function cutIndexFromEvent(e){
   return cutIndexFromFrac(fx,fy,cols,rows,N);
 }
 async function doCutAt(i){
+  sfx('cut');S.cutSndAt=Date.now();
   if(S.cutSent||i==null)return;
   const deck=$('cutDeck'),N=deck?+deck.dataset.n:cutDeckCount(S.view);
   S.cutSent=true;S.cutIndex=i;S.cutPos=cutPosForIndex(i,N);
@@ -580,7 +643,7 @@ function toggleStack(rank){const me=S.view.players[S.view.mySeat];const cs=me.ha
   const all=cs.every(c=>S.selected.has(c.id));cs.forEach(c=>all?S.selected.delete(c.id):S.selected.add(c.id));renderHand(S.view);}
 function toggleLayout(){S.horizontal=!S.horizontal;renderHand(S.view);}
 async function act(path,extra={}){const j=await api(path,{code:S.code,playerId:S.playerId,...extra});if(j.view)render(j.view);return j;}
-async function bao(want){await act('/api/bao',{want});}
+async function bao(want){if(!want)sfx('nobao');await act('/api/bao',{want});}
 async function play(){const j=await act('/api/play',{cardIds:[...S.selected]});if(!j.error)S.selected.clear();}
 async function pass(){await act('/api/pass');}
 async function hint(){const j=await api('/api/hint',{code:S.code,playerId:S.playerId});
@@ -622,4 +685,5 @@ $('installBtn').onclick=()=>deferredPrompt&&deferredPrompt.prompt();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js');
 async function goLandscape(){try{await document.documentElement.requestFullscreen();}catch(e){}try{await screen.orientation.lock('landscape');}catch(e){}}
 document.addEventListener('click',function once(){document.removeEventListener('click',once);if(!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone)goLandscape();});
+showSoundBtn();
 </script></body></html>
