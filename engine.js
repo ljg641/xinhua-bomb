@@ -80,19 +80,10 @@ function splitBombRanks(hand,cards){
   }
   return out;
 }
-// 拆炸规则：炸弹不能随心所欲拆。中间只许两种拆法——
-//   ①拆成三张带牌（三带一/三带一对/三带二，含5个K当KKK+KK）；
-//   ②拆进飞机（炸弹可拆飞机）。
-// 其他拆法（拆单张/对子/顺子/连对/小炸弹）只有最后一手（选的牌=全部手牌）
-// 且“最后一手可拆”开关开时才行；开关关则最后一手也不能随心拆。
+// 拆炸规则：所有炸弹都能随心拆，单张/对子/顺子/连对/三带/飞机/小炸弹
+// 都可从炸弹里拆出，不限最后一手，无任何拆炸限制。
 function splitAllowed(hand,cards,type,opts={}){
-  if(type&&(type.type==='triple'||type.type==='plane'))return true;
-  if(cards.length===hand.length){
-    // 最后一手整手出完：内部把炸弹拆进其他牌型，开关开才行（关则不行，三带/飞机除外）
-    const hasBomb=[...groupByRank(hand)].some(([r,cs])=>r!==16&&cs.length>=4);
-    return !hasBomb||!type||type.type==='bomb'||opts.lastSplit!==false;
-  }
-  return !splitBombRanks(hand,cards).length;
+  return true;
 }
 // 按局面选牌型：跟三张且三带版管得上就按三张出（不算炸弹、不算喜）；
 // 三带版管不上但炸弹版管得上则按炸弹出；领出时从更大炸弹拆出的4/5张按三张出，
@@ -175,7 +166,7 @@ function candidates(hand,opts={}){
     if(cs.length>=4){out.push(cs.slice()); // 炸弹整组（4/5张同时生成三带一/三带一对版）
       if(cs.length>=5)out.push(cs.slice(0,4)); // 拆出三带一（4张同点）
       if(cs.length>=6)out.push(cs.slice(0,5)); // 从大炸拆出三带一对（5张同点）
-      out.push(cs.slice(0,2));} // 拆炸出对（最后一手/兜底，评分会重罚）
+      out.push(cs.slice(0,2));} // 拆炸出对（随心拆，评分会重罚避免浪费）
     if(cs.length>=3&&jokers.length&&cs.length<8)out.push([...cs,...jokers.slice(0,Math.min(jokers.length,4))]);
   }
   if(jokers.length>=4)out.push(jokers.slice());
@@ -270,10 +261,10 @@ function shouldBao(hand,decks,opts={}){
   return baoScore(hand,opts)>=th;
 }
 // AI选牌：target为要管的牌型或null(领出)
-// ctx {teammateWinning, trickPoints, oppMinCards, mateCards, nextOppCards, straight, lastSplit}
+// ctx {teammateWinning, trickPoints, oppMinCards, mateCards, nextOppCards, straight}
 function aiChoose(hand,target,ctx={}){
   let cands=candidates(hand,ctx);
-  cands=cands.filter(c=>splitAllowed(hand,c.cards,c,ctx)); // 拆炸规则：中间只许三带/飞机，其余只限最后一手
+  // 拆炸无限制：AI候选含拆炸单张/对子/顺子/连对/三带/飞机，评分仍罚拆炸避免浪费
   if(!cands.length)return hand.length?[hand.slice().sort((a,b)=>a.rank-b.rank)[0]]:null;
   // 硬规则：队友是当前最大出牌人时绝不炸、不压——哪怕自己一手能走完也不要
   // （旧版走完例外排在这条之前，残局只剩炸弹/一手牌时电脑会炸队友）

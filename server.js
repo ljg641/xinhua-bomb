@@ -18,7 +18,7 @@ function sanitizeOpts(o={}){
     xiMode:pick(o.xiMode,['mul','add'],'mul'),
     showRemain:bool(o.showRemain,true),
     shuffle:bool(o.shuffle,true),
-    lastSplit:bool(o.lastSplit,true),
+    lastSplit:true, // 拆炸无限制，旧选项忽略
     xi:bool(o.xi,true),
     straight:true,  // 单顺固定可出（旧opts忽略）
     jokers:bool(o.jokers,true),       // 四王：4副王赖子开关
@@ -146,10 +146,7 @@ function playCards(room,seat,cardIds){
   const target=room.trick.top&&room.trick.winner!==seat?room.trick.top:null;
   const t=E.choosePlayType(p.hand,cards,target,room.opts);
   if(!t)return {error:'这手牌不成型'};
-  // 拆炸规则：中间只许拆成三带一/三带一对等三张带牌或飞机，
-  // 其他拆法只有最后一手且开关开时才行
-  if(!E.splitAllowed(p.hand,cards,t,room.opts))
-    return {error:'炸弹不能随心拆：中间只能拆三带一/三带一对或飞机，其他拆法只有最后一手'};
+  // 拆炸无限制：所有炸弹可随心拆成任何牌型，不限最后一手
   if(target&&!E.beats(t,target))return {error:'管不上上家'};
   p.hand=p.hand.filter(c=>!cardIds.includes(c.id));
   recordXi(room,seat,cards,true,t);
