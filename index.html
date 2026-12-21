@@ -405,7 +405,8 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 @media(max-height:430px){.screen{padding:6px 2px 4px}}
 
 /* ===== 红中麻将桌 ===== */
-#mjTable{display:none;position:fixed;inset:0;width:100dvw;height:100svh;flex-direction:column;overflow:hidden;color:#fff;
+body.ingame{background:#06382a}
+#mjTable{display:none;position:fixed;inset:0;width:100dvw;height:100dvh;min-height:100dvh;flex-direction:column;overflow:hidden;color:#fff;
  background:radial-gradient(ellipse at center,#177a5b,#0a4a38 70%,#06382a);touch-action:manipulation;
  padding:calc(4px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left))}
 #mjTop{display:flex;align-items:center;gap:8px;flex:none;font-size:13px;font-weight:800}
@@ -424,7 +425,7 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 .mjMeld{display:flex;gap:1px;background:rgba(0,0,0,.2);border-radius:5px;padding:1px}
 .mjDisc{display:flex;gap:1px;flex-wrap:wrap;justify-content:center;max-width:100%}
 .mjt{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(180deg,#fff,#eef3f6);border-radius:4px;color:#22303c;font-weight:900;line-height:1.05;box-shadow:0 2px 0 rgba(0,0,0,.25)}
-.mjt small{font-size:.62em;font-weight:800}
+.mjt small{font-size:.62em;font-weight:800}.mjt svg{width:92%;height:92%;display:block;pointer-events:none}.mjt{background:linear-gradient(180deg,#fffdf4,#f2ecd8);border:1px solid #b9c9b4;box-shadow:0 3px 0 #7fae7a,0 4px 4px rgba(0,0,0,.25)}
 .mjt.bai{color:#5b7a8c}.mjt.wan{color:#2456a6}.mjt.tong{color:#1e7a4e}.mjt.tiao{color:#7a4a12}.mjt.hz{color:#d92b2b}
 .mjt.sm{width:19px;height:27px;font-size:12px}
 .mjt.md{width:25px;height:35px;font-size:15px}
@@ -446,7 +447,7 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 #mjSettle table{width:100%;border-collapse:collapse;margin:8px 0;font-size:14px}
 #mjSettle td,#mjSettle th{border:1px solid #d7e6ee;padding:5px 8px}
 @media(orientation:portrait){
- #mjTable{width:100svh;height:100svw;transform:rotate(90deg);transform-origin:top left;inset:auto;top:0;left:100svw}
+ #mjTable{width:100dvh;height:100dvw;min-height:100dvw;transform:rotate(90deg);transform-origin:top left;inset:auto;top:0;left:100dvw}
  .mjt.hand{width:min(46px,6.2dvh);height:min(62px,14.5dvw);font-size:min(21px,4.6dvw)}
  #mjHand{min-height:min(64px,15dvw)}
  #mjCenter .big{font-size:min(30px,6dvw)}
@@ -1108,11 +1109,26 @@ async function createMjRoom(autoStart){
   finally{setHallBusy(false);}
 }
 const MJ_RANK='一二三四五六七八九';
+function mjCirc(x,y,r,c){return `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${c}" stroke-width="3"/><circle cx="${x}" cy="${y}" r="${r*.55}" fill="none" stroke="${c}" stroke-width="2"/><circle cx="${x}" cy="${y}" r="${r*.2}" fill="${c}"/>`;}
+function mjBamboo(x,y,c){return `<g stroke="${c}" stroke-width="2.4" fill="none"><path d="M${x-3} ${y-7} q3-3 6 0 v5 q-3 3-6 0z M${x-3} ${y+2} q3-3 6 0 v5 q-3 3-6 0z"/></g>`;}
+function mjFace(t){
+ const G='#16703c',R='#d92b2b',K='#1c2733',B='#2456a6';
+ if(t===27)return `<svg viewBox="0 0 40 54"><text x="20" y="39" text-anchor="middle" font-size="30" font-weight="900" fill="${R}" font-family="serif">中</text></svg>`;
+ const suit=Math.floor(t/9),r=t%9+1;
+ if(suit===0){const n='一二三四伍六七八九'[r-1];return `<svg viewBox="0 0 40 54"><text x="20" y="22" text-anchor="middle" font-size="19" font-weight="900" fill="${K}" font-family="serif">${n}</text><text x="20" y="46" text-anchor="middle" font-size="21" font-weight="900" fill="${R}" font-family="serif">萬</text></svg>`;}
+ if(suit===1){
+  if(r===1)return `<svg viewBox="0 0 40 54"><circle cx="20" cy="27" r="16" fill="none" stroke="${G}" stroke-width="3"/><circle cx="20" cy="27" r="11" fill="none" stroke="${B}" stroke-width="2" stroke-dasharray="3 2"/><circle cx="20" cy="27" r="6" fill="none" stroke="${R}" stroke-width="2.5"/><path d="M20 21v12M14 27h12" stroke="${R}" stroke-width="2.5"/></svg>`;
+  const P={2:[[20,15,G],[20,39,K]],3:[[12,13,G],[20,27,R],[28,41,K]],4:[[12,15,G],[28,15,K],[12,39,K],[28,39,G]],5:[[11,14,G],[29,14,K],[20,27,R],[11,40,K],[29,40,G]],6:[[13,12,R],[27,12,R],[13,27,G],[27,27,G],[13,42,G],[27,42,G]],7:[[10,11,R],[20,16,R],[30,21,R],[12,34,G],[28,34,G],[12,46,G],[28,46,G]],8:[[13,10,K],[27,10,K],[13,22,K],[27,22,K],[13,34,K],[27,34,K],[13,46,K],[27,46,K]],9:[[10,12,G],[20,12,G],[30,12,G],[10,27,R],[20,27,R],[30,27,R],[10,42,G],[20,42,G],[30,42,G]]}[r];
+  const rad=r<=3?8:r<=5?7:5.2;
+  return `<svg viewBox="0 0 40 54">${P.map(a=>mjCirc(a[0],a[1],rad,a[2])).join('')}</svg>`;
+ }
+ if(r===1)return `<svg viewBox="0 0 40 54"><path d="M13 8 q10-4 12 5 l7-2-5 7 q3 12-6 18 l3 10-6-7-5 7 1-11Q7 30 10 18z" fill="none" stroke="${G}" stroke-width="2.6"/><circle cx="22" cy="15" r="3" fill="none" stroke="${R}" stroke-width="2"/><path d="M15 25q7 2 8 9M12 34q8 4 14 0" fill="none" stroke="${G}" stroke-width="2.2"/></svg>`;
+ const P={2:[[20,15],[20,39]],3:[[20,11],[12,36],[28,36]],4:[[12,15],[28,15],[12,39],[28,39]],5:[[11,13],[29,13],[20,27],[11,41],[29,41]],6:[[11,12],[20,12],[29,12],[11,38],[20,38],[29,38]],7:[[20,9],[11,25],[20,25],[29,25],[11,42],[20,42],[29,42]],8:[[11,11],[20,11],[29,11],[11,27],[29,27],[11,43],[20,43],[29,43]],9:[[10,11],[20,11],[30,11],[10,27],[20,27],[30,27],[10,43],[20,43],[30,43]]}[r];
+ return `<svg viewBox="0 0 40 54">${P.map((a,i)=>mjBamboo(a[0],a[1],(r===5&&i===2)||(r===7&&i===0)||(r===9&&i===7)?R:G)).join('')}</svg>`;
+}
 function mjTileHtml(t,cls){
-  if(t===27)return `<span class="mjt hz ${cls||''}">中<small>红中</small></span>`;
-  const suit=Math.floor(t/9),r=t%9+1;
-  const name=['wan','tong','tiao'][suit],lab=['万','筒','条'][suit];
-  return `<span class="mjt ${name} ${cls||''}">${MJ_RANK[r-1]}<small>${lab}</small></span>`;
+  const name=t===27?'hz':['wan','tong','tiao'][Math.floor(t/9)];
+  return `<span class="mjt ${name} ${cls||''}" title="${mjTileName(t)}">${mjFace(t)}</span>`;
 }
 const mjTileName=t=>t===27?'红中':MJ_RANK[t%9]+'万筒条'[Math.floor(t/9)];
 async function mjAct(action,tile){
