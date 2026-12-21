@@ -2,7 +2,7 @@
 /* 红中麻将引擎（主流规则，用户确认版）
    112张：万/筒/条各36 + 红中4。红中=赖子万能，可替任意牌凑顺/刻/将/七对；
    红中不能碰、不能杠，打出的红中别人不能碰杠胡；4张红中直接胡。
-   不能吃，只能碰、杠（明杠/暗杠/补杠，可抢杠胡）；只能自摸胡（不接炮）。
+   不能吃，只能碰、杠（明杠/暗杠/补杠，可抢杠胡）；只能自摸胡（不接炮，碰完必须先打一张、不能直接胡）。
    逆时针出牌（下家=座位+1）。白板胡=无红中自摸（不是白板牌，牌里没有白板）：开房可选多抓两鸟（默认，底分不翻倍）或翻倍（底分2→4）；
    抓鸟数开房可选（2/4/6/8，默认6），1/5/9/红中中鸟，每只每家2分。
    杠分：明杠放杠者付3，暗杠三家各付2，补杠三家各付1，荒庄杠分照算。
@@ -16,17 +16,23 @@ const isBird=t=>t===HZ||[0,4,8].includes(t%9);
 function meldsOk(c,w){
   let i=0;while(i<27&&c[i]===0)i++;
   if(i===27)return w%3===0; // 剩下的全是红中，三张一组
-  // 刻子
-  const use=Math.min(3,c[i]);
-  if(w>=3-use){c[i]-=use;if(meldsOk(c,w-(3-use))){c[i]+=use;return true;}c[i]+=use;}
-  // 顺子
-  const r=i%9;
-  if(r<=6){
-    const need=[0,1,2].map(k=>Math.max(0,1-c[i+k])).reduce((a,b)=>a+b,0);
-    if(w>=need){const taken=[0,1,2].map(k=>Math.min(1,c[i+k]));
-      taken.forEach((n,k)=>c[i+k]-=n);
-      if(meldsOk(c,w-need)){taken.forEach((n,k)=>c[i+k]+=n);return true;}
-      taken.forEach((n,k)=>c[i+k]+=n);}
+  // 刻子：可用1~3张真牌+红中补齐（少用真牌时剩下的真牌可去凑别的组）
+  for(let use=Math.min(3,c[i]);use>=1;use--){
+    if(w<3-use)continue;
+    c[i]-=use;if(meldsOk(c,w-(3-use))){c[i]+=use;return true;}c[i]+=use;
+  }
+  // 顺子：i可以是顺子的头/中/尾，缺的位可用真牌或红中（红中替低位时如红中+八万+九万）
+  for(const start of [i-2,i-1,i]){
+    if(start<0||start%9>6||i>start+2)continue;
+    const pos=[start,start+1,start+2].filter(p=>p!==i);
+    for(let mask=0;mask<4;mask++){ // mask每位=该位置用红中代替真牌
+      let need=0;const taken=[];
+      pos.forEach((p,k)=>{if((mask>>k)&1||c[p]===0){need++;taken.push(0);}else taken.push(1);});
+      if(need>w)continue;
+      c[i]--;pos.forEach((p,k)=>c[p]-=taken[k]);
+      if(meldsOk(c,w-need)){c[i]++;pos.forEach((p,k)=>c[p]+=taken[k]);return true;}
+      c[i]++;pos.forEach((p,k)=>c[p]+=taken[k]);
+    }
   }
   return false;
 }
@@ -98,7 +104,7 @@ function start(room){
   const wall=buildWall(room);
   const mj={dealer,wall,hands:[[],[],[],[]],melds:[[],[],[],[]],discards:[[],[],[],[]],
     turn:dealer,phase:'discard',lastDiscard:null,pending:null,gangDelta:[0,0,0,0],
-    birds:null,eventSeq:room.mj?room.mj.eventSeq:0,event:null,nextAt:0,drawn:null};
+    birds:null,eventSeq:room.mj?room.mj.eventSeq:0,event:null,nextAt:0,drawn:null,justPeng:null};
   for(let s=0;s<4;s++){const n=s===dealer?14:13;for(let k=0;k<n;k++)mj.hands[s].push(wall.pop());mj.hands[s].sort((a,b)=>a-b);}
   room.mj=mj;room.phase='mj';room.settlement=null;
   room.log=[`红中麻将第${room.round}局，${room.players[dealer].name}坐庄`];
@@ -120,7 +126,7 @@ function drawTile(room,seat){
   const mj=room.mj;
   if(mj.wall.length<=reserveN(room)){settleHuang(room);return false;}
   const t=mj.wall.pop();mj.hands[seat].push(t);mj.hands[seat].sort((a,b)=>a-b);
-  mj.drawn=t;mj.turn=seat;mj.phase='discard';mj.nextAt=Date.now()+650;
+  mj.drawn=t;mj.turn=seat;mj.phase='discard';mj.nextAt=Date.now()+650;mj.justPeng=null; // 自摸后才可胡
   return true;
 }
 function settle(room,winner,huType,payerSeat){
@@ -193,7 +199,7 @@ function doDiscard(room,seat,tile){
   const mj=room.mj,hand=mj.hands[seat];
   const idx=hand.indexOf(tile);if(idx<0)return{error:'没有这张牌'};
   hand.splice(idx,1);mj.discards[seat].push(tile);
-  mj.lastDiscard={seat,tile};mj.drawn=null;
+  mj.lastDiscard={seat,tile};mj.drawn=null;mj.justPeng=null;
   pushEvent(room,'discard',seat,`${nameOf(room,seat)}打${tileName(tile)}`);
   // 碰/杠判定（红中不能碰杠）
   if(tile!==HZ){ // 红中不能碰杠
@@ -223,6 +229,7 @@ function doPeng(room,seat,tile,from){
   takeDiscard(mj,from,tile);
   mj.melds[seat].push({type:'peng',tile});
   mj.turn=seat;mj.phase='discard';mj.pending=null;mj.drawn=null;mj.nextAt=Date.now()+650;
+  mj.justPeng=seat; // 碰完必须先打一张：碰的牌是别人打的，直接胡等于接炮，本玩法只能自摸
   pushEvent(room,'peng',seat,`${nameOf(room,seat)}碰${tileName(tile)}`);
   return {};
 }
@@ -269,6 +276,7 @@ function act(room,seat,action,tile){
   }
   if(mj.phase!=='discard'||mj.turn!==seat)return{error:'还没轮到你'};
   if(action==='hu'){
+    if(mj.justPeng===seat)return{error:'碰完不能直接胡，要先打一张，等自己摸牌胡'};
     if(!canHu(mj.hands[seat],mj.melds[seat].length))return{error:'还没胡'};
     doHu(room,seat);return {};
   }
@@ -289,7 +297,7 @@ function tick(room,force){
   const seat=mj.turn,p=room.players[seat];
   if(!p||(!p.isBot&&!p.auto))return;
   const hand=mj.hands[seat],melds=mj.melds[seat].length;
-  if(canHu(hand,melds)){doHu(room,seat);return;}
+  if(mj.justPeng!==seat&&canHu(hand,melds)){doHu(room,seat);return;} // 碰完的电脑也必须先打一张
   const gangs=gangOptions(mj,seat);
   if(gangs.length){doGangSelf(room,seat,gangs[0].tile,gangs[0].kind);return;}
   doDiscard(room,seat,botDiscard(hand,melds));
@@ -301,7 +309,7 @@ function viewMj(room,playerId){
   let myActions=null;
   if(room.phase==='mj'&&mySeat>=0){
     if(mj.phase==='discard'&&mj.turn===mySeat)
-      myActions={discard:true,hu:canHu(mj.hands[mySeat],mj.melds[mySeat].length),
+      myActions={discard:true,hu:mj.justPeng!==mySeat&&canHu(mj.hands[mySeat],mj.melds[mySeat].length),
         gangs:gangOptions(mj,mySeat)};
     else if(mj.phase==='claim'&&mj.pending&&mj.pending.waiting===mySeat){
       const p=mj.pending;
