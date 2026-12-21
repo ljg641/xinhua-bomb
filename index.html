@@ -21,23 +21,35 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 #ruleInfo{font-size:10px;color:#9fd8b4;padding:0 8px;height:14px;line-height:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
 .seat{position:absolute;text-align:center;font-size:11px;width:104px;line-height:1.25;z-index:2;text-shadow:0 1px 2px #000}
 .avatar{width:34px;height:34px;border-radius:50%;background:#14532d;border:2px solid #d4af37;display:flex;align-items:center;justify-content:center;font-size:15px;margin:0 auto}
-.seat.turn .avatar{box-shadow:0 0 0 3px #ffd700}
+.seat.turn .avatar{box-shadow:0 0 0 3px #ffd700,0 0 16px 5px rgba(255,215,0,.85);transform:scale(1.22);background:#8a6d00;animation:turnPulse 1s ease-in-out infinite alternate}
+.seat.turn .pname{color:#ffd700;font-weight:800;font-size:13px}
+.turntag{display:inline-block;background:#ffd700;color:#111;font-size:10px;font-weight:800;border-radius:8px;padding:0 7px;line-height:15px;margin-top:1px}
+@keyframes turnPulse{from{box-shadow:0 0 0 3px #ffd700,0 0 8px 2px rgba(255,215,0,.6)}to{box-shadow:0 0 0 4px #ffe873,0 0 20px 7px rgba(255,215,0,.95)}}
 #board{position:relative;flex:1;min-height:0}
 #seat2{top:2px;left:50%;transform:translateX(-50%)}
 #seat1{right:4px;top:34%}#seat3{left:4px;top:34%}
-#center{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;z-index:3;width:min(46%,380px);text-align:center}
+#center{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;z-index:1;width:min(46%,380px);text-align:center}
 #center button{padding:8px 22px;font-size:16px}
 #log{font-size:12px;color:#cdeeda;text-align:center;min-height:16px;text-shadow:0 1px 2px #000}
-.playzone{position:absolute;z-index:2;max-width:34%}
-.playzone .who{font-size:10px;color:#cdeeda;text-align:center}
-#pz2{top:64px;left:50%;transform:translateX(-50%)}
-#pz1{right:112px;top:36%}
-#pz3{left:112px;top:36%}
-#pz0{bottom:2px;left:50%;transform:translateX(-50%)}
-.played{display:flex;gap:1px;justify-content:center;flex-wrap:wrap}
-.mini{background:#fff;color:#111;border-radius:3px;padding:1px 3px;font-size:12px;min-width:20px;text-align:center;font-weight:700}
+.playzone{position:absolute;z-index:2}
+.playzone .who{font-size:10px;color:#cdeeda}
+#pz2{top:66px;left:50%;transform:translateX(-50%);max-width:46%}
+#pz1{right:108px;top:50%;transform:translateY(-50%);max-width:28%}
+#pz3{left:108px;top:50%;transform:translateY(-50%);max-width:28%}
+#pz0{bottom:0;left:50%;transform:translateX(-50%);max-width:46%}
+.playzone{opacity:.82}
+.playzone.latest{opacity:1;z-index:4;background:rgba(0,0,0,.38);border:1px solid rgba(255,215,0,.65);border-radius:8px;padding:2px 4px}
+.playzone .who{position:absolute;top:-13px;left:50%;transform:translateX(-50%);white-space:nowrap;text-shadow:0 1px 2px #000}
+.played{display:flex;justify-content:center;flex-wrap:wrap;padding-left:calc(var(--pw,28px)*.55);row-gap:2px}
+.mini{background:#fff;color:#111;border:1px solid #bbb;border-radius:4px;width:var(--pw,28px);height:calc(var(--pw,28px)*1.38);
+  font-size:calc(var(--pw,28px)*.44);line-height:1.05;font-weight:800;padding:1px 2px;text-align:left;
+  margin-left:calc(var(--pw,28px)*-.55);box-sizing:border-box;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.4)}
 .mini.red{color:#c0392b}
+.passTag{display:inline-block;background:rgba(0,0,0,.45);color:#ffd700;font-size:14px;font-weight:700;border-radius:10px;padding:2px 12px}
 #handwrap{background:rgba(0,0,0,.28);padding:2px 6px 4px;flex:none;position:relative}
+#handwrap.myturn{background:rgba(255,215,0,.14);box-shadow:inset 0 2px 0 #ffd700}
+#turnHint{text-align:center;height:20px;line-height:20px;font-size:14px;font-weight:800;color:#cdeeda;white-space:nowrap;overflow:hidden}
+#turnHint.mine{color:#ffd700;font-size:16px;text-shadow:0 0 8px rgba(255,215,0,.7)}
 #msg{position:absolute;left:8px;top:6px;color:#ffd700;font-size:12px;max-width:32%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #controls{display:flex;gap:8px;justify-content:center;height:38px;align-items:center}
 #controls button{padding:6px 20px;font-size:15px;border-radius:16px}
@@ -46,10 +58,12 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 .stack .cards{display:flex;flex-direction:column}
 .pcard{background:#fff;color:#111;border:1px solid #bbb;border-radius:5px;width:var(--cw,36px);height:calc(var(--cw,36px)*1.38);
   font-size:calc(var(--cw,36px)*.42);line-height:1.05;font-weight:700;padding:1px 3px;margin-top:calc(var(--step,14px) - var(--cw,36px)*1.38);position:relative;box-sizing:border-box;overflow:hidden}
-.pcard:first-child{margin-top:0}.pcard.red{color:#c0392b}.pcard.sel{transform:translateY(-10px);outline:2px solid #ffd700;z-index:5}
+.pcard:first-child{margin-top:0}.pcard.red{color:#c0392b}.pcard.sel{transform:translateY(-14px);outline:2px solid #ffd700;z-index:5;box-shadow:0 3px 6px rgba(0,0,0,.45)}
 #hand.horizontal .stack .cards{flex-direction:row}
 #hand.horizontal .pcard{margin-top:0;margin-left:calc(var(--cw,36px)*-.58)}
 #hand.horizontal .pcard:first-child{margin-left:0}
+.selcount{position:absolute;top:0;right:0;transform:translate(35%,-45%);background:#ffd700;color:#111;font-size:10px;font-weight:800;border-radius:8px;padding:0 5px;line-height:15px;z-index:6;pointer-events:none}
+#gestureHint{text-align:center;font-size:10px;color:#9fd8b4;height:13px;line-height:13px}
 .bombtag{position:absolute;left:0;right:0;bottom:0;font-size:11px;color:#fff;border-radius:0 0 6px 6px;padding:0 2px;font-weight:700;line-height:16px;text-align:center;z-index:3}
 #rotate{display:none}
 #modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);align-items:center;justify-content:center;z-index:20}
@@ -79,7 +93,7 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
   <div class="card" id="installCard"><b>装到手机上</b>
     <p style="font-size:14px;color:#cdeeda;margin:6px 0">苹果：Safari分享→添加到主屏幕；安卓：浏览器菜单→安装应用。像App一样全屏打开。</p>
     <button class="btn2" id="installBtn" style="display:none">安装到主屏幕</button></div>
-  <div class="card" style="font-size:13px;color:#cdeeda">规则：切牌翻明牌，逆时针问包庄1打3，没人包按明牌找盟友调座；5/10/K捡分，上游奖40，半干全干（全干都是输家捡0分；半干下限5分不变、上限每加一副加20（2副5-40、3副5-60、4副5-80）），4副不包庄，队友不打直接结算。喜分取消特殊喜：2副普通5起/2和5四起，3副普通6起/2和5五起，4副普通8起/2和5七起/王4起，多一张一喜，乘法翻倍不封顶、加法多一张多一喜。选项说明：洗牌关=按牌序发牌；最后一手可拆关=不能拆炸弹组牌；包庄明牌开=包庄者亮全手牌；四王关=4副不带王每人44张。免费版无房主付/AA/钻石，无IP限制/道具/防作弊。</div>
+  <div class="card" style="font-size:13px;color:#cdeeda">规则：切牌翻明牌，逆时针问包庄1打3，没人包按明牌找盟友调座；5/10/K捡分，上游奖40，半干全干（全干都是输家捡0分；半干下限5分不变、上限每加一副加20（2副5-40、3副5-60、4副5-80）），4副不包庄，队友不打直接结算。喜分取消特殊喜：2副普通5起/2和5四起，3副普通6起/2和5五起，4副普通8起/2和5七起/王4起，多一张一喜，乘法翻倍不封顶、加法多一张多一喜。选项说明：洗牌关=按牌序发牌；最后一手可拆关=不能拆炸弹组牌；四王关=4副不带王每人44张。免费版无房主付/AA/钻石，无IP限制/道具/防作弊。</div>
 </div>
 
 <div id="table">
@@ -95,11 +109,13 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
   </div>
   <div id="handwrap">
     <div id="msg"></div>
+    <div id="turnHint"></div>
     <div id="controls">
       <button class="btn2" onclick="hint()">提示</button>
       <button class="btn2" onclick="pass()">不要</button>
       <button class="btn" onclick="play()">出牌</button>
     </div>
+    <div id="gestureHint">点选单张 · 横滑选多叠 · 在一叠上上滑多选、下滑少选 · 点张数标签全选整叠</div>
     <div id="hand"></div>
   </div>
 </div>
@@ -114,7 +130,7 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 </div>
 
 <script>
-let S={code:null,playerId:null,view:null,selected:new Set(),horizontal:false,auto:false,pollTimer:null,pendingSession:null};
+let S={code:null,playerId:null,view:null,selected:new Set(),horizontal:false,auto:false,pollTimer:null,pendingSession:null,turnKey:null,turnSince:0};
 const SESSION_KEY='xh_session';
 function saveSession(){try{localStorage.setItem(SESSION_KEY,JSON.stringify({code:S.code,playerId:S.playerId,name:$('name').value}));}catch(e){}}
 function loadSession(){try{return JSON.parse(localStorage.getItem(SESSION_KEY)||'null');}catch(e){return null;}}
@@ -123,7 +139,7 @@ const $=id=>document.getElementById(id);
 const label=r=>r===16?'王':r===15?'2':r===14?'A':r===13?'K':r===12?'Q':r===11?'J':r;
 async function api(path,data){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
   const j=await r.json();if(j.error)$('msg').textContent=j.error;return j;}
-const OPTS={decks:3,rounds:8,players:4,base:1,xiMode:'mul',showRemain:true,shuffle:true,lastSplit:true,xi:true,straight:true,jokers:true,baoMing:false,four5:true,four2:true,stats:true};
+const OPTS={decks:3,rounds:8,players:4,base:1,xiMode:'mul',showRemain:true,shuffle:true,lastSplit:true,xi:true,jokers:true,four5:true,four2:true,stats:true};
 const OPTDEF=[
  ['rounds','局数',[[8,'8局'],[16,'16局'],[24,'24局'],[0,'不限']]],
  ['players','人数',[[2,'2人'],[4,'4人']]],
@@ -133,9 +149,7 @@ const OPTDEF=[
  ['shuffle','洗牌',[[true,'开'],[false,'关']]],
  ['lastSplit','最后一手可拆',[[true,'开'],[false,'关']]],
  ['xi','喜分',[[true,'开'],[false,'关']]],
- ['straight','单顺',[[true,'开'],[false,'关']]],
  ['jokers','四王',[[true,'开'],[false,'关']]],
- ['baoMing','包庄明牌',[[true,'开'],[false,'关']]],
  ['xiMode','喜分算法',[['add','加法'],['mul','乘法']]],
  ['four5','4个5有喜',[[true,'开'],[false,'关']]],
  ['four2','4个2有喜',[[true,'开'],[false,'关']]],
@@ -147,7 +161,7 @@ function renderOpts(){$('optBox').innerHTML=OPTDEF.map(([k,lab,vals])=>
 function setOpt(k,v){OPTS[k]=v;renderOpts();}
 renderOpts();
 function ruleText(o){const on=b=>b?'开':'关';
- return `${o.players}人 · 底分${o.base} · 余牌${on(o.showRemain)} · 洗牌${on(o.shuffle)} · 可拆${on(o.lastSplit)} · 喜分${o.xi?(o.xiMode==='mul'?'乘法':'加法'):'关'} · 单顺${on(o.straight)} · 四王${on(o.jokers)} · 包庄明牌${on(o.baoMing)} · 4个5喜${on(o.four5)} · 4个2喜${on(o.four2)} · 统计${on(o.stats)}`;}
+ return `${o.players}人 · 底分${o.base} · 余牌${on(o.showRemain)} · 洗牌${on(o.shuffle)} · 可拆${on(o.lastSplit)} · 喜分${o.xi?(o.xiMode==='mul'?'乘法':'加法'):'关'} · 四王${on(o.jokers)} · 4个5喜${on(o.four5)} · 4个2喜${on(o.four2)} · 统计${on(o.stats)}`;}
 async function createRoom(){const j=await api('/api/create',{name:$('name').value,opts:OPTS});
   if(j.error){alert(j.error);return;}S.code=j.code;S.playerId=j.playerId;saveSession();enter(j.view);}
 async function joinRoom(){const j=await api('/api/join',{code:$('joinCode').value.trim(),name:$('name').value});
@@ -177,28 +191,55 @@ async function leaveRoom(){if(!confirm('确定退出牌局？退出后座位由�
   clearSession();if(S.pollTimer)clearInterval(S.pollTimer);location.reload();}
 checkSavedSession();
 function relSeat(seat){const n=S.view.players.length;return n===2?(seat===S.view.mySeat?0:2):(seat-S.view.mySeat+4)%4;}
+function activeSeat(v){return v.phase==='cut'?(v.cutter??null):(v.phase==='bao'||v.phase==='play')?v.turn:null;}
+function turnText(v){const a=activeSeat(v);if(a==null||!v.players[a])return '';
+  const mine=a===v.mySeat,name=v.players[a].name;
+  if(v.phase==='cut')return mine?'轮到你切牌':'等 '+name+' 切牌';
+  if(v.phase==='bao')return mine?'轮到你决定包庄':'等 '+name+' 决定包庄';
+  if(v.phase==='play')return mine?'轮到你出牌':'等 '+name+' 出牌';
+  return '';}
+function turnTagText(v){return v.phase==='cut'?'切牌中':v.phase==='bao'?'选包庄':'出牌中';}
 function render(v){S.view=v;
   $('roomInfo').textContent=`房间号 ${v.code} · 第${v.round}/${v.opts.rounds||'不限'}局 · ${v.opts.decks}副牌`;
   $('ruleInfo').textContent=ruleText(v.opts);
   for(const rel of [1,2,3]){const el=$('seat'+rel);if(el&&!v.players.some(p=>relSeat(p.seat)===rel))el.innerHTML='';}
-  $('phaseInfo').textContent={lobby:'等待开局',cut:'切牌',bao:'问包庄',play:'出牌中',settled:'结算'}[v.phase]+(v.ming?` · 明牌${v.ming.suit}${label(v.ming.rank)}`:'');
+  const aSeat=activeSeat(v);
+  $('phaseInfo').textContent=(turnText(v)||{lobby:'等待开局',settled:'结算'}[v.phase]||'')+(v.ming?` · 明牌${v.ming.suit}${label(v.ming.rank)}`:'');
+  // 轮次变化：记思考起点，轮到自己震动一下
+  const tKey=v.round+'|'+v.phase+'|'+aSeat+'|'+(v.trick?v.trick.plays.length+(v.trick.lastAction?v.trick.lastAction.kind+v.trick.lastAction.seat:''):'');
+  if(tKey!==S.turnKey){const first=S.turnKey===null;S.turnKey=tKey;S.turnSince=Date.now();
+    if(!first&&aSeat!=null&&aSeat===v.mySeat){try{navigator.vibrate&&navigator.vibrate(50);}catch(e){}}}
+  const secs=aSeat==null?0:Math.max(0,Math.floor((Date.now()-S.turnSince)/1000));
+  const th=$('turnHint');th.textContent=turnText(v)?turnText(v)+(secs>=3?' · 思考'+secs+'秒':''):'';
+  th.className=aSeat!=null&&aSeat===v.mySeat?'mine':'';
+  $('handwrap').className=aSeat!=null&&aSeat===v.mySeat?'myturn':'';
   for(const p of v.players){const rel=relSeat(p.seat);if(rel===0)continue;
     const el=$('seat'+rel);const team=v.teams?v.teams.findIndex(t=>t.includes(p.seat)):-1;
     const myTeam=v.teams?v.teams.findIndex(t=>t.includes(v.mySeat)):-1;
-    el.className='seat'+(v.turn===p.seat?' turn':'');
-    el.innerHTML=`<div class="avatar">${p.name[0]}</div><div>${p.name}${p.isBot?'(电脑)':''}${team>=0?(team===myTeam?' · 队友':' · 对手'):''}</div>
+    el.className='seat'+(aSeat===p.seat?' turn':'');
+    el.innerHTML=`<div class="avatar">${p.name[0]}</div>${aSeat===p.seat?`<div><span class="turntag">${turnTagText(v)}</span></div>`:''}<div class="pname">${p.name}${p.isBot?'(电脑)':''}${team>=0?(team===myTeam?' · 队友':' · 对手'):''}</div>
       <div>${p.finished?'第'+p.finished+'名':(p.handCount==null?'余牌隐藏':p.handCount+'张')} · 捡${p.captured}分 · 总${p.total}${p.stats?` · 胜${p.stats.win}负${p.stats.lose}`:''}</div>
       ${p.revealed?`<div class="played">${p.revealed.map(c=>`<span class="mini ${(c.suit==='♥'||c.suit==='♦')?'red':''}">${label(c.rank)}${c.suit}</span>`).join('')}</div>`:''}`;}
   $('log').textContent=v.log[v.log.length-1]||'';
   // 桌面出牌
-  for(const rel of [0,1,2,3])$('pz'+rel).innerHTML='';
-  if(v.trick)for(const pl of v.trick.plays){const rel=relSeat(pl.seat);
-    $('pz'+rel).innerHTML=`<div class="who">${v.players[pl.seat].name}</div><span class="played">${pl.cards.map(c=>`<span class="mini ${(c.suit==='♥'||c.suit==='♦')?'red':''}">${label(c.rank)}${c.suit}</span>`).join('')}</span>`;}
+  for(const rel of [0,1,2,3]){const z=$('pz'+rel);z.innerHTML='';z.className='playzone';}
+  if(v.trick&&v.trick.lastAction&&v.trick.lastAction.kind==='pass'){
+    const rel=relSeat(v.trick.lastAction.seat);const z=$('pz'+rel);z.className='playzone latest';
+    z.innerHTML=`<span class="passTag">不要</span>`;}
+  else if(v.trick&&v.trick.plays.length){const pl=v.trick.plays[v.trick.plays.length-1];
+    const rel=relSeat(pl.seat);const z=$('pz'+rel);
+    const latest=true;z.className='playzone latest';
+    const tw=$('table').clientWidth||innerWidth,th=$('table').clientHeight||innerHeight;
+    const maxW=tw*((rel===0||rel===2)?.44:.26);
+    let pw=Math.min(28,th*.07,maxW/(1+Math.max(0,pl.cards.length-1)*.45));
+    if(latest)pw=Math.min(pw+2,maxW/(1+Math.max(0,pl.cards.length-1)*.45));
+    z.style.setProperty('--pw',Math.max(16,Math.floor(pw))+'px');
+    z.innerHTML=`${(rel===1||rel===3)?`<div class="who">${v.players[pl.seat].name}</div>`:''}<span class="played">${pl.cards.map(c=>`<span class="mini ${(c.suit==='♥'||c.suit==='♦')?'red':''}">${label(c.rank)}<br>${c.suit}</span>`).join('')}</span>`;}
   // 动作区
   let act='';
   if(v.phase==='lobby')act=v.isHost?`<button class="btn" onclick="act('/api/start')">开局（电脑补位）</button> <button class="btn2" onclick="act('/api/addbot')">加电脑</button><div style="font-size:12px;color:#cdeeda;margin-top:6px">已加入 ${v.players.length}/${v.opts.players} 人：${v.players.map(p=>p.name+(p.isBot?'(电脑)':'')).join('、')}</div>`:'等房主开局，把房间号发给朋友';
-  if(v.phase==='cut')act=v.turn===v.mySeat||true?`<button class="btn" onclick="act('/api/cut')">切牌翻明牌</button>`:'';
-  if(v.phase==='bao'&&v.turn===v.mySeat)act=`<button class="btn" onclick="bao(true)">包庄1打3</button> <button class="btn2" onclick="bao(false)">不包</button>`;
+  if(v.phase==='cut')act=aSeat===v.mySeat?`<button class="btn" onclick="act('/api/cut')">切牌翻明牌</button>`:`<div style="color:#ffd700;font-weight:700">${turnText(v)}</div>`;
+  if(v.phase==='bao')act=v.turn===v.mySeat?`<button class="btn" onclick="bao(true)">包庄1打3</button> <button class="btn2" onclick="bao(false)">不包</button>`:`<div style="color:#ffd700;font-weight:700">${turnText(v)}</div>`;
   if(v.phase==='settled')act=`<button class="btn" onclick="showSettle()">看结算</button>`+
     ((v.opts.rounds&&v.round>=v.opts.rounds)?' 已打满局数':` <button class="btn2" onclick="act('/api/next')">下一局</button>`);
   $('actionArea').innerHTML=act;
@@ -219,18 +260,67 @@ function renderHand(v){
   const step=maxN>1?Math.max(5,Math.min(cw*.40,(stackMax-cardH)/(maxN-1))):cw*.40;
   $('hand').style.setProperty('--cw',cw+'px');
   $('hand').style.setProperty('--step',step+'px');
-  $('hand').innerHTML=[...groups.entries()].map(([rank,cs])=>`
-    <div class="stack"><div class="cards">${cs.map(c=>`<div class="pcard ${(c.suit==='♥'||c.suit==='♦')?'red':''} ${S.selected.has(c.id)?'sel':''}" data-id="${c.id}">${label(c.rank)}<br>${c.suit}</div>`).join('')}</div>
-    ${cs.length>=4?`<div class="bombtag" style="background:${TAGCOLOR[cs.length]||'#9333ea'}" onclick="toggleStack(${rank})">${cs.length}张</div>`:''}</div>`).join('');
+  $('hand').innerHTML=[...groups.entries()].map(([rank,cs])=>{const selN=cs.filter(c=>S.selected.has(c.id)).length;return `
+    <div class="stack" data-rank="${rank}"><div class="cards">${cs.map(c=>`<div class="pcard ${(c.suit==='♥'||c.suit==='♦')?'red':''} ${S.selected.has(c.id)?'sel':''}" data-id="${c.id}">${label(c.rank)}<br>${c.suit}</div>`).join('')}</div>
+    ${selN?`<div class="selcount">已选${selN}</div>`:''}
+    ${cs.length>=4?`<div class="bombtag" style="background:${TAGCOLOR[cs.length]||'#9333ea'}" onclick="toggleStack(${rank})">${cs.length}张</div>`:''}</div>`;}).join('');
 }
 function toggleCard(id){S.selected.has(id)?S.selected.delete(id):S.selected.add(id);renderHand(S.view);}
-// 滑动选牌：手指划过哪张选哪张（同一次滑动每张只切换一次）
-let swiping=false,swiped=new Set();
-function cardAt(x,y){const el=document.elementFromPoint(x,y);return el&&el.closest?el.closest('.pcard'):null;}
-function swipePick(x,y){const el=cardAt(x,y);if(!el)return;const id=+el.dataset.id;if(swiped.has(id))return;swiped.add(id);toggleCard(id);}
-document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#hand')){swiping=true;swiped=new Set();swipePick(e.clientX,e.clientY);}});
-document.addEventListener('pointermove',e=>{if(swiping)swipePick(e.clientX,e.clientY);});
-document.addEventListener('pointerup',()=>{swiping=false;});
+// ===== 选牌手势：点选单张 / 横滑选多叠 / 一叠上上滑多选、下滑少选 =====
+// GESTURE-LOGIC-START（纯逻辑，可抽出单测）
+function gestureAxis(dx,dy){if(Math.hypot(dx,dy)<10)return null;return Math.abs(dy)>Math.abs(dx)*1.2?'v':'h';}
+function verticalTarget(base,dy,total){return Math.max(0,Math.min(total,base+Math.round(-dy/16)));}
+function localDelta(dx,dy,portrait){return portrait?{dx:dy+0,dy:-dx+0}:{dx:dx,dy:dy};}
+function applyStackCount(selected,ids,n){
+  let cur=ids.filter(id=>selected.has(id)).length;
+  if(cur<n){for(let i=ids.length-1;i>=0&&cur<n;i--)if(!selected.has(ids[i])){selected.add(ids[i]);cur++;}}
+  else if(cur>n){for(let i=0;i<ids.length&&cur>n;i++)if(selected.has(ids[i])){selected.delete(ids[i]);cur--;}}
+  return selected;}
+// GESTURE-LOGIC-END
+let gesture=null,suppressClickUntil=0;
+function stackIds(){const me=S.view&&S.view.players[S.view.mySeat];const m=new Map();
+  for(const c of (me&&me.hand?me.hand:[])){if(!m.has(c.rank))m.set(c.rank,[]);m.get(c.rank).push(c.id);}return m;}
+function stackAt(x,y){const el=document.elementFromPoint(x,y);
+  const st=el&&el.closest?el.closest('.stack'):null;if(st)return +st.dataset.rank;
+  let best=null,bd=70;document.querySelectorAll('#hand .stack').forEach(el2=>{const r=el2.getBoundingClientRect();
+    const d=Math.hypot(x-(r.left+r.right)/2,y-(r.top+r.bottom)/2);if(d<bd){bd=d;best=+el2.dataset.rank;}});return best;}
+document.addEventListener('pointerdown',e=>{
+  if(gesture||!e.target.closest||!e.target.closest('#hand'))return;
+  if(e.target.closest('.bombtag'))return; // 标签点选整叠走原 onclick
+  const card=e.target.closest('.pcard');const rank=stackAt(e.clientX,e.clientY);
+  if(rank==null)return;
+  const ids=stackIds().get(rank)||[];
+  gesture={pid:e.pointerId,x0:e.clientX,y0:e.clientY,mode:null,rank:rank,ids:ids,
+    tapId:card?+card.dataset.id:null,base:ids.filter(id=>S.selected.has(id)).length,seen:new Set()};
+  try{$('hand').setPointerCapture(e.pointerId);}catch(err){}
+  e.preventDefault();
+});
+document.addEventListener('pointermove',e=>{
+  if(!gesture||e.pointerId!==gesture.pid)return;
+  const portrait=matchMedia('(orientation:portrait)').matches;
+  const d=localDelta(e.clientX-gesture.x0,e.clientY-gesture.y0,portrait);
+  if(!gesture.mode)gesture.mode=gestureAxis(d.dx,d.dy);
+  if(!gesture.mode)return;
+  e.preventDefault();
+  if(gesture.mode==='h'){
+    const rank=stackAt(e.clientX,e.clientY);
+    for(const r of [gesture.rank,rank]){if(r==null||gesture.seen.has(r))continue;gesture.seen.add(r);
+      const ids=stackIds().get(r)||[];if(ids.length)S.selected.add(ids[ids.length-1]);}
+    renderHand(S.view);
+  }else{
+    applyStackCount(S.selected,gesture.ids,verticalTarget(gesture.base,d.dy,gesture.ids.length));
+    renderHand(S.view);
+  }
+});
+function endGesture(e,cancelled){
+  if(!gesture||e.pointerId!==gesture.pid)return;
+  if(!cancelled&&!gesture.mode&&gesture.tapId!=null)toggleCard(gesture.tapId); // 点选单张
+  if(gesture.mode)suppressClickUntil=Date.now()+350; // 滑动结束不误触按钮/标签
+  gesture=null;
+}
+document.addEventListener('pointerup',e=>endGesture(e,false));
+document.addEventListener('pointercancel',e=>endGesture(e,true));
+document.addEventListener('click',e=>{if(Date.now()<suppressClickUntil&&e.target.closest&&e.target.closest('#handwrap')){e.stopPropagation();e.preventDefault();}},true);
 function toggleStack(rank){const me=S.view.players[S.view.mySeat];const cs=me.hand.filter(c=>c.rank===rank);
   const all=cs.every(c=>S.selected.has(c.id));cs.forEach(c=>all?S.selected.delete(c.id):S.selected.add(c.id));renderHand(S.view);}
 function toggleLayout(){S.horizontal=!S.horizontal;renderHand(S.view);}

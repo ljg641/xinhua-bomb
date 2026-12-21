@@ -20,9 +20,9 @@ function sanitizeOpts(o={}){
     shuffle:bool(o.shuffle,true),
     lastSplit:bool(o.lastSplit,true),
     xi:bool(o.xi,true),
-    straight:bool(o.straight,true),
+    straight:true,  // 单顺固定可出（旧opts忽略）
     jokers:bool(o.jokers,true),       // 四王：4副王赖子开关
-    baoMing:bool(o.baoMing,false),    // 包庄明牌：包庄后亮全手牌
+    baoMing:false,  // 包庄固定不亮牌（旧opts忽略）
     four5:bool(o.four5,true),
     four2:bool(o.four2,true),
     stats:bool(o.stats,true),
@@ -72,7 +72,7 @@ function doCut(room){
 function rankLabel(r){return r===16?'王':r===15?'2':r===14?'A':r===13?'K':r===12?'Q':r===11?'J':String(r);}
 function decideBao(room,seat,want){
   if(room.phase!=='bao'||room.turn!==seat)return;
-  if(want){room.banker=seat;beginPlay(room);room.log.push(`${room.players[seat].name}包庄，1打3${room.opts.baoMing?'（包庄明牌：亮全手牌）':''}`);return;}
+  if(want){room.banker=seat;beginPlay(room);room.log.push(`${room.players[seat].name}包庄，1打3`);return;}
   room.log.push(`${room.players[seat].name}不包`);
   room.baoIdx++;
   if(room.baoIdx>=4){groupByMing(room);beginPlay(room);}
@@ -97,7 +97,7 @@ function groupByMing(room){
 function beginPlay(room){
   room.phase='play';
   if(room.banker!==null&&room.banker!==undefined){room.teams=[[room.banker],[0,1,2,3].filter(s=>s!==room.banker)];room.leaderSeat=room.banker;}
-  room.turn=room.leaderSeat;room.trick={leader:room.leaderSeat,plays:[],winner:room.leaderSeat,top:null,points:0,passes:0};
+  room.turn=room.leaderSeat;room.trick={leader:room.leaderSeat,plays:[],winner:room.leaderSeat,top:null,points:0,passes:0,lastAction:null};
 }
 function teamOf(room,seat){return room.teams.findIndex(t=>t.includes(seat));}
 function nextActive(room,seat){let s=seat;const n=room.players.length;for(let i=0;i<n;i++){s=(s+1)%n;if(!room.players[s].finished)return s;}return seat;}
@@ -113,14 +113,14 @@ function playCards(room,seat,cardIds){
   const cards=p.hand.filter(c=>cardIds.includes(c.id));
   if(cards.length!==cardIds.length)return {error:'牌不存在'};
   const t=E.classify(cards,room.opts);
-  if(!t)return {error:room.opts.straight?'这手牌不成型':'这手牌不成型（单顺已关，不能出顺子）'};
+  if(!t)return {error:'这手牌不成型'};
   if(!room.opts.lastSplit&&cards.length<p.hand.length&&E.splitsBomb(p.hand,cards))
     return {error:'最后一手可拆已关：不能拆炸弹组牌'};
   const target=room.trick.top&&room.trick.winner!==seat?room.trick.top:null;
   if(target&&!E.beats(t,target))return {error:'管不上上家'};
   p.hand=p.hand.filter(c=>!cardIds.includes(c.id));
   recordXi(room,seat,cards,true);
-  room.trick.plays.push({seat,cards,type:t});
+  room.trick.plays.push({seat,cards,type:t});room.trick.lastAction={seat,kind:'play'};
   room.trick.top=t;room.trick.winner=seat;room.trick.passes=0;
   room.trick.points+=cards.reduce((s,c)=>s+E.pointValue(c.rank),0);
   room.lastPlay={seat,cards,type:t};
@@ -134,7 +134,7 @@ function describe(t){const n={single:'单张',pair:'对子',triple:'三张',stra
 function pass(room,seat){
   if(room.phase!=='play'||room.turn!==seat)return {error:'还没轮到你'};
   if(room.trick.winner===seat)return {error:'你领出，不能不要'};
-  room.trick.passes++;room.log.push(`${room.players[seat].name}不要`);
+  room.trick.passes++;room.trick.lastAction={seat,kind:'pass'};room.log.push(`${room.players[seat].name}不要`);
   advance(room,seat);return {ok:true};
 }
 function advance(room,seat){
@@ -147,7 +147,7 @@ function advance(room,seat){
     const w=room.players[room.trick.winner];w.captured+=room.trick.points;
     if(room.trick.points)room.log.push(`${w.name}捡${room.trick.points}分`);
     const leader=w.finished?nextActive(room,w.seat):w.seat;
-    room.trick={leader,plays:[],winner:leader,top:null,points:0,passes:0};
+    room.trick={leader,plays:[],winner:leader,top:null,points:0,passes:0,lastAction:null};
     room.turn=leader;return;
   }
   room.turn=nextActive(room,seat);
@@ -243,16 +243,17 @@ setInterval(()=>{for(const room of rooms.values()){try{tickRoom(room);}catch(e){
 },400);
 function view(room,playerId){
   const me=room.players.find(p=>p.id===playerId);
-  return {code:room.code,opts:room.opts,phase:room.phase,round:room.round,turn:room.turn,
+  return {code:room.code,opts:room.opts,phase:room.phase,round:room.round,turn:room.turn,cutter:(room.cutter??null),
     ming:room.ming,banker:room.banker,teams:room.teams,log:room.log.slice(-8),
-    trick:room.trick?{winner:room.trick.winner,points:room.trick.points,
-      plays:room.trick.plays.map(pl=>({seat:pl.seat,cards:pl.cards}))}:null,
+    trick:room.trick?{winner:room.trick.winner,points:room.trick.points,lastAction:room.trick.lastAction||null,
+      // 桌面只显示最新一手：不要时不下发旧牌
+      plays:(room.trick.lastAction&&room.trick.lastAction.kind==='play'&&room.trick.plays.length)
+        ?[{seat:room.trick.plays[room.trick.plays.length-1].seat,cards:room.trick.plays[room.trick.plays.length-1].cards}]:[]}:null,
     settlement:room.settlement,mySeat:me?me.seat:-1,isHost:room.hostId===playerId,
     players:room.players.map(p=>({name:p.name,isBot:p.isBot,seat:p.seat,
       handCount:(room.opts.showRemain||p.id===playerId)?p.hand.length:null,
       captured:p.captured,finished:p.finished,auto:p.auto,total:room.scores[p.id],
       stats:room.opts.stats?room.stats[p.id]:undefined,
-      revealed:(room.opts.baoMing&&room.banker===p.seat&&room.phase==='play')?p.hand:undefined,
       hand:p.id===playerId?p.hand:undefined}))};
 }
 function send(res,obj,code=200){res.writeHead(code,{'Content-Type':'application/json'});res.end(JSON.stringify(obj));}
