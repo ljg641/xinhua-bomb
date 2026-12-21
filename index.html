@@ -5,14 +5,16 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>新化炸弹 · 免费版</title>
 <link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="theme-color" content="#3fa9e0"><link rel="apple-touch-startup-image" media="(device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="/splash-1290x2796.png"><link rel="apple-touch-startup-image" media="(device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3) and (orientation:landscape)" href="/splash-2796x1290.png"><link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="/splash-1179x2556.png"><link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:landscape)" href="/splash-2556x1179.png">
-<script>/* 铺满:大厅/牌桌尺寸=实际窗口(inner与client取大)。不能跟visualViewport取小——iOS竖屏PWA的visualViewport比窗口矮约65pt(状态栏那截),取小会把旋转后的横屏大厅压短、底部露白边、卡片比例变形;也不用100lvh(lvh在部分iOS上比webview高,内容被切)。背景层铺满整个窗口,任何可绘制区域都是蓝的 */
-function fitApp(){var r=document.documentElement.style,de=document.documentElement;var w=Math.max(innerWidth,de.clientWidth||0),h=Math.max(innerHeight,de.clientHeight||0);r.setProperty('--appW',w+'px');r.setProperty('--appH',h+'px');}
+<script>/* 铺满:大厅/牌桌尺寸用动态视口单位dvw/dvh,实时跟随iOS工具栏收起/转屏/PWA全屏的实际窗口高。
+   以前用JS量innerHeight写死px:量的时候工具栏还在/转屏没稳,高度偏小,之后工具栏收起或全屏了大厅还钉在旧高度,底部露一截白边。
+   dvh/dvw由浏览器实时算,不存在过期尺寸;竖屏旋转时宽高互换(100dvh x 100dvw)同样实时。背景层另用lvh铺到最大视口,工具栏底下也是蓝的。 */
+function fitApp(){var r=document.documentElement.style;r.setProperty('--appW','100dvw');r.setProperty('--appH','100dvh');}
 fitApp();addEventListener('resize',fitApp);addEventListener('pageshow',fitApp);
 addEventListener('orientationchange',function(){setTimeout(fitApp,50);setTimeout(fitApp,350);setTimeout(fitApp,800);});
-if(window.visualViewport)visualViewport.addEventListener('resize',fitApp);</script>
+if(window.visualViewport){visualViewport.addEventListener('resize',fitApp);visualViewport.addEventListener('scroll',fitApp);}</script>
 <style>
 *{box-sizing:border-box;margin:0;font-family:-apple-system,"PingFang SC",sans-serif}
-html{background:#5fb6e6}html,body{width:100%;height:100%;background:linear-gradient(180deg,#3fa9e0 0%,#6fc3ec 45%,#8fd0f0 78%,#5fb6e6 100%)}body::before{content:'';position:fixed;left:0;top:0;width:100%;height:100%;background:linear-gradient(180deg,#3fa9e0 0%,#6fc3ec 45%,#8fd0f0 78%,#5fb6e6 100%);z-index:-1;pointer-events:none}body{color:#fff;min-height:100dvh;height:var(--appH,100dvh);overscroll-behavior:none;overflow:hidden;position:fixed;inset:0;width:100%}body.ingame{position:fixed;inset:0;overflow:hidden;width:var(--appW,100dvw);height:var(--appH,100dvh)}
+html{background:#1a74c4}html,body{width:100%;height:100%;background:linear-gradient(180deg,#3fa9e0 0%,#6fc3ec 45%,#8fd0f0 78%,#5fb6e6 100%)}body::before{content:'';position:fixed;left:0;top:0;width:100lvw;height:100lvh;background:linear-gradient(180deg,#3fa9e0 0%,#6fc3ec 45%,#8fd0f0 78%,#5fb6e6 100%);z-index:-1;pointer-events:none}body{color:#fff;min-height:100dvh;height:var(--appH,100dvh);overscroll-behavior:none;overflow:hidden;position:fixed;inset:0;width:100%}body.ingame{position:fixed;inset:0;overflow:hidden;width:var(--appW,100dvw);height:var(--appH,100dvh)}
 button{touch-action:manipulation;border:0;border-radius:10px;padding:10px 18px;font-size:16px;cursor:pointer}
 .btn{background:#c0392b;color:#fff}.btn2{background:#14532d;color:#fff;border:1px solid #2f7d4f}
 input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:16px;width:100%}
@@ -128,8 +130,8 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 }
 .optrow{display:flex;align-items:center;gap:6px;margin:10px 0;flex-wrap:wrap}
 .optrow .lab{width:76px;color:#cdeeda;font-size:14px;flex:none}
-.chip{background:#0b3d2e;color:#cdeeda;border:1px solid #2f7d4f;border-radius:16px;padding:6px 12px;font-size:14px}
-.chip.on{background:#c0392b;color:#fff;border-color:#c0392b}
+.optChip{background:#0b3d2e;color:#cdeeda;border:1px solid #2f7d4f;border-radius:16px;padding:6px 12px;font-size:14px}
+.optChip.on{background:#c0392b;color:#fff;border-color:#c0392b}
 
 /* ===== 桌面布局（参考同类牌桌，自有配色） ===== */
 #table{background:radial-gradient(ellipse at 50% 42%,#1a7d8c 0%,#116273 45%,#0a4252 100%)}
@@ -346,8 +348,8 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 .bigCreate:disabled{opacity:.55}
 .panel{background:rgba(255,255,255,.94);border-radius:18px;padding:8px 16px;box-shadow:0 6px 18px rgba(23,58,77,.18)}
 .panel .optrow .lab{color:#14532d;font-weight:800}
-.panel .chip{background:#eef7fa;color:#173a4d;border:2px solid #bfe0ee;font-weight:800}
-.panel .chip.on{background:#f07818;border-color:#f07818;color:#fff}
+.panel .optChip{background:#eef7fa;color:#173a4d;border:2px solid #bfe0ee;font-weight:800}
+.panel .optChip.on{background:#f07818;border-color:#f07818;color:#fff}
 #optSummary{margin-top:10px;background:#14532d;color:#dff6e4;border-radius:12px;padding:9px 14px;font-size:13px;font-weight:700;text-align:center}
 /* 红中麻将内页：照截图地方玩法风——蓝底、左栏、大卡网格留白；规则选择单独一页宽松排 */
 #mjScreen{overflow:hidden;padding:0}
@@ -448,7 +450,7 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 @media(max-height:430px){.screen{padding:6px 2px 4px}}
 
 /* ===== 美化上线：大厅+选副牌照设计图（质感版）；麻将内页/规则/牌桌不动 ===== */
-#lobby{--u:1svh;background:radial-gradient(ellipse 460px 90px at 18% 6%,rgba(255,255,255,.5),transparent 70%),radial-gradient(ellipse 560px 110px at 82% 96%,rgba(255,255,255,.35),transparent 70%),radial-gradient(ellipse 300px 60px at 62% 18%,rgba(255,255,255,.35),transparent 70%),linear-gradient(180deg,#7cc7f2 0%,#4aa8e8 42%,#2b8bd8 78%,#1a74c4 100%)}
+#lobby{--u:1dvh;background:radial-gradient(ellipse 460px 90px at 18% 6%,rgba(255,255,255,.5),transparent 70%),radial-gradient(ellipse 560px 110px at 82% 96%,rgba(255,255,255,.35),transparent 70%),radial-gradient(ellipse 300px 60px at 62% 18%,rgba(255,255,255,.35),transparent 70%),linear-gradient(180deg,#7cc7f2 0%,#4aa8e8 42%,#2b8bd8 78%,#1a74c4 100%)}
 @media(orientation:portrait){#lobby{--u:1dvw}}
 #hallTop{gap:min(14px,calc(2.6*var(--u)));padding:min(6px,calc(1*var(--u))) 2px}
 #hallAvatarBtn .ava{width:min(56px,calc(9*var(--u)));height:min(56px,calc(9*var(--u)));font-size:min(26px,calc(4.4*var(--u)));border-width:3px;box-shadow:0 4px 10px rgba(23,58,77,.35)}
@@ -811,6 +813,35 @@ body.ingame{background:#06382a}
  #mjCenter .big{font-size:min(30px,6dvw)}
  #mjWait .box,#mjSettle .box{width:min(480px,94dvh);max-height:92dvw}
 }
+
+/* ===== 炸弹规则选择页修复+美化（选项类名optChip避开大厅筹码.chip；只动本页） ===== */
+#ruleScreen{overflow:auto;padding:min(14px,calc(2.4*var(--u))) min(22px,calc(3.6*var(--u)))}
+#ruleScreen.on{display:flex;flex-direction:column;background:radial-gradient(ellipse 55% 42% at 88% 0%,rgba(255,255,255,.4),transparent 60%),linear-gradient(165deg,#5db9f2 0%,#2f8fe0 52%,#1a68bd 100%);border:2px solid rgba(255,255,255,.6);border-radius:min(26px,calc(4.4*var(--u)));box-shadow:inset 0 0 70px rgba(255,255,255,.22),0 12px 28px rgba(10,60,110,.4);margin:min(6px,calc(1*var(--u))) 2px}
+#ruleScreen .screenHead{flex:none;margin-bottom:min(10px,calc(1.8*var(--u)));gap:min(18px,calc(3*var(--u)))}
+#ruleScreen .backBtn{background:linear-gradient(180deg,#1d4e89,#143a68);color:#fff;font-size:min(22px,calc(3.8*var(--u)));padding:min(10px,calc(1.8*var(--u))) min(28px,calc(4.6*var(--u)));box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 4px 0 #0d2a4d,0 7px 14px rgba(10,40,80,.4);white-space:nowrap}
+#ruleScreen .screenHead h2{color:#fff;font-size:min(34px,calc(5.8*var(--u)));text-shadow:0 2px 5px rgba(10,60,110,.55);white-space:nowrap}
+#ruleScreen .panel{flex:1 1 auto;min-height:0;background:rgba(255,255,255,.96);border:2px solid rgba(255,255,255,.85);border-radius:min(22px,calc(3.8*var(--u)));padding:min(16px,calc(2.8*var(--u))) min(22px,calc(3.8*var(--u)));box-shadow:0 12px 26px rgba(10,60,110,.35),inset 0 2px 0 #fff;display:flex;align-items:center}
+#ruleScreen #optBox{flex:1;display:grid;grid-template-columns:1fr 1fr;column-gap:min(44px,calc(7*var(--u)));row-gap:min(24px,calc(3.2*var(--u)))}
+#ruleScreen .optrow{display:flex;align-items:center;gap:min(10px,calc(1.8*var(--u)));margin:0;flex-wrap:nowrap;min-width:0}
+#ruleScreen .optrow .lab{width:min(128px,calc(21*var(--u)));flex:none;color:#14532d;font-weight:900;font-size:min(26px,calc(4.4*var(--u)));white-space:nowrap}
+#ruleScreen .optChip{position:static;width:auto;height:auto;flex:none;background:linear-gradient(180deg,#fff,#eef7fa);color:#173a4d;border:2px solid #bfe0ee;border-radius:999px;padding:min(12px,calc(2*var(--u))) min(26px,calc(4.4*var(--u)));font-size:min(24px,calc(4.1*var(--u)));font-weight:900;white-space:nowrap;box-shadow:0 3px 0 #c8e2ef,0 5px 10px rgba(23,58,77,.14)}
+#ruleScreen .optChip:before{content:none}
+#ruleScreen .optChip.on{background:linear-gradient(180deg,#ffe066,#ffb03a);border-color:#f07818;color:#7a4a00;box-shadow:0 3px 0 #d98a12,0 6px 14px rgba(240,120,24,.4)}
+#ruleScreen #optSummary{flex:none;margin-top:min(12px,calc(2*var(--u)));background:linear-gradient(180deg,#1d5fa8,#144a86);border:2px solid rgba(255,255,255,.55);color:#fff;border-radius:999px;padding:min(10px,calc(1.8*var(--u))) 16px;font-size:min(19px,calc(3.4*var(--u)));font-weight:800;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ruleScreen .bigCreate{flex:none;margin:min(12px,calc(2*var(--u))) auto 2px;padding:min(15px,calc(2.6*var(--u)));font-size:min(25px,calc(4.4*var(--u)))}
+@media(max-height:500px),(orientation:portrait) and (max-width:500px){
+#ruleScreen{padding:4px 10px;border-radius:18px}
+#ruleScreen .screenHead{margin-bottom:3px;gap:12px}
+#ruleScreen .backBtn{font-size:12px;padding:3px 12px}
+#ruleScreen .screenHead h2{font-size:18px}
+#ruleScreen .panel{padding:5px 10px;border-radius:16px;overflow:hidden}
+#ruleScreen #optBox{column-gap:22px;row-gap:4px}
+#ruleScreen .optrow{gap:6px}
+#ruleScreen .optrow .lab{width:72px;font-size:14px}
+#ruleScreen .optChip{padding:1.5px 11px;font-size:13.5px;border-width:2px;line-height:1.3}
+#ruleScreen #optSummary{margin-top:5px;padding:4px 10px;font-size:11.5px}
+#ruleScreen .bigCreate{margin-top:5px;padding:6px;font-size:16px}
+}
 </style></head><body><script>fitApp();setTimeout(fitApp,60);setTimeout(fitApp,400);</script>
 <div id="lobby">
   <div id="hallTop">
@@ -1081,7 +1112,7 @@ const OPTDEF=[
 function xiLab(k,decks){const n=decks===2?4:decks===3?5:7;return k==='four5'?`${n}个5有喜`:k==='four2'?`${n}个2有喜`:null;}
 function renderOpts(){$('optBox').innerHTML=OPTDEF.map(([k,lab,vals])=>
  `<div class="optrow"><span class="lab">${xiLab(k,OPTS.decks)||lab}</span>${vals.map(([v,t])=>
-  `<button type="button" class="chip${OPTS[k]===v?' on':''}" onclick="setOpt('${k}',${typeof v==='string'?"'"+v+"'":v})">${t}</button>`).join('')}</div>`).join('');
+  `<button type="button" class="optChip${OPTS[k]===v?' on':''}" onclick="setOpt('${k}',${typeof v==='string'?"'"+v+"'":v})">${t}</button>`).join('')}</div>`).join('');
  document.querySelectorAll('#deckCards .deckCard').forEach(c=>c.classList.toggle('on',+c.dataset.decks===OPTS.decks));
  const sm=$('optSummary');if(sm)sm.textContent='当前选择：'+OPTS.decks+'副牌 · '+(OPTS.rounds?OPTS.rounds+'局':'不限局')+' · '+OPTS.players+'人 · 底分'+OPTS.base+' · '+ruleText(OPTS)+' · 无房费';}
 function setOpt(k,v){OPTS[k]=v;renderOpts();}
