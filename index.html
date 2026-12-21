@@ -28,14 +28,14 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 .mini.red{color:#c0392b}
 #handwrap{background:rgba(0,0,0,.25);padding:6px 8px 10px}
 #controls{display:flex;gap:8px;justify-content:center;margin-bottom:6px;flex-wrap:wrap}
-#hand{display:flex;justify-content:center;align-items:flex-end;min-height:104px;overflow-x:auto;padding-top:14px}
+#hand{display:flex;justify-content:center;align-items:flex-end;min-height:104px;overflow:hidden;padding-top:14px;width:100%}
 .stack{display:flex;flex-direction:column;align-items:center;margin:0 1px;cursor:pointer}
 .stack .cards{display:flex;flex-direction:column}
-.pcard{background:#fff;color:#111;border:1px solid #bbb;border-radius:6px;width:42px;height:58px;
-  font-size:17px;font-weight:700;padding:2px 4px;margin-top:-42px;position:relative}
+.pcard{background:#fff;color:#111;border:1px solid #bbb;border-radius:6px;width:var(--cw,42px);height:calc(var(--cw,42px)*1.38);
+  font-size:calc(var(--cw,42px)*.4);font-weight:700;padding:2px 3px;margin-top:calc(var(--cw,42px)*-1);position:relative;box-sizing:border-box;overflow:hidden}
 .pcard:first-child{margin-top:0}.pcard.red{color:#c0392b}.pcard.sel{transform:translateY(-12px);outline:2px solid #ffd700}
 #hand.horizontal .stack .cards{flex-direction:row}
-#hand.horizontal .pcard{margin-top:0;margin-left:-24px}
+#hand.horizontal .pcard{margin-top:0;margin-left:calc(var(--cw,42px)*-.57)}
 #hand.horizontal .pcard:first-child{margin-left:0}
 .bombtag{font-size:12px;color:#fff;border-radius:4px;padding:1px 6px;margin-top:2px;font-weight:700}
 #msg{text-align:center;color:#ffd700;min-height:20px;font-size:14px}
@@ -44,15 +44,17 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 table{border-collapse:collapse;margin:10px 0}td,th{border:1px solid #1d6b4a;padding:5px 10px;text-align:center}
 @media(orientation:portrait){#rotate{display:block}}
 #rotate{display:none;text-align:center;background:#14532d;padding:4px;font-size:13px}
+.optrow{display:flex;align-items:center;gap:6px;margin:10px 0;flex-wrap:wrap}
+.optrow .lab{width:76px;color:#cdeeda;font-size:14px;flex:none}
+.chip{background:#0b3d2e;color:#cdeeda;border:1px solid #2f7d4f;border-radius:16px;padding:6px 12px;font-size:14px}
+.chip.on{background:#c0392b;color:#fff;border-color:#c0392b}
+#ruleInfo{font-size:12px;color:#9fd8b4;padding:0 12px 4px}
 </style></head><body>
 <div id="lobby">
   <h1>新化炸弹</h1><div class="sub">免费版 · 无钻石房卡 · 房间号联网</div>
   <div class="card">
     <label>你的名字</label><input id="name" value="玩家">
-    <label>副牌</label><select id="decks"><option value="2">2副牌 22张 不带王</option>
-      <option value="3" selected>3副牌 33张 不带王</option><option value="4">4副牌 46张 八张王赖子</option></select>
-    <label>局数</label><select id="rounds"><option>8</option><option>16</option><option>24</option></select>
-    <label>喜分</label><select id="xiMode"><option value="mul">乘法</option><option value="add">加法</option></select>
+    <div id="optBox"></div>
     <p style="margin-top:14px"><button class="btn" style="width:100%" onclick="createRoom()">开房</button></p>
   </div>
   <div class="card">
@@ -62,7 +64,7 @@ table{border-collapse:collapse;margin:10px 0}td,th{border:1px solid #1d6b4a;padd
   <div class="card" id="installCard"><b>装到手机上</b>
     <p style="font-size:14px;color:#cdeeda;margin:6px 0">苹果：Safari分享→添加到主屏幕；安卓：浏览器菜单→安装应用。像App一样全屏打开。</p>
     <button class="btn2" id="installBtn" style="display:none">安装到主屏幕</button></div>
-  <div class="card" style="font-size:13px;color:#cdeeda">规则：切牌翻明牌，逆时针问包庄1打3，没人包按明牌找盟友调座；5/10/K捡分，上游奖40，半干全干，队友不打直接结算。喜分取消特殊喜：2副普通5起/2和5四起，3副普通6起/2和5五起，4副普通8起/2和5七起/王4起，多一张一喜，乘法翻倍不封顶。</div>
+  <div class="card" style="font-size:13px;color:#cdeeda">规则：切牌翻明牌，逆时针问包庄1打3，没人包按明牌找盟友调座；5/10/K捡分，上游奖40，半干全干（全干都是输家捡0分；半干下限5分不变、上限每加一副加20（2副5-40、3副5-60、4副5-80）），4副不包庄，队友不打直接结算。喜分取消特殊喜：2副普通5起/2和5四起，3副普通6起/2和5五起，4副普通8起/2和5七起/王4起，多一张一喜，乘法翻倍不封顶、加法多一张多一喜。选项说明：洗牌关=按牌序发牌；最后一手可拆关=不能拆炸弹组牌；包庄明牌开=包庄者亮全手牌；四王关=4副不带王每人44张。免费版无房主付/AA/钻石，无IP限制/道具/防作弊。</div>
 </div>
 
 <div id="table">
@@ -70,6 +72,7 @@ table{border-collapse:collapse;margin:10px 0}td,th{border:1px solid #1d6b4a;padd
   <div id="topbar"><span id="roomInfo"></span><span id="phaseInfo"></span>
     <span><button class="btn2" onclick="toggleLayout()">横排/竖排</button>
     <button class="btn2" id="autoBtn" onclick="toggleAuto()">托管</button></span></div>
+  <div id="ruleInfo"></div>
   <div id="board">
     <div class="seat" id="seat2"></div><div class="seat" id="seat1"></div><div class="seat" id="seat3"></div>
     <div id="center"><div id="log"></div><div id="trickArea"></div><div id="actionArea"></div></div>
@@ -92,23 +95,51 @@ const $=id=>document.getElementById(id);
 const label=r=>r===16?'王':r===15?'2':r===14?'A':r===13?'K':r===12?'Q':r===11?'J':r;
 async function api(path,data){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
   const j=await r.json();if(j.error)$('msg').textContent=j.error;return j;}
-async function createRoom(){const j=await api('/api/create',{name:$('name').value,opts:{decks:+$('decks').value,rounds:+$('rounds').value,xiMode:$('xiMode').value}});
+const OPTS={decks:3,rounds:8,players:4,base:1,xiMode:'mul',showRemain:true,shuffle:true,lastSplit:true,xi:true,straight:true,jokers:true,baoMing:false,four5:true,four2:true,stats:true};
+const OPTDEF=[
+ ['rounds','局数',[[8,'8局'],[16,'16局'],[24,'24局'],[0,'不限']]],
+ ['players','人数',[[2,'2人'],[4,'4人']]],
+ ['base','底分',[[1,'1'],[2,'2'],[5,'5'],[10,'10']]],
+ ['decks','牌数',[[2,'2副牌'],[3,'3副牌'],[4,'4副牌']]],
+ ['showRemain','显示余牌',[[true,'开'],[false,'关']]],
+ ['shuffle','洗牌',[[true,'开'],[false,'关']]],
+ ['lastSplit','最后一手可拆',[[true,'开'],[false,'关']]],
+ ['xi','喜分',[[true,'开'],[false,'关']]],
+ ['straight','单顺',[[true,'开'],[false,'关']]],
+ ['jokers','四王',[[true,'开'],[false,'关']]],
+ ['baoMing','包庄明牌',[[true,'开'],[false,'关']]],
+ ['xiMode','喜分算法',[['add','加法'],['mul','乘法']]],
+ ['four5','4个5有喜',[[true,'开'],[false,'关']]],
+ ['four2','4个2有喜',[[true,'开'],[false,'关']]],
+ ['stats','输赢统计',[[true,'开'],[false,'关']]],
+];
+function renderOpts(){$('optBox').innerHTML=OPTDEF.map(([k,lab,vals])=>
+ `<div class="optrow"><span class="lab">${lab}</span>${vals.map(([v,t])=>
+  `<button type="button" class="chip${OPTS[k]===v?' on':''}" onclick="setOpt('${k}',${JSON.stringify(v)})">${t}</button>`).join('')}</div>`).join('');}
+function setOpt(k,v){OPTS[k]=v;renderOpts();}
+renderOpts();
+function ruleText(o){const on=b=>b?'开':'关';
+ return `${o.players}人 · 底分${o.base} · 余牌${on(o.showRemain)} · 洗牌${on(o.shuffle)} · 可拆${on(o.lastSplit)} · 喜分${o.xi?(o.xiMode==='mul'?'乘法':'加法'):'关'} · 单顺${on(o.straight)} · 四王${on(o.jokers)} · 包庄明牌${on(o.baoMing)} · 4个5喜${on(o.four5)} · 4个2喜${on(o.four2)} · 统计${on(o.stats)}`;}
+async function createRoom(){const j=await api('/api/create',{name:$('name').value,opts:OPTS});
   S.code=j.code;S.playerId=j.playerId;enter(j.view);}
 async function joinRoom(){const j=await api('/api/join',{code:$('joinCode').value.trim(),name:$('name').value});
   if(j.error){alert(j.error);return;}S.code=j.code;S.playerId=j.playerId;enter(j.view);}
 function enter(view){$('lobby').style.display='none';$('table').style.display='flex';render(view);
   setInterval(poll,900);}
 async function poll(){const r=await fetch(`/api/state?code=${S.code}&playerId=${S.playerId}`);const j=await r.json();if(j.view)render(j.view);}
-function relSeat(seat){return (seat-S.view.mySeat+4)%4;}
+function relSeat(seat){const n=S.view.players.length;return n===2?(seat===S.view.mySeat?0:2):(seat-S.view.mySeat+4)%4;}
 function render(v){S.view=v;
-  $('roomInfo').textContent=`房间号 ${v.code} · 第${v.round}/${v.opts.rounds}局 · ${v.opts.decks}副牌`;
+  $('roomInfo').textContent=`房间号 ${v.code} · 第${v.round}/${v.opts.rounds||'不限'}局 · ${v.opts.decks}副牌`;
+  $('ruleInfo').textContent=ruleText(v.opts);
+  for(const rel of [1,2,3]){const el=$('seat'+rel);if(el&&!v.players.some(p=>relSeat(p.seat)===rel))el.innerHTML='';}
   $('phaseInfo').textContent={lobby:'等待开局',cut:'切牌',bao:'问包庄',play:'出牌中',settled:'结算'}[v.phase]+(v.ming?` · 明牌${v.ming.suit}${label(v.ming.rank)}`:'');
   for(const p of v.players){const rel=relSeat(p.seat);if(rel===0)continue;
     const el=$('seat'+rel);const team=v.teams?v.teams.findIndex(t=>t.includes(p.seat)):-1;
     const myTeam=v.teams?v.teams.findIndex(t=>t.includes(v.mySeat)):-1;
     el.className='seat'+(v.turn===p.seat?' turn':'');
     el.innerHTML=`<div class="avatar">${p.name[0]}</div><div>${p.name}${p.isBot?'(电脑)':''}${team>=0?(team===myTeam?' · 队友':' · 对手'):''}</div>
-      <div>${p.finished?'第'+p.finished+'名':p.handCount+'张'} · 捡${p.captured}分 · 总${p.total}</div>`;}
+      <div>${p.finished?'第'+p.finished+'名':(p.handCount==null?'余牌隐藏':p.handCount+'张')} · 捡${p.captured}分 · 总${p.total}${p.stats?` · 胜${p.stats.win}负${p.stats.lose}`:''}</div>
+      ${p.revealed?`<div class="played">${p.revealed.map(c=>`<span class="mini ${(c.suit==='♥'||c.suit==='♦')?'red':''}">${label(c.rank)}${c.suit}</span>`).join('')}</div>`:''}`;}
   $('log').textContent=v.log[v.log.length-1]||'';
   // 桌面出牌
   $('trickArea').innerHTML=v.trick?v.trick.plays.map(pl=>`<div>${v.players[pl.seat].name}：
@@ -118,7 +149,8 @@ function render(v){S.view=v;
   if(v.phase==='lobby')act=v.isHost?`<button class="btn" onclick="act('/api/start')">开局（电脑补位）</button>`:'等房主开局，把房间号发给朋友';
   if(v.phase==='cut')act=v.turn===v.mySeat||true?`<button class="btn" onclick="act('/api/cut')">切牌翻明牌</button>`:'';
   if(v.phase==='bao'&&v.turn===v.mySeat)act=`<button class="btn" onclick="bao(true)">包庄1打3</button> <button class="btn2" onclick="bao(false)">不包</button>`;
-  if(v.phase==='settled')act=`<button class="btn" onclick="showSettle()">看结算</button> <button class="btn2" onclick="act('/api/next')">下一局</button>`;
+  if(v.phase==='settled')act=`<button class="btn" onclick="showSettle()">看结算</button>`+
+    ((v.opts.rounds&&v.round>=v.opts.rounds)?' 已打满局数':` <button class="btn2" onclick="act('/api/next')">下一局</button>`);
   $('actionArea').innerHTML=act;
   renderHand(v);
   if(v.phase==='settled'&&!S.settleShown){S.settleShown=true;showSettle();}
@@ -129,6 +161,9 @@ function renderHand(v){
   const me=v.players[v.mySeat];const hand=me&&me.hand?me.hand:[];
   const groups=new Map();for(const c of hand){if(!groups.has(c.rank))groups.set(c.rank,[]);groups.get(c.rank).push(c);}
   $('hand').className=S.horizontal?'horizontal':'';
+  const gw=S.horizontal?[...groups.values()].reduce((a,cs)=>a+1+(cs.length-1)*.43,0):groups.size;
+  const cw=Math.max(20,Math.min(46,Math.floor((innerWidth-24)/Math.max(1,gw))-2));
+  $('hand').style.setProperty('--cw',cw+'px');
   $('hand').innerHTML=[...groups.entries()].map(([rank,cs])=>`
     <div class="stack"><div class="cards">${cs.map(c=>`<div class="pcard ${(c.suit==='♥'||c.suit==='♦')?'red':''} ${S.selected.has(c.id)?'sel':''}" onclick="toggleCard(${c.id})">${label(c.rank)}<br>${c.suit}</div>`).join('')}</div>
     ${cs.length>=4?`<div class="bombtag" style="background:${TAGCOLOR[cs.length]||'#9333ea'}" onclick="toggleStack(${rank})">${cs.length}张</div>`:''}</div>`).join('');
@@ -147,7 +182,7 @@ async function toggleAuto(){S.auto=!S.auto;$('autoBtn').textContent=S.auto?'取�
 function showSettle(){const s=S.view.settlement;if(!s)return;
   $('modalBox').innerHTML=`<h3>本局结算</h3>
   <table><tr><th>玩家</th><th>名次</th><th>捡分</th><th>本局</th><th>总分</th></tr>
-  ${s.players.map((p,i)=>`<tr><td>${p.name}</td><td>${p.finished}</td><td>${p.captured}</td><td>${s.deltas[i]>0?'+':''}${s.deltas[i]}</td><td>${p.total}</td></tr>`).join('')}</table>
+  ${s.players.map((p,i)=>`<tr><td>${p.name}${p.stats?`（胜${p.stats.win}负${p.stats.lose}）`:''}</td><td>${p.finished}</td><td>${p.captured}</td><td>${s.deltas[i]>0?'+':''}${s.deltas[i]}</td><td>${p.total}</td></tr>`).join('')}</table>
   <p>${s.notes.join('；')}；两队捡分 ${s.teamCaptured.join(' : ')}（含上游奖40后 ${s.teamScore.join(' : ')}）</p>
   <p>喜分：${s.xiEvents.length?s.xiEvents.map(e=>`${S.view.players[e.seat].name} ${e.count}个${label(e.rank)} ${e.pts}喜`).join('；'):'无'}</p>
   <p style="margin-top:12px"><button class="btn" onclick="document.getElementById('modal').style.display='none'">关闭</button></p>`;

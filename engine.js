@@ -3,18 +3,18 @@
 const RANKS=[5,6,7,8,9,10,11,12,13,14,15];
 const SUITS=['♠','♥','♣','♦'];
 let cardSeq=1;
-function buildDeck(decks){
+function buildDeck(decks,jokers=true){
   const cards=[];
   for(let d=0;d<decks;d++) for(const r of RANKS) for(const s of SUITS)
     cards.push({id:cardSeq++,rank:r,suit:s});
-  if(decks===4) for(let i=0;i<8;i++) cards.push({id:cardSeq++,rank:16,suit:'王'});
+  if(decks===4&&jokers) for(let i=0;i<8;i++) cards.push({id:cardSeq++,rank:16,suit:'王'});
   return cards;
 }
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function sortHand(h){h.sort((a,b)=>b.rank-a.rank||a.suit.localeCompare(b.suit));return h;}
 function countsOf(cards){const m=new Map();let j=0;for(const c of cards){if(c.rank===16)j++;else m.set(c.rank,(m.get(c.rank)||0)+1);}return{m,j};}
 // 牌型判定，返回 {type,rank,len,count} 或 null。type: single pair triple straight pairchain plane bomb
-function classify(cards){
+function classify(cards,opts={}){
   const n=cards.length; if(!n)return null;
   const {m,j}=countsOf(cards);
   const ranks=[...m.keys()].sort((a,b)=>a-b);
@@ -29,8 +29,8 @@ function classify(cards){
       if(ok&&deficit<=j) return {type:'plane',rank:s+L-1,len:L,count:n};
     }
   }
-  // 顺子 5-A，5张以上
-  if(n>=5&&j<=n){
+  // 顺子 5-A，5张以上（单顺关则禁用）
+  if(opts.straight!==false&&n>=5&&j<=n){
     for(let s=5;s+n-1<=14;s++){
       let deficit=0,ok=true;
       for(const [r,c] of m){if(r<s||r>=s+n||c>1){ok=false;break;}}
@@ -69,20 +69,25 @@ function beats(a,b){ // a能否管b
   return a.rank>b.rank;
 }
 // 喜分：取消特殊喜。门槛按副牌数；5/2/王线性多一张一喜，普通乘法翻倍不封顶、加法多一张多一喜
-function xiThreshold(decks,rank){
+function xiThreshold(decks,rank,opts={}){
   if(rank===16)return decks===4?4:Infinity;
-  if(rank===5||rank===15)return decks===2?4:decks===3?5:7;
+  if(rank===5||rank===15){
+    let t=decks===2?4:decks===3?5:7;
+    if(decks===2&&rank===5&&opts.four5===false)t=5;
+    if(decks===2&&rank===15&&opts.four2===false)t=5;
+    return t;
+  }
   return decks===2?5:decks===3?6:8;
 }
-function xiPoints(decks,rank,count,mode){
-  const t=xiThreshold(decks,rank); if(count<t)return 0;
+function xiPoints(decks,rank,count,mode,opts={}){
+  const t=xiThreshold(decks,rank,opts); if(count<t)return 0;
   if(rank===5||rank===15||rank===16)return count-t+1;
   return mode==='add'?count-t+1:Math.pow(2,count-t);
 }
 function pointValue(rank){return rank===5?5:(rank===10||rank===13)?10:0;}
 // ---- AI 候选生成 ----
 function groupByRank(hand){const g=new Map();for(const c of hand){if(!g.has(c.rank))g.set(c.rank,[]);g.get(c.rank).push(c);}return g;}
-function candidates(hand){
+function candidates(hand,opts={}){
   const g=groupByRank(hand),out=[],jokers=g.get(16)||[];
   const take=(rank,k)=> (g.get(rank)||[]).slice(0,k);
   for(const r of RANKS){
@@ -111,12 +116,23 @@ function candidates(hand){
   // 去重并判定
   const seen=new Set(),res=[];
   for(const cs of out){const key=cs.map(c=>c.id).sort((a,b)=>a-b).join(',');if(seen.has(key))continue;seen.add(key);
-    const t=classify(cs); if(t)res.push({cards:cs,...t});}
+    const t=classify(cs,opts); if(t)res.push({cards:cs,...t});}
   return res;
 }
-// AI选牌：target为要管的牌型或null(领出)；ctx {teammateWinning, trickPoints, handCount}
+// 选中牌是否拆了手里的炸弹（某点数手里>=4张，只选了其中一部分）
+function splitsBomb(hand,cards){
+  const sel=new Set(cards.map(c=>c.id));
+  for(const [r,cs] of groupByRank(hand)){
+    if(cs.length>=4){const k=cs.filter(c=>sel.has(c.id)).length;
+      if(k>0&&k<cs.length)return r;}
+  }
+  return 0;
+}
+// AI选牌：target为要管的牌型或null(领出)；ctx {teammateWinning, trickPoints, handCount, straight, lastSplit}
 function aiChoose(hand,target,ctx={}){
-  const cands=candidates(hand);
+  let cands=candidates(hand,ctx);
+  if(ctx.lastSplit===false)cands=cands.filter(c=>!splitsBomb(hand,c.cards)||c.count===hand.length);
+  if(!cands.length)cands=candidates(hand,ctx).filter(c=>c.count===1);
   const finish=cands.filter(c=>c.count===hand.length);
   if(finish.length)return finish[0].cards;
   if(!target){
@@ -139,4 +155,4 @@ function aiChoose(hand,target,ctx={}){
   }
   return null;
 }
-module.exports={RANKS,SUITS,buildDeck,shuffle,sortHand,classify,beats,xiThreshold,xiPoints,pointValue,candidates,aiChoose,groupByRank};
+module.exports={RANKS,SUITS,buildDeck,shuffle,sortHand,classify,beats,xiThreshold,xiPoints,pointValue,candidates,aiChoose,groupByRank,splitsBomb};
