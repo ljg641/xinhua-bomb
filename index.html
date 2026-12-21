@@ -68,7 +68,7 @@ table{border-collapse:collapse;margin:10px 0}td,th{border:1px solid #1d6b4a;padd
 </div>
 
 <div id="table">
-  <div id="rotate">建议横屏打牌，体验更好</div>
+  <div id="rotate" onclick="goLandscape()">点这里自动横屏全屏</div>
   <div id="topbar"><span id="roomInfo"></span><span id="phaseInfo"></span>
     <span><button class="btn2" onclick="toggleLayout()">横排/竖排</button>
     <button class="btn2" id="autoBtn" onclick="toggleAuto()">托管</button></span></div>
@@ -190,4 +190,6 @@ function showSettle(){const s=S.view.settlement;if(!s)return;
 let deferredPrompt;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;$('installBtn').style.display='';});
 $('installBtn').onclick=()=>deferredPrompt&&deferredPrompt.prompt();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js');
+async function goLandscape(){try{await document.documentElement.requestFullscreen();}catch(e){}try{await screen.orientation.lock('landscape');}catch(e){}}
+document.addEventListener('click',function once(){goLandscape();document.removeEventListener('click',once);});
 </script></body></html>
