@@ -203,7 +203,11 @@ function settle(room){
   const pullBase=40+(room.opts.decks-2)*20;
   const sameTeamUD=room.players.length===4&&teamOf(room,upstream)===teamOf(room,downstream);
   const pull=sameTeamUD?0:pullBase;
-  const teamScore=teamCaptured.slice();teamScore[teamOf(room,upstream)]+=pull; // 拉分计入上游队伍分定胜负
+  // 比大小按抓分±拉分：上游队+pull、对方-pull，差距拉开2倍拉分
+  // （不是只给上游队加、对方不扣；如3副我队181、对方上中游119：
+  //  我队181-60=121、对方119+60=179，对方赢；我队抓211才包赢）
+  const upstreamTeam=teamOf(room,upstream);
+  const teamScore=teamCaptured.map((c,t)=>c+(t===upstreamTeam?pull:-pull));
   const winTeam=teamScore[0]===teamScore[1]?teamOf(room,upstream):(teamScore[0]>teamScore[1]?0:1);
   const loseTeam=1-winTeam;
   const deltas=room.players.map(()=>0);const notes=[];
@@ -232,9 +236,9 @@ function settle(room){
     if(isBao){const bankerWin=winTeam===teamOf(room,room.banker);
       if(bankerWin){deltas[room.banker]+=pull;splitTeam(room.teams[loseTeam],-pull);}
       else{deltas[room.banker]-=pull;splitTeam(room.teams[winTeam],pull);}
-      notes.push(`包庄拉分${pull}（庄家${bankerWin?'收':'赔'}${pull}）`);
+      notes.push(`包庄拉分${pull}（上游队+${pull}、对方-${pull}比大小；庄家${bankerWin?'收':'赔'}${pull}）`);
     }else{splitTeam(room.teams[winTeam],pull);splitTeam(room.teams[loseTeam],-pull);
-      notes.push(`拉分${pull}（按队伍）`);}
+      notes.push(`拉分${pull}（上游队+${pull}、对方-${pull}比大小；结算赢队加${pull}、输队扣${pull}）`);}
   }else notes.push('上游下游同队，不拉分');
   // 抓分对账写进结算备注：桌面分已归赢家（界面桌面分清零），
   // 没打完的剩余手牌分不算抓分，所以两队抓分合计可能小于总分（每副100分）
