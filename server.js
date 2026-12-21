@@ -187,8 +187,13 @@ function settle(room){
   for(const p of room.players){const g=E.groupByRank(p.hand);
     for(const [r,cs] of g)if(r!==16&&cs.length>=4)recordXi(room,p.seat,cs,false);}
   const upstream=room.finishOrder[0];room.lastUpstreamSeat=upstream;
+  const downstream=room.finishOrder[room.finishOrder.length-1];
   const teamCaptured=room.teams.map(t=>t.reduce((s,seat)=>s+room.players[seat].captured,0));
-  const teamScore=teamCaptured.slice();teamScore[teamOf(room,upstream)]+=40; // 上游奖40
+  // 拉分按队伍算：2副40、3副60、4副80（每加一副+20）；上游与下游同队不拉分
+  const pullBase=40+(room.opts.decks-2)*20;
+  const sameTeamUD=room.players.length===4&&teamOf(room,upstream)===teamOf(room,downstream);
+  const pull=sameTeamUD?0:pullBase;
+  const teamScore=teamCaptured.slice();teamScore[teamOf(room,upstream)]+=pull; // 拉分计入上游队伍分定胜负
   const winTeam=teamScore[0]===teamScore[1]?teamOf(room,upstream):(teamScore[0]>teamScore[1]?0:1);
   const loseTeam=1-winTeam;
   const deltas=room.players.map(()=>0);const notes=[];
@@ -210,6 +215,17 @@ function settle(room){
     room.teams[winTeam].forEach(s=>deltas[s]+=per);
     notes.push(`底分${room.opts.base}${dry?'，'+dry:''}`);
   }
+  // 拉分结算按队伍：赢队加、输队扣同样总数，队内平分到个人（余数给队内前位），保持零和
+  const splitTeam=(seats,total)=>{const q=Math.trunc(total/seats.length);let rem=total-q*seats.length;
+    seats.forEach(seat=>{deltas[seat]+=q+(rem>0?1:rem<0?-1:0);if(rem>0)rem--;else if(rem<0)rem++;});};
+  if(pull>0){
+    if(isBao){const bankerWin=winTeam===teamOf(room,room.banker);
+      if(bankerWin){deltas[room.banker]+=pull;splitTeam(room.teams[loseTeam],-pull);}
+      else{deltas[room.banker]-=pull;splitTeam(room.teams[winTeam],pull);}
+      notes.push(`包庄拉分${pull}（庄家${bankerWin?'收':'赔'}${pull}）`);
+    }else{splitTeam(room.teams[winTeam],pull);splitTeam(room.teams[loseTeam],-pull);
+      notes.push(`拉分${pull}（按队伍）`);}
+  }else notes.push('上游下游同队，不拉分');
   // 喜分：其他每人扣，出喜者进(N-1)倍，零和
   for(const ev of room.xiEvents){
     for(let s=0;s<room.players.length;s++){if(s===ev.seat)deltas[s]+=ev.pts*(room.players.length-1);else deltas[s]-=ev.pts;}
@@ -218,7 +234,9 @@ function settle(room){
   room.teams[winTeam].forEach(seat=>room.stats[room.players[seat].id].win++);
   room.teams[loseTeam].forEach(seat=>room.stats[room.players[seat].id].lose++);
   room.players.forEach((p,i)=>{room.scores[p.id]+=deltas[i];});
-  room.settlement={finishOrder:room.finishOrder,teamCaptured,teamScore,winTeam,deltas,notes,
+  const teamDeltas=room.teams.map(t=>t.reduce((sum,seat)=>sum+deltas[seat],0));
+  const teamTotals=room.teams.map(t=>t.reduce((sum,seat)=>sum+room.scores[room.players[seat].id],0));
+  room.settlement={finishOrder:room.finishOrder,teamCaptured,teamScore,winTeam,deltas,notes,pull,pullBase,teamDeltas,teamTotals,teams:room.teams,
     xiEvents:room.xiEvents,players:room.players.map(p=>({name:p.name,captured:p.captured,finished:p.finished,total:room.scores[p.id],dealtJokers:p.dealtJokers||0,jokerXi:p.jokerXi||0,xi:room.xiEvents.filter(e=>e.seat===p.seat).reduce((s,e)=>s+e.pts,0),stats:room.opts.stats?room.stats[p.id]:undefined}))};
   room.phase='settled';
   room.log.push('本局结算');
@@ -280,6 +298,12 @@ function view(room,playerId){
       plays:(room.trick.lastAction&&room.trick.lastAction.kind==='play'&&room.trick.plays.length)
         ?[{seat:room.trick.plays[room.trick.plays.length-1].seat,cards:room.trick.plays[room.trick.plays.length-1].cards}]:[]}:null,
     settlement:room.settlement,mySeat:me?me.seat:-1,isHost:room.hostId===playerId,
+    pull:40+(room.opts.decks-2)*20,
+    teamInfo:room.teams?room.teams.map(t=>({seats:t,names:t.map(seat=>room.players[seat].name),
+      captured:t.reduce((sum,seat)=>sum+room.players[seat].captured,0),
+      xi:t.reduce((sum,seat)=>sum+(room.xiEvents||[]).filter(e=>e.seat===seat).reduce((a,e)=>a+e.pts,0),0),
+      jokers:t.reduce((sum,seat)=>sum+room.players[seat].hand.filter(c=>c.rank===16).length,0),
+      total:t.reduce((sum,seat)=>sum+room.scores[room.players[seat].id],0)})):null,
     players:room.players.map(p=>({name:p.name,isBot:p.isBot,seat:p.seat,avatar:p.avatar||null,
       handCount:(room.opts.showRemain||p.id===playerId)?p.hand.length:null,
       // 王明摆：发牌后每人当前手里王数+抓到的王数+已算王喜，所有人可见，不受余牌开关影响

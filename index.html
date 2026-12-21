@@ -212,7 +212,7 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
   <div class="card" id="installCard"><b>装到手机上</b>
     <p style="font-size:14px;color:#cdeeda;margin:6px 0">苹果：Safari分享→添加到主屏幕；安卓：浏览器菜单→安装应用。像App一样全屏打开。</p>
     <button class="btn2" id="installBtn" style="display:none">安装到主屏幕</button></div>
-  <div class="card" style="font-size:13px;color:#cdeeda">规则：切牌翻明牌，逆时针问包庄1打3，没人包按明牌找盟友调座；5/10/K捡分，上游奖40，半干全干（全干都是输家捡0分；半干下限5分不变、上限每加一副加20（2副5-40、3副5-60、4副5-80）），4副不包庄，队友不打直接结算。喜分取消特殊喜：2副普通5起/2和5四起，3副普通6起/2和5五起，4副普通8起/2和5七起/王4起，多一张一喜，乘法翻倍不封顶、加法多一张多一喜；匹赖子的不算喜，只按真实同点张数算（如7个K+1王凑8不算喜）；王喜抓到就算（发牌抓到4张王起算，分开打也算），每人王数在座位明摆。选项说明：洗牌关=按牌序发牌；最后一手可拆关=不能拆炸弹组牌；八王赖子关=4副不带王每人44张。免费版无房主付/AA/钻石，无IP限制/道具/防作弊。</div>
+  <div class="card" style="font-size:13px;color:#cdeeda">规则：切牌翻明牌，逆时针问包庄1打3，没人包按明牌找盟友调座；5/10/K捡分，拉分按队伍算（2副40、3副60、4副80，上游下游同队不拉分，包庄庄家收/赔拉分），半干全干（全干都是输家捡0分；半干下限5分不变、上限每加一副加20（2副5-40、3副5-60、4副5-80）），4副不包庄，队友不打直接结算。喜分取消特殊喜：2副普通5起/2和5四起，3副普通6起/2和5五起，4副普通8起/2和5七起/王4起，多一张一喜，乘法翻倍不封顶、加法多一张多一喜；匹赖子的不算喜，只按真实同点张数算（如7个K+1王凑8不算喜）；王喜抓到就算（发牌抓到4张王起算，分开打也算），每人王数在座位明摆。选项说明：洗牌关=按牌序发牌；最后一手可拆关=不能拆炸弹组牌；八王赖子关=4副不带王每人44张。免费版无房主付/AA/钻石，无IP限制/道具/防作弊。</div>
 </div>
 
 <div id="table">
@@ -375,8 +375,15 @@ function render(v){
   $('wmRules').textContent='新化炸弹 '+ruleText(v.opts);
   $('deskScore').innerHTML=`桌面分 <span class="dsNum">${v.trick?v.trick.points||0:0}</span>`;
   const showJk=v.opts.decks===4&&v.opts.jokers&&v.players.some(p=>p.jokers!=null);
-  $('scoreTable').innerHTML='<table><tr><th>玩家</th><th>历史</th><th>抓分</th><th>喜</th>'+(showJk?'<th>王</th>':'')+'</tr>'+
-    scoreRows(v).map(r=>`<tr class="${r.me?'me':''}"><td class="nm">${esc(r.name)}</td><td class="${r.total>0?'pos':r.total<0?'neg':'zero'}">${r.total>0?'+':''}${r.total}</td><td class="cap${r.captured?'':' zero'}">${r.captured}</td><td class="xi${r.xi?'':' zero'}">${r.xi}</td>${showJk?`<td class="jk">王×${r.jokers==null?0:r.jokers}${r.jokerXi?`喜${r.jokerXi}`:''}</td>`:''}</tr>`).join('')+'</table>';
+  // 记分以队伍分为主：有队伍时显示两队（包庄为庄家/闲家），未分组时才列个人
+  if(v.teamInfo&&v.teamInfo.length){
+    const myT=v.teams?v.teams.findIndex(t=>t.includes(v.mySeat)):-1;
+    $('scoreTable').innerHTML='<table><tr><th>队伍</th><th>队伍分</th><th>抓分</th><th>喜</th>'+(showJk?'<th>王</th>':'')+'</tr>'+
+      v.teamInfo.map((t,i)=>`<tr class="${i===myT?'me':''}"><td class="nm">${esc(t.names.join('+'))}${i===myT?'(我队)':''}</td><td class="${t.total>0?'pos':t.total<0?'neg':'zero'}">${t.total>0?'+':''}${t.total}</td><td class="cap${t.captured?'':' zero'}">${t.captured}</td><td class="xi${t.xi?'':' zero'}">${t.xi}</td>${showJk?`<td class="jk">王×${t.jokers}</td>`:''}</tr>`).join('')+'</table>';
+  }else{
+    $('scoreTable').innerHTML='<table><tr><th>玩家</th><th>历史</th><th>抓分</th><th>喜</th>'+(showJk?'<th>王</th>':'')+'</tr>'+
+      scoreRows(v).map(r=>`<tr class="${r.me?'me':''}"><td class="nm">${esc(r.name)}</td><td class="${r.total>0?'pos':r.total<0?'neg':'zero'}">${r.total>0?'+':''}${r.total}</td><td class="cap${r.captured?'':' zero'}">${r.captured}</td><td class="xi${r.xi?'':' zero'}">${r.xi}</td>${showJk?`<td class="jk">王×${r.jokers==null?0:r.jokers}${r.jokerXi?`喜${r.jokerXi}`:''}</td>`:''}</tr>`).join('')+'</table>';
+  }
   for(const rel of [0,1,2,3]){const el=$('seat'+rel);if(el&&!v.players.some(p=>relSeat(p.seat)===rel))el.innerHTML='';}
   const aSeat=activeSeat(v);
   $('phaseInfo').textContent=(turnText(v)||{lobby:'等待开局',settled:'结算'}[v.phase]||'')+(v.ming?` · 明牌${cardName(v.ming)}`:'');
@@ -581,17 +588,22 @@ function scoreRows(v){return v.players.map(p=>({name:p.name,seat:p.seat,isBot:!!
 function showScore(refresh){const v=S.view;if(!v)return;S.modalKind='score';
   const rows=scoreRows(v),hasStats=rows.some(r=>r.win!=null),hasXi=v.opts.xi!==false;
   const showJk=v.opts.decks===4&&v.opts.jokers&&rows.some(r=>r.jokers!=null);
+  const teamHtml=(v.teamInfo&&v.teamInfo.length)?`<table style="margin-bottom:8px"><tr><th>队伍</th><th>队伍总分</th><th>本局抓分</th>${hasXi?'<th>本局喜分</th>':''}</tr>${v.teamInfo.map(t=>`<tr><td>${esc(t.names.join(' + '))}</td><td class="num ${t.total>0?'pos':t.total<0?'neg':'zero'}"><b>${t.total>0?'+':''}${t.total}</b></td><td class="num">${t.captured}</td>${hasXi?`<td class="num xi">${t.xi}喜</td>`:''}</tr>`).join('')}</table>`:'';
   $('modalBox').innerHTML=`<h3 style="text-align:center">记分器 · 第${v.round}/${v.opts.rounds||'不限'}局</h3>
+  ${teamHtml}
   <table><tr><th>玩家</th><th>总分</th>${hasStats?'<th>胜/负</th>':''}<th>本局捡分</th>${hasXi?'<th>本局喜分</th>':''}${showJk?'<th>王</th>':''}</tr>
   ${rows.map(r=>`<tr class="${r.me?'me':''}"><td>${esc(r.name)}${r.isBot?'(电脑)':''}${r.me?'（我）':''}${r.banker?' · 包庄':''}</td><td class="num ${r.total>0?'pos':r.total<0?'neg':'zero'}">${r.total>0?'+':''}${r.total}</td>${hasStats?`<td class="num">${r.win}胜/${r.lose}负</td>`:''}<td class="num">${r.captured}</td>${hasXi?`<td class="num xi">${r.xi}喜</td>`:''}${showJk?`<td class="num">王×${r.jokers==null?0:r.jokers}${r.jokerXi?`·喜${r.jokerXi}`:''}</td>`:''}</tr>`).join('')}</table>
   <p class="scoreNote">${v.phase==='settled'?'本局已结算，总分已更新':'对局中实时更新，结算后总分自动更新'}</p>
   <p style="margin-top:12px;text-align:center"><button class="btn" onclick="closeModal()">关闭</button></p>`;
   $('modal').style.display='flex';}
 function showSettle(){const s=S.view.settlement;if(!s)return;S.modalKind='settle';
+  const teamNames=(s.teams||[]).map(t=>t.map(seat=>S.view.players[seat].name).join(' + '));
+  const teamHtml=(s.teamDeltas)?`<table style="margin-bottom:8px"><tr><th>队伍</th><th>本局队伍分</th><th>队伍总分</th><th>抓分</th></tr>${s.teamDeltas.map((d,i)=>`<tr><td>${esc(teamNames[i]||('队伍'+(i+1)))}${i===s.winTeam?'（胜）':''}</td><td class="num ${d>0?'pos':d<0?'neg':'zero'}"><b>${d>0?'+':''}${d}</b></td><td class="num ${s.teamTotals[i]>0?'pos':s.teamTotals[i]<0?'neg':'zero'}"><b>${s.teamTotals[i]>0?'+':''}${s.teamTotals[i]}</b></td><td class="num">${s.teamCaptured[i]}</td></tr>`).join('')}</table>`:'';
   $('modalBox').innerHTML=`<h3>本局结算</h3>
+  ${teamHtml}
   <table><tr><th>玩家</th><th>名次</th><th>捡分</th><th>本局</th><th>总分</th></tr>
   ${s.players.map((p,i)=>`<tr><td>${p.name}${p.stats?`（胜${p.stats.win}负${p.stats.lose}）`:''}</td><td class="num">${p.finished}</td><td class="num">${p.captured}</td><td class="num ${s.deltas[i]>0?'pos':s.deltas[i]<0?'neg':'zero'}">${s.deltas[i]>0?'+':''}${s.deltas[i]}</td><td class="num ${p.total>0?'pos':p.total<0?'neg':'zero'}">${p.total>0?'+':''}${p.total}</td></tr>`).join('')}</table>
-  <p>${s.notes.join('；')}；两队捡分 ${s.teamCaptured.join(' : ')}（含上游奖40后 ${s.teamScore.join(' : ')}）</p>
+  <p>${s.notes.join('；')}；两队抓分 ${s.teamCaptured.join(' : ')}（含拉分${s.pull||0}后队伍分 ${s.teamScore.join(' : ')}）</p>
   <p class="xiLine">喜分：${s.xiEvents.length?s.xiEvents.map(e=>e.kind==='jokerDealt'?`${S.view.players[e.seat].name} 抓到${e.count}张王 王喜${e.pts}喜（抓到就算）`:`${S.view.players[e.seat].name} ${e.count}个${label(e.rank)}${e.jokers&&e.rank!==16?`（另配${e.jokers}王赖子不算喜）`:''} ${e.pts}喜`).join('；'):'无'}</p>
   <p style="margin-top:12px"><button class="btn" onclick="closeModal()">关闭</button></p>`;
   $('modal').style.display='flex';}
