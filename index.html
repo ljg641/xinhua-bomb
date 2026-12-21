@@ -498,14 +498,18 @@ function voiceText(ev){
 }
 // VOICE-LOGIC-END
 let zhVoice=null;
-function pickVoice(){try{const vs=speechSynthesis.getVoices()||[];
-  zhVoice=vs.find(v=>/zh/i.test(v.lang)&&/male|男|yunxi|kangkang/i.test(v.name))
-        ||vs.find(v=>/zh[-_]CN/i.test(v.lang))||vs.find(v=>/^zh/i.test(v.lang))||null;}catch(e){}}
+function pickVoice(){try{const vs=(speechSynthesis.getVoices()||[]).filter(v=>/^zh/i.test(v.lang));
+  // 御姐女声：优先成熟女声（晓伊/云霞/晓辰/晓涵/婷婷等），避开男声和萝莉音（晓晓偏年轻放后面）
+  const pref=['xiaoyi','晓伊','yunxia','云霞','xiaochen','晓辰','xiaohan','晓涵','xiaomo','晓墨','tingting','ting-ting','婷婷','meijia','mei-jia','美佳','yushu','female','女','xiaoxiao','晓晓'];
+  const male=/male|男|yunxi|云希|yunjian|云健|yunyang|云扬|kangkang|康康/i;
+  zhVoice=null;
+  for(const p of pref){zhVoice=vs.find(v=>!male.test(v.name)&&v.name.toLowerCase().includes(p));if(zhVoice)break;}
+  zhVoice=zhVoice||vs.find(v=>!male.test(v.name)&&/zh[-_]CN/i.test(v.lang))||vs.find(v=>!male.test(v.name))||vs[0]||null;}catch(e){}}
 try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice;}catch(e){}
 function speak(text){if(muted||!text)return;
   try{if(!('speechSynthesis' in window))return;
     if(speechSynthesis.pending>5)speechSynthesis.cancel(); // 电脑连出太快时丢旧报牌，不越拖越后
-    const u=new SpeechSynthesisUtterance(text);u.lang='zh-CN';u.rate=1.15;u.pitch=.9;u.volume=1;
+    const u=new SpeechSynthesisUtterance(text);u.lang='zh-CN';u.rate=1.05;u.pitch=.85;u.volume=1; // 御姐：稍慢、音调略低
     if(zhVoice)u.voice=zhVoice;speechSynthesis.speak(u);}catch(e){}}
 function isBombCards(cs){if(!cs||cs.length<4)return false;const r=cs.filter(c=>c.rank!==16).map(c=>c.rank);return r.every(x=>x===r[0]);}
 function soundEvents(v){
