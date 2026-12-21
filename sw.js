@@ -1,4 +1,22 @@
-const CACHE='xhb-v3-nowhite';
+const CACHE='xhb-v4-fast';
+// 流畅缓存策略:
+// - 首页:网络优先但900ms没回来就先用缓存打开(弱网/服务器唤醒不白屏),后台更新缓存;有网时仍是最新版
+// - 语音/牌图/图标:缓存优先+后台更新,第二次打开不重下1.5MB
+// - 接口:/api/不缓存
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['/','/manifest.json','/icon.svg','/icon-192.png','/icon-512.png','/apple-touch-icon.png'])));self.skipWaiting();});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
-self.addEventListener('fetch',e=>{if(e.request.url.includes('/api/'))return;e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)));});
+self.addEventListener('fetch',e=>{
+  const url=new URL(e.request.url);
+  if(e.request.method!=='GET'||url.pathname.startsWith('/api/'))return;
+  const isHome=url.pathname==='/'||url.pathname==='/index.html';
+  e.respondWith(caches.open(CACHE).then(async cache=>{
+    const cached=await cache.match(e.request);
+    const net=fetch(e.request).then(r=>{if(r&&r.ok)cache.put(e.request,r.clone());return r;});
+    if(isHome){
+      if(!cached)return net;
+      return Promise.race([net,new Promise(res=>setTimeout(()=>res(cached),900))]).catch(()=>cached);
+    }
+    if(cached){net.catch(()=>{});return cached;}
+    return net;
+  }));
+});
