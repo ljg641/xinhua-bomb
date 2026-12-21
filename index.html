@@ -1006,7 +1006,7 @@ body.ingame{background:#06382a}
 
   <div class="hallOverlay" id="rulesBox" onclick="if(event.target===this)closeBox('rulesBox')"><div class="box">
     <button class="x" type="button" onclick="closeBox('rulesBox')" aria-label="关闭">×</button><h3>游戏规则</h3>
-    <div id="rulesText">规则：切牌翻明牌，逆时针问包庄1打3，没人包按明牌找盟友调座；5/10/K捡分，拉分按队伍算（2副40、3副60、4副80；拉分只算局内分比大小：上游队抓分加拉分、对方抓分扣拉分定胜负，结算分不加减拉分（结算=底分+喜分）；上游下游同队不拉分，包庄拉分同样只比大小不进结算），半干全干（全干都是输家捡0分；半干下限5分不变、上限每加一副加20（2副5-40、3副5-60、4副5-80）），4副不包庄，队友不打直接结算；倒数第二名出完后，最后没出完的还能再出一手抓尾分（不用管上家，这手分加桌面分归他，手里没打出的分不算），出完才结算。提前结束（手动按钮，不自动）：赢队抓分已包赢（没上游2副141/3副211/4副281，有上游101/151/201，对方拿光剩余也追不上）且对方已过半干线（抓分超40/60/80，不会半干全干）时，赢队可点提前结束，剩余喜照算、名次按剩余牌数。喜分取消特殊喜：2副普通5起/2和5四起，3副普通6起/2和5五起，4副普通8起/2和5七起/王4起，多一张一喜，乘法翻倍不封顶、加法多一张多一喜；匹赖子的不算喜，只按真实同点张数算（如7个K+1王凑8不算喜）；王喜抓到就算（发牌抓到4张王起算，分开打也算），每人王数在座位明摆。拆炸规则：所有炸弹都能随心拆，单张、对子、顺子、连对、三带、飞机都可从炸弹里拆出，不限最后一手；选项说明：洗牌关=按牌序发牌；八王赖子关=4副不带王每人44张。免费版无房主付/AA/钻石，无IP限制/道具/防作弊。</div>
+    <div id="rulesText">规则：切牌翻明牌，逆时针问包庄1打3，没人包按明牌找盟友调座；5/10/K捡分，拉分按队伍算（2副40、3副60、4副80；拉分只算局内分比大小：上游队抓分加拉分、对方抓分扣拉分定胜负，结算分不加减拉分（结算=底分+喜分）；上游下游同队不拉分，包庄拉分同样只比大小不进结算），半干全干（全干都是输家捡0分；半干下限5分不变、上限每加一副加20（2副5-40、3副5-60、4副5-80）），4副不包庄，队友不打直接结算；倒数第二名出完后，最后没出完的还能再出一手抓尾分（必须管上上一手才算抓到，管上桌面分加这手分归他；没打/管不上桌面分归上一手大的人，手里没打出的分不算）；包庄定胜负后同样，庄家先出完下一个闲家出尾手、庄家最后剩庄家出尾手，然后结算。提前结束（手动按钮，不自动）：赢队抓分已包赢（没上游2副141/3副211/4副281，有上游101/151/201，对方拿光剩余也追不上）且对方已过半干线（抓分超40/60/80，不会半干全干）时，赢队可点提前结束，剩余喜照算、名次按剩余牌数。喜分取消特殊喜：2副普通5起/2和5四起，3副普通6起/2和5五起，4副普通8起/2和5七起/王4起，多一张一喜，乘法翻倍不封顶、加法多一张多一喜；匹赖子的不算喜，只按真实同点张数算（如7个K+1王凑8不算喜）；王喜抓到就算（发牌抓到4张王起算，分开打也算），每人王数在座位明摆。拆炸规则：所有炸弹都能随心拆，单张、对子、顺子、连对、三带、飞机都可从炸弹里拆出，不限最后一手；选项说明：洗牌关=按牌序发牌；八王赖子关=4副不带王每人44张。免费版无房主付/AA/钻石，无IP限制/道具/防作弊。</div>
     <div class="row"><button class="btn" type="button" style="flex:1" onclick="closeBox('rulesBox')">知道了</button></div>
   </div></div>
 
@@ -1231,7 +1231,7 @@ function turnText(v){const a=activeSeat(v);if(a==null||!v.players[a])return '';
   const mine=a===v.mySeat,name=v.players[a].name;
   if(v.phase==='cut')return mine?'轮到你切牌':'等 '+name+' 切牌';
   if(v.phase==='bao')return mine?'轮到你决定包庄':'等 '+name+' 决定包庄';
-  if(v.phase==='play'&&v.tailGrab)return mine?'最后一手抓分，出分最多的一手':'等 '+name+' 最后一手抓分';
+  if(v.phase==='play'&&v.tailGrab)return mine?'最后一手抓尾分，管上才抓得到':'等 '+name+' 最后一手抓尾分';
   if(v.phase==='play')return mine?'轮到你出牌':'等 '+name+' 出牌';
   return '';}
 function turnTagText(v){return v.phase==='cut'?'切牌中':v.phase==='bao'?'选包庄':'出牌中';}
@@ -1556,9 +1556,9 @@ function render(v){fillAvatars(v);
   const myPlay=v.phase==='play'&&v.turn===v.mySeat;
   $('controls').className=myPlay?'show':'';
   document.querySelectorAll('#controls button').forEach(b=>b.disabled=!myPlay);
-  // 最后一手抓分：必须出一手，没有“不要”
-  $('passBtn').style.display=(v.tailGrab&&v.tailGrab.seat===v.mySeat)?'none':'';
-  if(v.tailGrab&&v.tailGrab.seat===v.mySeat)$('gestureHint').textContent='最后一手抓分：不用管上家，选分最多的一手出（点提示自动选），桌面分+这手分都归你';
+  // 最后一手抓尾分：管上才抓得到，也可以不要（不要桌面分归上家）
+  $('passBtn').style.display='';
+  if(v.tailGrab&&v.tailGrab.seat===v.mySeat)$('gestureHint').textContent='最后一手抓尾分：管上抓桌面分+这手分，管不上或不要桌面分归上家（点提示自动选管上抓分最多的一手）';
   // 提前结束按钮：达到包赢条件才出，只给包赢队伍看，点了才结算（不自动结束）
   const myTeamIdx=v.teams?v.teams.findIndex(t=>t.includes(v.mySeat)):-1;
   $('earlyBtn').style.display=(v.phase==='play'&&v.earlyEnd&&myTeamIdx===v.earlyEnd.winTeam)?'':'none';
@@ -1762,7 +1762,7 @@ async function earlyEnd(){const ee=S.view&&S.view.earlyEnd;if(!ee)return;
   if(!confirm(`已包赢：我队抓分${ee.captured}（包赢线${ee.line}，${ee.hasUpstream?'有上游':'没上游'}），对方抓分${ee.opponentCaptured}已过半干线${ee.halfDryMax}，不会半干全干。提前结束本局？剩余喜照算，名次按剩余牌数。`))return;
   await act('/api/earlyEnd');}
 async function hint(){const j=await api('/api/hint',{code:S.code,playerId:S.playerId});
-  S.selected=new Set(j.cardIds||[]);$('msg').textContent=j.cardIds&&j.cardIds.length?(S.view&&S.view.tailGrab?'已选抓分最多的一手':'已智能选牌'):'没有能管的牌，建议不要';renderHand(S.view);}
+  S.selected=new Set(j.cardIds||[]);$('msg').textContent=j.cardIds&&j.cardIds.length?(S.view&&S.view.tailGrab?'已选管上抓分最多的一手':'已智能选牌'):'没有能管的牌，建议不要';renderHand(S.view);}
 async function toggleAuto(){S.auto=!S.auto;$('autoBtn').innerHTML=S.auto?'<span class="ic">🤖</span>取消':'<span class="ic">🤖</span>托管';await act('/api/auto',{auto:S.auto});}
 function closeModal(){S.modalKind=null;$('modal').style.display='none';}
 function esc(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
