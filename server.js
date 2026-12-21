@@ -165,7 +165,7 @@ function playCards(room,seat,cardIds){
   const p=room.players[seat];
   const cards=p.hand.filter(c=>cardIds.includes(c.id));
   if(cards.length!==cardIds.length)return {error:'牌不存在'};
-  const isTail=!!(room.tailGrab&&room.tailGrab.seat===seat); // 最后一手抓尾分：必须管上上一手才算抓到
+  const isTail=!!(room.tailGrab&&room.tailGrab.seat===seat); // 接一手抓尾分：必须管上对方最后一手才算抓到
   const target=room.trick.top&&room.trick.winner!==seat?room.trick.top:null;
   const t=E.choosePlayType(p.hand,cards,target,room.opts);
   if(!t)return {error:'这手牌不成型'};
@@ -183,9 +183,9 @@ function playCards(room,seat,cardIds){
   room.log.push(`${p.name}出${describe(t)}`);
   if(p.hand.length===0){p.finished=room.finishOrder.length+1;room.finishOrder.push(seat);
     room.log.push(`${p.name}出完，第${p.finished}名`);}
-  if(isTail){ // 尾手管上：这手分+桌面分全归他（settle把桌面分加给trick.winner），手里没打出的分不算
+  if(isTail){ // 接上：这手分+桌面分全归他（settle把桌面分加给trick.winner），手里没打出的分不算，只接这一手接完结算
     const tailPoints=room.trick.points,ownPoints=cards.reduce((a,c)=>a+E.pointValue(c.rank),0);
-    room.tailGrab=null;room.log.push(`${p.name}最后一手管上抓尾分，抓${tailPoints}分`);
+    room.tailGrab=null;room.log.push(`${p.name}接一手管上抓尾分，抓${tailPoints}分`);
     settle(room,{tailGrab:{seat,points:tailPoints,ownPoints}});return {ok:true};}
   advance(room,seat);return {ok:true};
 }
@@ -193,11 +193,11 @@ function describe(t){const n={single:'单张',pair:'对子',triple:'三张',stra
   return `${n}${rankLabel(t.rank)}(${t.count}张)`;}
 function pass(room,seat){
   if(room.phase!=='play'||room.turn!==seat)return {error:'还没轮到你'};
-  if(room.tailGrab&&room.tailGrab.seat===seat){ // 尾手不要：没打不归他，桌面分归上一手大的人，然后结算
+  if(room.tailGrab&&room.tailGrab.seat===seat){ // 接不起/不要：没接起桌面分归打出最后一手那队（trick.winner），然后结算
     const deskWinner=room.trick.winner,deskPoints=room.trick.points;
     room.trick.passes++;room.trick.lastAction={seat,kind:'pass'};pushEvent(room,'pass',seat);
     room.trick.passSeats=room.trick.passSeats||[];if(!room.trick.passSeats.includes(seat))room.trick.passSeats.push(seat);
-    room.log.push(`${room.players[seat].name}最后一手不要，桌面分${deskPoints}归${room.players[deskWinner].name}`);
+    room.log.push(`${room.players[seat].name}接不起不要，桌面分${deskPoints}归${room.players[deskWinner].name}`);
     room.tailGrab=null;settle(room,{tailPass:{seat,deskWinner,deskPoints}});return {ok:true};}
   if(room.trick.winner===seat)return {error:'你领出，不能不要'};
   room.trick.passes++;room.trick.lastAction={seat,kind:'pass'};pushEvent(room,'pass',seat);room.trick.passSeats=room.trick.passSeats||[];if(!room.trick.passSeats.includes(seat))room.trick.passSeats.push(seat);room.log.push(`${room.players[seat].name}不要`);
@@ -205,20 +205,24 @@ function pass(room,seat){
 }
 function advance(room,seat){
   const remain=room.players.filter(p=>!p.finished);
-  // 尾分：倒数第二名出完只剩1人，最后没出完的再出一手，必须管上上一手才抓到
-  // （管上桌面分+这手分归他；不要/管不上桌面分归上一手大的人），然后结算。
-  // 包庄同样：庄家先出完剩闲家，按顺序下一个闲家出尾手；庄家最后剩则庄家出尾手（只剩1人那条）。
-  if(!room.tailGrab&&remain.length>=1){
-    let tailSeat=null;
-    if(remain.length===1)tailSeat=remain[0].seat;
-    else if(room.banker!=null&&room.players[room.banker].finished&&remain.every(p=>teamOf(room,p.seat)!==teamOf(room,room.banker)))
-      tailSeat=nextActive(room,room.banker); // 庄家出完，顺序下一个没出完的闲家
-    if(tailSeat!=null){
-      room.tailGrab={seat:tailSeat};room.turn=tailSeat;
-      room.log.push(`${room.players[tailSeat].name}最后一手抓尾分，管上才抓得到`);
-      pushEvent(room,'tail',tailSeat);return;}}
-  // 结束判定：剩余同队直接结算（队友之间不打；包庄剩3闲家/两队友先出完剩对方2人同此）
-  if(remain.length<=1||new Set(remain.map(p=>teamOf(room,p.seat))).size===1){settle(room);return;}
+  // 尾分：一队都出完（该队最后一人打出最后一手）后，另一队按顺序还能接一手——
+  // 必须管上那最后一手，管上桌面分+这手分归接的人；接不起/不要桌面分归打出最后一手那队。
+  // 只接一手，接完就结算（没出完的名次按剩余牌数，settle统一排）。
+  // 涵盖：1/2名同队剩对方2人、3人出完剩1人、2人局一人出完；
+  // 包庄同理：庄家单独一队出完闲家接一手，闲家三人都出完庄家接一手。
+  if(!room.tailGrab&&room.teams){
+    const doneTeam=room.teams.findIndex(t=>t.every(s=>room.players[s].finished));
+    if(doneTeam>=0){
+      // 按顺序：从刚出完那人之后找另一队第一个没出完的，只给他接这一手
+      let tailSeat=null;const n=room.players.length;
+      for(let i=1;i<=n;i++){const s=(seat+i)%n;
+        if(!room.players[s].finished&&teamOf(room,s)!==doneTeam){tailSeat=s;break;}}
+      if(tailSeat!=null){
+        room.tailGrab={seat:tailSeat};room.turn=tailSeat;
+        room.log.push(`${room.players[tailSeat].name}接一手抓尾分，管上才抓得到`);
+        pushEvent(room,'tail',tailSeat);return;}}}
+  // 结束判定：全出完没人可接直接结算；一队出完对方接一手走上面尾分，不再同队自动结算
+  if(remain.length===0){settle(room);return;}
   // 一轮结束：其他人都不要，赢家捡分并领出（接风：赢家已出完则下家领出）
   const activeCount=remain.length;
   if(room.trick.passes>=activeCount-1||room.players[room.trick.winner].finished&&room.trick.passes>=activeCount){
@@ -318,8 +322,8 @@ function settle(room,opts={}){
   else notes.push('上游下游同队，不拉分');
   // 抓分对账写进结算备注：桌面分已归赢家（界面桌面分清零），
   // 没打完的剩余手牌分不算抓分，所以两队抓分合计可能小于总分（每副100分）
-  if(opts.tailGrab)notes.push(`最后一手抓尾分：${room.players[opts.tailGrab.seat].name}管上抓${opts.tailGrab.points}分（桌面分+这手${opts.tailGrab.ownPoints}分，已计入抓分）`);
-  else if(opts.tailPass)notes.push(`最后一手没打：${room.players[opts.tailPass.seat].name}不要，桌面分${opts.tailPass.deskPoints}归${room.players[opts.tailPass.deskWinner].name}（已计入抓分）`);
+  if(opts.tailGrab)notes.push(`接一手抓尾分：${room.players[opts.tailGrab.seat].name}管上抓${opts.tailGrab.points}分（桌面分+这手${opts.tailGrab.ownPoints}分，已计入抓分）`);
+  else if(opts.tailPass)notes.push(`接一手没接起：${room.players[opts.tailPass.seat].name}不要，桌面分${opts.tailPass.deskPoints}归${room.players[opts.tailPass.deskWinner].name}（已计入抓分）`);
   else if(deskPoints&&deskWinner!=null)notes.push(`桌面分${deskPoints}归${room.players[deskWinner].name}（已计入抓分）`);
   const remainPoints=room.players.reduce((s,p)=>s+p.hand.reduce((a,c)=>a+E.pointValue(c.rank),0),0);
   if(remainPoints)notes.push(`剩余手牌${remainPoints}分未捡，不算抓分`);
@@ -356,7 +360,7 @@ function aiCtx(room,seat){
     nextOppCards:next&&teamOf(room,next.seat)!==myTeam?next.hand.length:99,
     straight:room.opts.straight,lastSplit:room.opts.lastSplit};
 }
-// 最后一手抓尾分选牌（电脑/托管/提示）：必须管上上一手，管上的一手里抓分最大的；
+// 接一手抓尾分选牌（电脑/托管/提示）：必须管上对方最后一手，管上的一手里抓分最大的；
 // 管不上或管上也抓不到分（桌面+这手+喜都为0）返回null，电脑就不要（桌面分归上家）；
  // 候选之外补三带/飞机带分牌附件、同点整组，保证分牌尽量一手带走
 function tailChoice(room,seat){
@@ -391,7 +395,7 @@ function tailChoice(room,seat){
 }
 function botAct(room){
   const seat=room.turn,p=room.players[seat];
-  if(room.tailGrab&&room.tailGrab.seat===seat){ // 电脑/托管尾手：能管上且抓得到分才打，管不上就不要
+  if(room.tailGrab&&room.tailGrab.seat===seat){ // 电脑/托管接尾分：能管上且抓得到分才打，管不上就不要
     const choice=tailChoice(room,seat);
     if(choice){const r=playCards(room,seat,choice.map(c=>c.id));if(!r.error)return;}
     pass(room,seat);return;}
