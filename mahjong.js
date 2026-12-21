@@ -91,6 +91,7 @@ function buildWall(room){
   return wall;
 }
 const birdN=room=>[2,4,6,8].includes(room.opts&&room.opts.birds)?room.opts.birds:6;
+const baseMul=room=>[1,2,5,10].includes(room.opts&&room.opts.base)?room.opts.base:1; // 底分倍率:胡分/鸟分/杠分全乘
 const reserveN=room=>birdN(room)+(baiMode(room)==='extra'?2:0); // 白板胡多抓两鸟，牌墙多留2张
 function start(room){
   const dealer=(room.mjDealer==null?0:room.mjDealer);
@@ -131,12 +132,12 @@ function settle(room,winner,huType,payerSeat){
   mj.birds=birds;
   const birdCount=birds.filter(isBird).length;
   // 翻倍选项：白板胡底分2→4；抢杠无红中照旧翻倍；多抓两鸟选项底分不翻
-  const base=(noHong&&!(baiban&&mode==='extra'))?4:2, per=base+birdCount*2;
+  const base=(noHong&&!(baiban&&mode==='extra'))?4:2, per=(base+birdCount*2)*baseMul(room);
   const huDelta=[0,0,0,0];
   if(huType==='qiang'){huDelta[winner]+=per*3;huDelta[payerSeat]-=per*3;}
   else for(let s=0;s<4;s++){if(s===winner)huDelta[s]+=per*3;else huDelta[s]-=per;}
-  finish(room,{game:'mahjong',winner,huType,noHong,baiban,birds,birdCount,extraBirds,baibanMode:mode,huDelta,
-    text:`${nameOf(room,winner)}${huType==='fourhz'?'四红中胡':huType==='qiang'?'抢杠胡':baiban?'白板胡（无红中自摸）':'自摸胡'}${baiban?(extraBirds?'，多抓两鸟':'，翻倍'):noHong?'（无红中翻倍）':''}，中${birdCount}只鸟`});
+  finish(room,{game:'mahjong',winner,huType,noHong,baiban,birds,birdCount,extraBirds,baibanMode:mode,huDelta,baseMul:baseMul(room),
+    text:`${nameOf(room,winner)}${huType==='fourhz'?'四红中胡':huType==='qiang'?'抢杠胡':baiban?'白板胡（无红中自摸）':'自摸胡'}${baiban?(extraBirds?'，多抓两鸟':'，翻倍'):noHong?'（无红中翻倍）':''}，中${birdCount}只鸟${baseMul(room)>1?'，底分×'+baseMul(room):''}`});
   room.mjDealer=winner; // 谁胡谁坐庄
 }
 function settleHuang(room){
@@ -162,7 +163,7 @@ function doGangSelf(room,seat,tile,kind){
   if(kind==='angang'){
     for(let k=0;k<4;k++)hand.splice(hand.indexOf(tile),1);
     mj.melds[seat].push({type:'angang',tile});
-    for(let s=0;s<4;s++)mj.gangDelta[s]+=s===seat?6:-2;
+    for(let s=0;s<4;s++)mj.gangDelta[s]+=(s===seat?6:-2)*baseMul(room);
     pushEvent(room,'gang',seat,`${nameOf(room,seat)}暗杠${tileName(tile)}`);
     drawTile(room,seat);return {};
   }
@@ -184,7 +185,7 @@ function completeBugang(room,seat,tile){
   const mj=room.mj,hand=mj.hands[seat];
   hand.splice(hand.indexOf(tile),1);
   const m=mj.melds[seat].find(x=>x.type==='peng'&&x.tile===tile);if(m)m.type='bugang';
-  for(let s=0;s<4;s++)mj.gangDelta[s]+=s===seat?3:-1;
+  for(let s=0;s<4;s++)mj.gangDelta[s]+=(s===seat?3:-1)*baseMul(room);
   pushEvent(room,'gang',seat,`${nameOf(room,seat)}补杠${tileName(tile)}`);
   drawTile(room,seat);return {};
 }
@@ -230,7 +231,7 @@ function doClaimGang(room,seat,tile,from){
   for(let k=0;k<3;k++)hand.splice(hand.indexOf(tile),1);
   takeDiscard(mj,from,tile);
   mj.melds[seat].push({type:'gang',tile});
-  mj.gangDelta[seat]+=3;mj.gangDelta[from]-=3;
+  mj.gangDelta[seat]+=3*baseMul(room);mj.gangDelta[from]-=3*baseMul(room);
   mj.pending=null;
   pushEvent(room,'gang',seat,`${nameOf(room,seat)}杠${tileName(tile)}`);
   drawTile(room,seat);return {};
