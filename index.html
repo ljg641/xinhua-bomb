@@ -842,6 +842,32 @@ body.ingame{background:#06382a}
 #ruleScreen #optSummary{margin-top:5px;padding:4px 10px;font-size:11.5px}
 #ruleScreen .bigCreate{margin-top:5px;padding:6px;font-size:16px}
 }
+
+/* ===== 牌桌简化（2026-12-21用户批准预览图）：去长文字，名牌只留名字+余牌，边框色分队友/对手/自己 ===== */
+#gestureHint{display:none!important}
+#log{display:none!important}
+#watermark .rules{display:none}
+#phaseInfo{color:#ffe873;font-weight:900}
+#sideBtns button{font-size:15px}
+#sideBtns button .ic{font-size:15px;line-height:1}
+#sideBtns button.on{background:rgba(184,134,11,.95);border-color:#ffd700;color:#fff}
+.seat .nameplate{border-width:1.5px;padding:1px 8px;line-height:15px}
+.seat .npName{font-size:11px}
+.seat .npCnt{font-weight:900;color:#ffe873;margin-left:4px;font-variant-numeric:tabular-nums}
+.seat.rel-mine .avatar{border-color:#ffd94d}
+.seat.rel-mine .nameplate{border-color:#ffd94d}
+.seat.rel-mate .avatar{border-color:#3fbf5a}
+.seat.rel-mate .nameplate{border-color:#3fbf5a}
+.seat.rel-foe .avatar{border-color:#f07818}
+.seat.rel-foe .nameplate{border-color:#f07818}
+#seat2{top:-14px}
+.stack{margin:0 1px}
+#pz3{left:92px;top:58%;max-width:26%}
+#pz1{right:138px;top:50%;max-width:26%}
+#pz2{top:62px;left:calc(70% - 200px);max-width:34%}
+#pz2 .played{justify-content:flex-start}
+#pz0{bottom:2px;left:50%;max-width:42%}
+#scoreTable .teamLine{text-align:center;color:#ffe873;font-weight:900;font-size:11px;line-height:16px;padding:1px 4px;cursor:pointer}
 </style></head><body><script>fitApp();setTimeout(fitApp,60);setTimeout(fitApp,400);</script>
 <div id="lobby">
   <div id="hallTop">
@@ -1025,19 +1051,19 @@ body.ingame{background:#06382a}
 
 <div id="table">
   <div id="rotate" onclick="goLandscape()">点这里自动横屏全屏</div>
-  <div id="topbar"><span id="roomInfo"></span><span id="deskScore" onclick="showPointStats()" title="点看5/10/K出分明细">已出分 0 | 桌面分 0 <span class="more">›</span></span><span id="phaseInfo"></span></div>
+  <div id="topbar"><span id="roomInfo"></span><span id="deskScore" onclick="showPointStats()" title="点看5/10/K出分明细">已出 0 | 桌面 0 <span class="more">›</span></span><span id="phaseInfo"></span></div>
   <div id="ruleInfo"></div>
   <div id="scoreTable"></div>
   <div id="board">
     <div id="watermark"><div class="big">新化炸弹</div><div class="rules" id="wmRules"></div></div>
     <div class="seat" id="seat2"></div><div class="seat" id="seat1"></div><div class="seat" id="seat3"></div><div class="seat" id="seat0"></div>
     <div id="sideBtns">
-      <button onclick="toggleLayout()"><span class="ic">⇄</span>横竖</button>
-      <button id="autoBtn" onclick="toggleAuto()"><span class="ic">🤖</span>托管</button>
-      <button onclick="showScore()"><span class="ic">☰</span>记分</button>
-      <button id="earlyBtn" onclick="earlyEnd()" style="display:none;background:rgba(184,134,11,.95);color:#fff;border-color:#ffd700;font-weight:800"><span class="ic">⏩</span>提前结束</button>
-      <button id="soundBtn" onclick="toggleSound()"><span class="ic">🔊</span>音效</button>
-      <button onclick="leaveRoom()"><span class="ic">⎋</span>退出</button>
+      <button onclick="toggleLayout()" title="横竖切换" aria-label="横竖切换"><span class="ic">⇄</span></button>
+      <button id="autoBtn" onclick="toggleAuto()" title="托管" aria-label="托管"><span class="ic">▶</span></button>
+      <button onclick="showScore()" title="记分" aria-label="记分"><span class="ic">☰</span></button>
+      <button id="earlyBtn" onclick="earlyEnd()" style="display:none;background:rgba(184,134,11,.95);color:#fff;border-color:#ffd700;font-weight:800"><span class="ic">⏩</span></button>
+      <button id="soundBtn" onclick="toggleSound()" title="音效" aria-label="音效"><span class="ic">♪</span></button>
+      <button onclick="leaveRoom()" title="退出" aria-label="退出"><span class="ic">×</span></button>
     </div>
     <div class="playzone" id="pz2"></div><div class="playzone" id="pz1"></div><div class="playzone" id="pz3"></div><div class="playzone" id="pz0"></div><div id="center"><div id="log"></div><div id="actionArea"></div></div>
   </div>
@@ -1049,7 +1075,7 @@ body.ingame{background:#06382a}
       <button class="btn2" id="passBtn" onclick="pass()">不要</button>
       <button class="btn" onclick="play()">出牌</button>
     </div>
-    <div id="gestureHint">点牌选/取消 · 横滑选多叠 · 上滑多选下滑少选 · 点标签全选</div>
+    <div id="gestureHint"></div>
     <div id="hand"></div>
   </div>
 </div>
@@ -1238,7 +1264,7 @@ function turnTagText(v){return v.phase==='cut'?'切牌中':v.phase==='bao'?'选�
 
 /* ===== 音效+语音报牌：斗地主风格（出牌啪/炸弹爆炸/顺子飞机），有感情御姐预生成音频报牌（TTS兜底），静音开关统一控制 ===== */
 let AC=null,muted=false,audioUnlocked=false,ttsUnlocked=false;try{muted=localStorage.getItem('xhb_muted')==='1';}catch(e){}
-function showSoundBtn(){const b=$('soundBtn');if(b){b.innerHTML=muted?'<span class="ic">🔇</span>静音':'<span class="ic">🔊</span>音效';
+function showSoundBtn(){const b=$('soundBtn');if(b){b.innerHTML='<span class="ic">♪</span>';b.title=muted?'静音中，点开音效':'音效';
   b.style.background=muted?'rgba(170,30,30,.92)':'';b.style.borderColor=muted?'#ff8a80':'';} // 静音状态红色醒目，免得误触了不知道
   [$('lobbySoundBtn'),$('settingsSoundBtn')].forEach(x=>{if(x){x.textContent=muted?'🔇 静音':'🔊 音效开';x.classList.toggle('mutedBtn',muted);}});}
 function toggleSound(){muted=!muted;try{localStorage.setItem('xhb_muted',muted?'1':'0');}catch(e){}
@@ -1519,21 +1545,23 @@ function render(v){fillAvatars(v);
    for(const id of [...S.selected])if(!ids.has(id))S.selected.delete(id);
    // 托管按钮与服务端状态同步（重进时已托管，按钮要显示“取消”）
    const myAuto=!!(me&&me.auto);
-   if(myAuto!==S.auto){S.auto=myAuto;const ab=$('autoBtn');if(ab)ab.innerHTML=S.auto?'<span class="ic">🤖</span>取消':'<span class="ic">🤖</span>托管';}}
-  $('roomInfo').textContent=`房间号 ${v.code} · 第${v.round}/${v.opts.rounds||'不限'}局 · ${v.opts.decks}副牌`;
-  $('wmRules').textContent='新化炸弹 '+ruleText(v.opts);
+   if(myAuto!==S.auto){S.auto=myAuto;const ab=$('autoBtn');if(ab)ab.innerHTML='<span class="ic">▶</span>';ab.classList.toggle('on',S.auto);ab.title=S.auto?'托管中，点取消':'托管';}}
+  $('roomInfo').textContent=`${v.code} · ${v.round}/${v.opts.rounds||'不限'}局 · ${v.opts.decks}副`;
+  $('wmRules').textContent='';
   {const ps=v.pointStats||{playedPoints:0,deskPoints:v.trick?v.trick.points||0:0};
-   $('deskScore').innerHTML=`已出分 <span class="dsNum playedNum">${ps.playedPoints}</span> | 桌面分 <span class="dsNum deskNum">${ps.deskPoints}</span> <span class="more">›</span>`;}
+   $('deskScore').innerHTML=`已出 <span class="dsNum playedNum">${ps.playedPoints}</span> | 桌面 <span class="dsNum deskNum">${ps.deskPoints}</span>`;}
   // 左上记分表格子版：顶部局内队伍分，下面四人个人结算分(历史总分)/抓分/喜；抓分只比输赢不进结算分
   if(v.teamInfo&&v.teamInfo.length){
     const myT=v.teams?v.teams.findIndex(t=>t.includes(v.mySeat)):-1;
     const myTeamSeats=myT>=0?v.teams[myT]:[];
     const fmt=n=>(n>0?'+':'')+n;
-    const teamLine=v.teamInfo.map((t,i)=>`${esc(t.names.join('+'))} <span class="ts ${t.roundScore>0?'pos':t.roundScore<0?'neg':''}" style="color:${t.roundScore>0?'#ffd94d':t.roundScore<0?'#7ee2a8':'#dff6fa'}">${t.roundScore}</span>`).join(' : ');
-    $('scoreTable').innerHTML=`<div class="teamBar" onclick="showScore()" title="点开记分器">局内 ${teamLine}</div>`+
-      '<table onclick="showScore()" title="点开记分器"><tr><th>玩家</th><th>结算分</th><th>抓分</th><th>喜</th></tr>'+
+    const myScore=myT>=0&&v.teamInfo[myT]?v.teamInfo[myT].roundScore:0;
+    const foeScore=v.teamInfo.filter((t,i)=>i!==myT).reduce((a,t)=>a+t.roundScore,0);
+    $('scoreTable').innerHTML=
+      '<table onclick="showScore()" title="点开记分器"><tr><th></th><th>结算</th><th>抓</th><th>喜</th></tr>'+
       v.players.map(pl=>{const settle=(pl.historyTotal??pl.total)||0,cap=(pl.roundCaptured??pl.captured)||0,xi=(pl.roundXi??pl.xi)||0;
-        return `<tr class="${myTeamSeats.includes(pl.seat)?'myteam':''}"><td class="nm">${esc(pl.name)}${pl.seat===v.mySeat?'(我)':''}</td><td class="settle ${settle>0?'pos':settle<0?'neg':'zero'}">${fmt(settle)}</td><td class="cap${cap?'':' zero'}">${cap}</td><td class="xi${xi?'':' zero'}">${xi}喜</td></tr>`;}).join('')+'</table>';
+        return `<tr class="${myTeamSeats.includes(pl.seat)?'myteam':''}"><td class="nm">${esc(pl.name)}</td><td class="settle ${settle>0?'pos':settle<0?'neg':'zero'}">${fmt(settle)}</td><td class="cap${cap?'':' zero'}">${cap}</td><td class="xi${xi?'':' zero'}">${xi}</td></tr>`;}).join('')+'</table>'+
+      `<div class="teamLine" onclick="showScore()" title="点开记分器">我方 ${myScore} : ${foeScore} 对方</div>`;
   }else{
     // 未分组（切牌/问包庄阶段）：玩家/历史总分两列（2026-12-21用户明确说别改，保持原样）
     const fmt2=n=>(n>0?'+':'')+n;
@@ -1543,7 +1571,7 @@ function render(v){fillAvatars(v);
   }
   for(const rel of [0,1,2,3]){const el=$('seat'+rel);if(el&&!v.players.some(p=>relSeat(p.seat)===rel))el.innerHTML='';}
   const aSeat=activeSeat(v);
-  $('phaseInfo').textContent=(turnText(v)||{lobby:'等待开局',settled:'结算'}[v.phase]||'')+(v.ming?` · 明牌${cardName(v.ming)}`:'');
+  $('phaseInfo').textContent=v.ming?`明牌 ${cardName(v.ming)}`:'';
   // 轮次变化：记思考起点，轮到自己震动一下
   const tKey=v.round+'|'+v.phase+'|'+aSeat+'|'+(v.trick?v.trick.plays.length+(v.trick.lastAction?v.trick.lastAction.kind+v.trick.lastAction.seat:'')+'|'+(v.trick.passes||[]).join(','):'');
   if(tKey!==S.turnKey){const first=S.turnKey===null;S.turnKey=tKey;S.turnSince=Date.now();
@@ -1552,25 +1580,24 @@ function render(v){fillAvatars(v);
   const th=$('turnHint');th.textContent=turnText(v)?turnText(v)+(secs>=3?' · 思考'+secs+'秒':''):'';
   th.className=aSeat!=null&&aSeat===v.mySeat?'mine':'';
   $('handwrap').className=aSeat!=null&&aSeat===v.mySeat?'myturn':'';
-  $('gestureHint').textContent=v.phase==='cut'?'': '点牌选/取消 · 横滑选多叠 · 上滑多选下滑少选 · 点标签全选';
+  $('gestureHint').textContent='';
   const myPlay=v.phase==='play'&&v.turn===v.mySeat;
   $('controls').className=myPlay?'show':'';
   document.querySelectorAll('#controls button').forEach(b=>b.disabled=!myPlay);
   // 最后一手抓尾分：管上才抓得到，也可以不要（不要桌面分归上家）
   $('passBtn').style.display='';
-  if(v.tailGrab&&v.tailGrab.seat===v.mySeat)$('gestureHint').textContent='最后一手抓尾分：管上抓桌面分+这手分，管不上或不要桌面分归上家（点提示自动选管上抓分最多的一手）';
   // 提前结束按钮：达到包赢条件才出，只给包赢队伍看，点了才结算（不自动结束）
   const myTeamIdx=v.teams?v.teams.findIndex(t=>t.includes(v.mySeat)):-1;
   $('earlyBtn').style.display=(v.phase==='play'&&v.earlyEnd&&myTeamIdx===v.earlyEnd.winTeam)?'':'none';
   for(const p of v.players){const rel=relSeat(p.seat);
     const el=$('seat'+rel);const team=v.teams?v.teams.findIndex(t=>t.includes(p.seat)):-1;
     const myTeam=v.teams?v.teams.findIndex(t=>t.includes(v.mySeat)):-1;
-    el.className='seat'+(aSeat===p.seat?' turn':'');
+    const relCls=rel===0?' rel-mine':(team>=0&&myTeam>=0?(team===myTeam?' rel-mate':' rel-foe'):'');
+    el.className='seat'+relCls+(aSeat===p.seat?' turn':'');
     const cnt=p.finished?'第'+p.finished+'名':(v.phase==='cut'?'':p.handCount==null?'?':p.handCount);
-    // 王明摆：4副带王时座位显示当前手里王数，已算王喜一并标出（抓到就算，分开打也保留）
-    const jk=(v.opts.decks===4&&v.opts.jokers&&p.jokers!=null)?`<span class="jokerPill">王×${p.jokers}${p.jokerXi?`·王喜${p.jokerXi}`:''}</span>`:'';
-    const xp=(v.opts.xi!==false&&(p.roundXi??p.xi))?`<span class="xiPill">喜${p.roundXi??p.xi}</span>`:'';
-    el.innerHTML=`<div class="avatar">${p.avatar?`<img src="${p.avatar}" alt="">`:esc(p.name[0]||'?')}${cnt!==''?`<span class="countbadge">${typeof cnt==='number'?'余'+cnt:cnt}</span>`:''}</div>${aSeat===p.seat?`<div><span class="turntag">${turnTagText(v)}</span></div>`:''}<div class="pname"><span class="nameplate"><span class="npName">${esc(p.name)}${rel===0?'(我)':''}${team>=0&&rel!==0?(team===myTeam?'·队友':'·对手'):''}</span><br><span class="npStat">本局抓分 <b class="capNum">${p.captured}</b>${xp}${jk}</span></span></div>`;}
+    // 王明摆保留（规则要求人人看得见王数）；其余名牌只留名字+余牌数
+    const jk=(v.opts.decks===4&&v.opts.jokers&&p.jokers!=null)?`<span class="jokerPill">王×${p.jokers}</span>`:'';
+    el.innerHTML=`<div class="avatar">${p.avatar?`<img src="${p.avatar}" alt="">`:esc(p.name[0]||'?')}</div><div class="pname"><span class="nameplate"><span class="npName">${esc(p.name)}</span>${cnt!==''?`<span class="npCnt">${cnt}</span>`:''}${jk}</span></div>`;}
   $('board').className='phase-'+v.phase;
   $('log').textContent=v.log[v.log.length-1]||'';
   // 桌面出牌：本轮内没不要的人最近一手保留在各自位置；谁点了不要，他自己之前那手隐藏、只留“不要”标；
@@ -1588,7 +1615,7 @@ function render(v){fillAvatars(v);
       let pw=Math.min(36,th*.095,maxW/(1+Math.max(0,pl.cards.length-1)*.64));
       if(pl.seat===latestSeat)pw=Math.min(pw+2,38,maxW/(1+Math.max(0,pl.cards.length-1)*.64));
       z.style.setProperty('--pw',Math.max(18,Math.floor(pw))+'px');
-      z.innerHTML=`${(rel===1||rel===3)?`<div class="who">${esc(v.players[pl.seat].name)}</div>`:''}<span class="played">${pl.cards.map(c=>`<span class="mini ${cardCls(c)}">${cardFace(c)}</span>`).join('')}</span>`;
+      z.innerHTML=`<span class="played">${pl.cards.map(c=>`<span class="mini ${cardCls(c)}">${cardFace(c)}</span>`).join('')}</span>`;
     }
     for(const seat of v.trick.passes||[]){
       const rel=relSeat(seat);const z=$('pz'+rel);
@@ -1638,17 +1665,17 @@ function renderHand(v){
   $('hand').className=S.horizontal?'horizontal':'';
   const gw=S.horizontal?[...groups.values()].reduce((a,cs)=>a+1+(cs.length-1)*.42,0):groups.size;
   const tw=$('table').clientWidth||innerWidth, th=$('table').clientHeight||innerHeight;
-  const cw=Math.max(18,Math.min(52,Math.floor((tw-120)/Math.max(1,gw))-7,Math.floor(th*.30/1.38)));
-  const maxN=Math.max(1,...[...groups.values()].map(cs=>cs.length));
+  // 参考视频量测(1560x720):牌宽约110(7%屏宽)高约160,列距约3px;
+  // 非炸弹叠(<=3张)每张露出约48px=44%牌宽(点数花色看全),炸弹叠(4+)露出约17px=16%牌宽细条
+  const cw=Math.max(18,Math.min(62,Math.floor(tw*.80/Math.max(1,gw))-3,Math.floor(th*.34/1.38)));
   const cardH=cw*1.38;
-  // 竖叠每张露出约6-8px；堆叠总高封顶约38%屏高
-  const wantStep=Math.max(6,Math.min(8,cw*.14));
-  const maxExtra=Math.max(36,th*.38-cardH);
-  const step=maxN>1?Math.max(6,Math.min(wantStep,maxExtra/(maxN-1))):wantStep;
+  const stackStep=n=>{if(n<=1)return cw*.44;
+    const want=n>=4?cw*.16:cw*.44;
+    return Math.max(6,Math.min(want,(th*.30)/(n-1)));};
   $('hand').style.setProperty('--cw',cw+'px');
-  $('hand').style.setProperty('--step',step+'px');
+  $('hand').style.setProperty('--step',stackStep(3)+'px');
   $('hand').innerHTML=[...groups.entries()].map(([rank,cs])=>{const selN=cs.filter(c=>S.selected.has(c.id)).length;return `
-    <div class="stack" data-rank="${rank}"><div class="cards">${cs.slice().sort((a,b)=>(jokerKind(b)==='big')-(jokerKind(a)==='big')).map(c=>`<div class="pcard ${cardCls(c)} ${S.selected.has(c.id)?'sel':''}" data-id="${c.id}">${cardFace(c)}</div>`).join('')}</div>
+    <div class="stack" data-rank="${rank}" style="--step:${stackStep(cs.length).toFixed(1)}px"><div class="cards">${cs.slice().sort((a,b)=>(jokerKind(b)==='big')-(jokerKind(a)==='big')).map(c=>`<div class="pcard ${cardCls(c)} ${S.selected.has(c.id)?'sel':''}" data-id="${c.id}">${cardFace(c)}</div>`).join('')}</div>
     ${selN?`<div class="selcount">已选${selN}</div>`:''}
     ${cs.length>=4?`<div class="bombtag" style="background:${TAGCOLOR[cs.length]||'#9333ea'}" onclick="toggleStack(${rank})">${cs.length}张</div>`:''}</div>`;}).join('');
 }
@@ -1763,7 +1790,7 @@ async function earlyEnd(){const ee=S.view&&S.view.earlyEnd;if(!ee)return;
   await act('/api/earlyEnd');}
 async function hint(){const j=await api('/api/hint',{code:S.code,playerId:S.playerId});
   S.selected=new Set(j.cardIds||[]);$('msg').textContent=j.cardIds&&j.cardIds.length?(S.view&&S.view.tailGrab?'已选管上抓分最多的一手':'已智能选牌'):'没有能管的牌，建议不要';renderHand(S.view);}
-async function toggleAuto(){S.auto=!S.auto;$('autoBtn').innerHTML=S.auto?'<span class="ic">🤖</span>取消':'<span class="ic">🤖</span>托管';await act('/api/auto',{auto:S.auto});}
+async function toggleAuto(){S.auto=!S.auto;{const ab=$('autoBtn');ab.innerHTML='<span class="ic">▶</span>';ab.classList.toggle('on',S.auto);ab.title=S.auto?'托管中，点取消':'托管';};await act('/api/auto',{auto:S.auto});}
 function closeModal(){S.modalKind=null;$('modal').style.display='none';}
 function esc(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 // SCORE-LOGIC-START（纯逻辑，可抽出单测）
