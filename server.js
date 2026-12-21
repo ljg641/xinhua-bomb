@@ -47,8 +47,7 @@ function startRound(room){
   const perHand=deck.length/4; // 每人张数与4人局一致，2人局只发一半牌
   deck=deck.slice(0,perHand*room.opts.players);
   room.players.forEach(p=>{p.hand=[];p.captured=0;p.finished=0;});
-  deck.forEach((c,i)=>room.players[i%room.opts.players].hand.push(c));
-  room.players.forEach(p=>E.sortHand(p.hand));
+  room.deck=deck; // 先切牌翻明牌，切完才发牌，切牌阶段手里没牌
   room.phase='cut';room.cutter=room.round===1?0:(room.lastUpstreamSeat??0);
   room.ming=null;room.banker=null;room.teams=null;room.trick=null;room.turn=null;
   room.xiEvents=[];room.finishOrder=[];room.settlement=null;room.lastPlay=null;
@@ -59,6 +58,9 @@ function doCut(room){
   const r=E.RANKS[Math.floor(Math.random()*E.RANKS.length)];
   const s=E.SUITS[Math.floor(Math.random()*4)];
   room.ming={rank:r,suit:s};
+  // 切完发牌
+  (room.deck||[]).forEach((c,i)=>room.players[i%room.opts.players].hand.push(c));
+  room.players.forEach(p=>E.sortHand(p.hand));room.deck=null;
   room.mingHolders=room.players.filter(p=>p.hand.some(c=>c.rank===r&&c.suit===s)).map(p=>p.seat);
   if(room.opts.players===2){ // 2人1v1：不包庄不分组，拿到明牌者先出
     room.teams=[[0],[1]];room.leaderSeat=room.mingHolders[0]??room.cutter;
@@ -194,7 +196,7 @@ function settle(room){
   room.teams[loseTeam].forEach(seat=>room.stats[room.players[seat].id].lose++);
   room.players.forEach((p,i)=>{room.scores[p.id]+=deltas[i];});
   room.settlement={finishOrder:room.finishOrder,teamCaptured,teamScore,winTeam,deltas,notes,
-    xiEvents:room.xiEvents,players:room.players.map(p=>({name:p.name,captured:p.captured,finished:p.finished,total:room.scores[p.id],stats:room.opts.stats?room.stats[p.id]:undefined}))};
+    xiEvents:room.xiEvents,players:room.players.map(p=>({name:p.name,captured:p.captured,finished:p.finished,total:room.scores[p.id],xi:room.xiEvents.filter(e=>e.seat===p.seat).reduce((s,e)=>s+e.pts,0),stats:room.opts.stats?room.stats[p.id]:undefined}))};
   room.phase='settled';
   room.log.push('本局结算');
 }
@@ -254,6 +256,7 @@ function view(room,playerId){
     players:room.players.map(p=>({name:p.name,isBot:p.isBot,seat:p.seat,avatar:p.avatar||null,
       handCount:(room.opts.showRemain||p.id===playerId)?p.hand.length:null,
       captured:p.captured,finished:p.finished,auto:p.auto,total:room.scores[p.id],
+      xi:(room.xiEvents||[]).filter(e=>e.seat===p.seat).reduce((s,e)=>s+e.pts,0),
       stats:room.opts.stats?room.stats[p.id]:undefined,
       hand:p.id===playerId?p.hand:undefined}))};
 }

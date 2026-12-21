@@ -15,7 +15,11 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 .card label{display:block;margin:10px 0 4px;color:#cdeeda}
 #table{display:none;height:100vh;height:100dvh;flex-direction:column;background:radial-gradient(ellipse at center,#116149,#07271d);overflow:hidden;touch-action:none;position:relative}
 #topbar{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:2px 8px;font-size:12px;height:30px;flex:none;white-space:nowrap}
-#topbar button{padding:3px 10px;font-size:12px;border-radius:12px}
+#topbar button{padding:3px 7px;font-size:12px;border-radius:12px}
+#topbar>span:last-child{flex:none;display:flex;gap:4px}
+#phaseInfo{overflow:hidden;text-overflow:ellipsis}
+#modal tr.me td{background:rgba(255,215,0,.18);color:#ffd700;font-weight:700}
+#modal .scoreNote{font-size:12px;color:#9fd8b4;text-align:center}
 #roomInfo{overflow:hidden;text-overflow:ellipsis}
 #phaseInfo{color:#ffd700}
 #ruleInfo{font-size:10px;color:#9fd8b4;padding:0 8px;height:14px;line-height:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
@@ -31,7 +35,15 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 #seat2{top:2px;left:50%;transform:translateX(-50%)}
 #seat1{right:4px;top:34%}#seat3{left:4px;top:34%}
 #center{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;z-index:1;width:min(46%,380px);text-align:center}
-#center button{padding:8px 22px;font-size:16px}
+#center button{padding:8px 22px;font-size:16px;white-space:nowrap}
+#actionArea{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
+/* 切牌/包庄等中央操作：移到对家信息下方、手牌上方的空白区，层级最高不被遮 */
+#center:has(#actionArea:not(:empty)){top:auto;bottom:6px;transform:translateX(-50%);z-index:12;pointer-events:none}
+#center:has(#actionArea:not(:empty)) #log{display:none}
+#center:has(#actionArea:not(:empty)) button{pointer-events:auto;position:relative;z-index:13;box-shadow:0 2px 10px rgba(0,0,0,.55)}
+#board.phase-cut #seat2 .seatinfo,#board.phase-bao #seat2 .seatinfo{display:none}
+#board.phase-cut #seat2 .turntag,#board.phase-bao #seat2 .turntag{display:none}
+.cardback{width:36px;height:50px;border-radius:5px;background:repeating-linear-gradient(45deg,#14532d,#14532d 4px,#0b3d2e 4px,#0b3d2e 8px);border:2px solid #d4af37;margin:0 -8px;flex:none}
 #log{font-size:12px;color:#cdeeda;text-align:center;min-height:16px;text-shadow:0 1px 2px #000}
 .playzone{position:absolute;z-index:2}
 .playzone .who{font-size:10px;color:#cdeeda}
@@ -81,12 +93,44 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 .optrow .lab{width:76px;color:#cdeeda;font-size:14px;flex:none}
 .chip{background:#0b3d2e;color:#cdeeda;border:1px solid #2f7d4f;border-radius:16px;padding:6px 12px;font-size:14px}
 .chip.on{background:#c0392b;color:#fff;border-color:#c0392b}
+
+/* ===== 桌面布局（参考同类牌桌，自有配色） ===== */
+#table{background:radial-gradient(ellipse at 50% 42%,#1a7d8c 0%,#116273 45%,#0a4252 100%)}
+#topbar{justify-content:center;gap:14px;font-size:13px}
+#roomInfo{font-weight:700}#deskScore{background:rgba(0,0,0,.35);border-radius:10px;padding:1px 12px;color:#ffe9a8;font-weight:700}
+#ruleInfo{display:none}
+#watermark{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);text-align:center;z-index:0;pointer-events:none;width:70%}
+#watermark .big{font-size:min(64px,11vh);font-weight:900;letter-spacing:8px;color:rgba(4,40,50,.45);font-family:"STKaiti","KaiTi",serif}
+#watermark .rules{font-size:11px;color:rgba(220,245,248,.55);margin-top:2px;line-height:1.5}
+#scoreTable{position:absolute;left:6px;top:34px;z-index:5;background:rgba(3,32,42,.55);border:1px solid rgba(160,220,230,.35);border-radius:6px;font-size:11px}
+#scoreTable table{border-collapse:collapse}
+#scoreTable th,#scoreTable td{padding:1px 7px;text-align:center;border-bottom:1px solid rgba(160,220,230,.18);line-height:15px}
+#scoreTable th{color:#bfe8ef;font-weight:600}
+#scoreTable td.pos{color:#ffd94d}#scoreTable td.neg{color:#7ee2a8}
+#scoreTable tr.me td{background:rgba(255,217,77,.16);font-weight:700}
+.seat{width:86px}
+.seat .avatar{width:40px;height:40px;font-size:17px;position:relative}
+.countbadge{position:absolute;left:-16px;top:2px;background:rgba(0,0,0,.55);color:#fff;font-size:10px;border-radius:3px;padding:0 3px;line-height:14px}
+.nameplate{display:inline-block;background:rgba(3,32,42,.65);border-radius:4px;padding:0 7px;margin-top:2px;line-height:15px}
+#seat2{top:4px;left:auto;right:64px;transform:none}
+#seat1{right:58px;top:38%}
+#seat3{left:6px;top:58%}
+#seat0{left:6px;bottom:4px;top:auto}
+#pz2{top:10px}
+#pz1{right:150px}
+#pz3{left:100px}
+#sideBtns{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;z-index:6}
+#sideBtns button{width:44px;height:44px;border-radius:50%;padding:0;font-size:10px;line-height:1.15;background:rgba(10,70,88,.85);color:#dff6fa;border:1px solid rgba(160,220,230,.5);box-shadow:0 2px 6px rgba(0,0,0,.4)}
+#sideBtns button .ic{display:block;font-size:16px;line-height:1.1}
+#handwrap{background:transparent;padding-right:54px;padding-left:58px}
+#hand{padding-top:14px}
 </style></head><body>
 <div id="lobby">
   <h1>新化炸弹</h1><div class="sub">免费版 · 无钻石房卡 · 房间号联网</div>
   <div class="card">
     <label>你的名字</label><input id="name" value="玩家">
     <p style="margin-top:10px;display:flex;align-items:center;gap:10px"><img id="avatarPreview" alt="头像"><button class="btn2" type="button" onclick="document.getElementById('avatarFile').click()">上传头像</button><span id="avatarMsg" style="font-size:12px;color:#cdeeda"></span><input id="avatarFile" type="file" accept="image/*" style="display:none" onchange="pickAvatar(this)"></p>
+    <p style="margin-top:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button class="btn2" type="button" onclick="document.getElementById('bgFile').click()">上传桌面背景</button><button class="btn2" type="button" id="bgReset" onclick="resetBg()" style="display:none">恢复默认背景</button><span id="bgMsg" style="font-size:12px;color:#cdeeda"></span><input id="bgFile" type="file" accept="image/*" style="display:none" onchange="pickBg(this)"></p>
     <div id="optBox"></div>
     <p style="margin-top:14px"><button class="btn" style="width:100%" onclick="createRoom()">开房</button></p>
   </div>
@@ -102,13 +146,18 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 
 <div id="table">
   <div id="rotate" onclick="goLandscape()">点这里自动横屏全屏</div>
-  <div id="topbar"><span id="roomInfo"></span><span id="phaseInfo"></span>
-    <span><button class="btn2" onclick="toggleLayout()">横排/竖排</button>
-    <button class="btn2" id="autoBtn" onclick="toggleAuto()">托管</button>
-    <button class="btn2" onclick="leaveRoom()">退出牌局</button></span></div>
+  <div id="topbar"><span id="roomInfo"></span><span id="deskScore">桌面分:0</span><span id="phaseInfo"></span></div>
   <div id="ruleInfo"></div>
+  <div id="scoreTable"></div>
   <div id="board">
-    <div class="seat" id="seat2"></div><div class="seat" id="seat1"></div><div class="seat" id="seat3"></div>
+    <div id="watermark"><div class="big">新化炸弹</div><div class="rules" id="wmRules"></div></div>
+    <div class="seat" id="seat2"></div><div class="seat" id="seat1"></div><div class="seat" id="seat3"></div><div class="seat" id="seat0"></div>
+    <div id="sideBtns">
+      <button onclick="toggleLayout()"><span class="ic">⇄</span>横竖</button>
+      <button id="autoBtn" onclick="toggleAuto()"><span class="ic">🤖</span>托管</button>
+      <button onclick="showScore()"><span class="ic">☰</span>记分</button>
+      <button onclick="leaveRoom()"><span class="ic">⎋</span>退出</button>
+    </div>
     <div class="playzone" id="pz2"></div><div class="playzone" id="pz1"></div><div class="playzone" id="pz3"></div><div class="playzone" id="pz0"></div><div id="center"><div id="log"></div><div id="actionArea"></div></div>
   </div>
   <div id="handwrap">
@@ -134,7 +183,7 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 </div>
 
 <script>
-let S={code:null,playerId:null,view:null,selected:new Set(),horizontal:false,auto:false,pollTimer:null,pendingSession:null,turnKey:null,turnSince:0};
+let S={code:null,playerId:null,view:null,selected:new Set(),horizontal:false,auto:false,pollTimer:null,pendingSession:null,turnKey:null,turnSince:0,modalKind:null};
 const SESSION_KEY='xh_session';
 function saveSession(){try{localStorage.setItem(SESSION_KEY,JSON.stringify({code:S.code,playerId:S.playerId,name:$('name').value}));}catch(e){}}
 function loadSession(){try{return JSON.parse(localStorage.getItem(SESSION_KEY)||'null');}catch(e){return null;}}
@@ -177,6 +226,25 @@ function pickAvatar(input){const f=input.files&&input.files[0];if(!f)return;cons
   img.onerror=()=>{$('avatarMsg').textContent='图片读不了，换一张试试';URL.revokeObjectURL(url);};
   img.src=url;}
 showAvatar();
+// 桌面背景：自己上传，只影响自己屏幕，存 localStorage
+let myBg=null;try{myBg=localStorage.getItem('xhb_bg')||null;}catch(e){}
+function applyBg(){const t=$('table');
+  if(myBg){t.style.backgroundImage='url('+myBg+')';t.style.backgroundSize='cover';t.style.backgroundPosition='center';}
+  else{t.style.backgroundImage='';}
+  const r=$('bgReset');if(r)r.style.display=myBg?'':'none';
+  const m=$('bgMsg');if(m)m.textContent=myBg?'已设置自定义背景':'默认青蓝桌面';}
+function pickBg(input){const f=input.files&&input.files[0];if(!f)return;const img=new Image();const url=URL.createObjectURL(f);
+  img.onload=()=>{try{const W=1280,H=Math.round(1280*img.height/img.width)||720;
+    const c=document.createElement('canvas');c.width=W;c.height=Math.min(H,1280);const x=c.getContext('2d');
+    x.drawImage(img,0,0,c.width,c.height);
+    let q=.8,data=c.toDataURL('image/jpeg',q);while(data.length>900000&&q>.3){q-=.1;data=c.toDataURL('image/jpeg',q);}
+    myBg=data;try{localStorage.setItem('xhb_bg',data);}catch(e){$('bgMsg').textContent='图片太大存不下，换小一点的';}
+    applyBg();
+  }catch(e){$('bgMsg').textContent='背景处理失败，换一张试试';}URL.revokeObjectURL(url);input.value='';};
+  img.onerror=()=>{$('bgMsg').textContent='图片读不了，换一张试试';URL.revokeObjectURL(url);};
+  img.src=url;}
+function resetBg(){myBg=null;try{localStorage.removeItem('xhb_bg');}catch(e){}applyBg();}
+applyBg();
 async function createRoom(){const j=await api('/api/create',{name:$('name').value,opts:OPTS,avatar:myAvatar});
   if(j.error){alert(j.error);return;}S.code=j.code;S.playerId=j.playerId;saveSession();enter(j.view);}
 async function joinRoom(){const j=await api('/api/join',{code:$('joinCode').value.trim(),name:$('name').value,avatar:myAvatar});
@@ -216,8 +284,11 @@ function turnText(v){const a=activeSeat(v);if(a==null||!v.players[a])return '';
 function turnTagText(v){return v.phase==='cut'?'切牌中':v.phase==='bao'?'选包庄':'出牌中';}
 function render(v){S.view=v;
   $('roomInfo').textContent=`房间号 ${v.code} · 第${v.round}/${v.opts.rounds||'不限'}局 · ${v.opts.decks}副牌`;
-  $('ruleInfo').textContent=ruleText(v.opts);
-  for(const rel of [1,2,3]){const el=$('seat'+rel);if(el&&!v.players.some(p=>relSeat(p.seat)===rel))el.innerHTML='';}
+  $('wmRules').textContent='新化炸弹 '+ruleText(v.opts);
+  $('deskScore').textContent='桌面分:'+(v.trick?v.trick.points||0:0);
+  $('scoreTable').innerHTML='<table><tr><th>玩家</th><th>历史得分</th><th>本局抓分</th><th>本局喜分</th></tr>'+
+    scoreRows(v).map(r=>`<tr class="${r.me?'me':''}"><td>${esc(r.name)}</td><td class="${r.total>0?'pos':r.total<0?'neg':''}">${r.total}</td><td>${r.captured}</td><td>${r.xi}</td></tr>`).join('')+'</table>';
+  for(const rel of [0,1,2,3]){const el=$('seat'+rel);if(el&&!v.players.some(p=>relSeat(p.seat)===rel))el.innerHTML='';}
   const aSeat=activeSeat(v);
   $('phaseInfo').textContent=(turnText(v)||{lobby:'等待开局',settled:'结算'}[v.phase]||'')+(v.ming?` · 明牌${v.ming.suit}${label(v.ming.rank)}`:'');
   // 轮次变化：记思考起点，轮到自己震动一下
@@ -231,13 +302,13 @@ function render(v){S.view=v;
   const myPlay=v.phase==='play'&&v.turn===v.mySeat;
   $('controls').className=myPlay?'show':'';
   document.querySelectorAll('#controls button').forEach(b=>b.disabled=!myPlay);
-  for(const p of v.players){const rel=relSeat(p.seat);if(rel===0)continue;
+  for(const p of v.players){const rel=relSeat(p.seat);
     const el=$('seat'+rel);const team=v.teams?v.teams.findIndex(t=>t.includes(p.seat)):-1;
     const myTeam=v.teams?v.teams.findIndex(t=>t.includes(v.mySeat)):-1;
     el.className='seat'+(aSeat===p.seat?' turn':'');
-    el.innerHTML=`<div class="avatar">${p.avatar?`<img src="${p.avatar}" alt="">`:p.name[0]}</div>${aSeat===p.seat?`<div><span class="turntag">${turnTagText(v)}</span></div>`:''}<div class="pname">${p.name}${p.isBot?'(电脑)':''}${team>=0?(team===myTeam?' · 队友':' · 对手'):''}</div>
-      <div>${p.finished?'第'+p.finished+'名':(p.handCount==null?'余牌隐藏':p.handCount+'张')} · 捡${p.captured}分 · 总${p.total}${p.stats?` · 胜${p.stats.win}负${p.stats.lose}`:''}</div>
-      ${p.revealed?`<div class="played">${p.revealed.map(c=>`<span class="mini ${(c.suit==='♥'||c.suit==='♦')?'red':''}">${label(c.rank)}${c.suit}</span>`).join('')}</div>`:''}`;}
+    const cnt=p.finished?'第'+p.finished+'名':(v.phase==='cut'?'':p.handCount==null?'?':p.handCount);
+    el.innerHTML=`<div class="avatar">${p.avatar?`<img src="${p.avatar}" alt="">`:esc(p.name[0]||'?')}${cnt!==''?`<span class="countbadge">${cnt}</span>`:''}</div>${aSeat===p.seat?`<div><span class="turntag">${turnTagText(v)}</span></div>`:''}<div class="pname"><span class="nameplate">${esc(p.name)}${rel===0?'(我)':''}${team>=0&&rel!==0?(team===myTeam?'·队友':'·对手'):''}<br>捡分:${p.captured}</span></div>`;}
+  $('board').className='phase-'+v.phase;
   $('log').textContent=v.log[v.log.length-1]||'';
   // 桌面出牌
   for(const rel of [0,1,2,3]){const z=$('pz'+rel);z.innerHTML='';z.className='playzone';}
@@ -262,19 +333,21 @@ function render(v){S.view=v;
     ((v.opts.rounds&&v.round>=v.opts.rounds)?' 已打满局数':` <button class="btn2" onclick="act('/api/next')">下一局</button>`);
   $('actionArea').innerHTML=act;
   renderHand(v);
-  if(v.phase==='settled'&&!S.settleShown){S.settleShown=true;showSettle();}
+  if(S.modalKind==='score')showScore(true);
+  if(v.phase==='settled'&&!S.settleShown){S.settleShown=true;if(S.modalKind!=='score')showSettle();}
   if(v.phase!=='settled')S.settleShown=false;
 }
 const TAGCOLOR={4:'#2563eb',5:'#16a34a',6:'#ec4899',7:'#f97316',8:'#dc2626',9:'#9333ea',10:'#ca8a04',11:'#0891b2',12:'#be185d'};
 function renderHand(v){
+  if(v.phase==='cut'){$('hand').innerHTML='<div style="display:flex;align-items:center;padding:14px 0">'+'<div class="cardback"></div>'.repeat(13)+'</div><div style="align-self:center;margin-left:14px;color:#cdeeda;font-size:13px">切牌翻明牌后发牌</div>';return;}
   const me=v.players[v.mySeat];const hand=me&&me.hand?me.hand:[];
   const groups=new Map();for(const c of hand){if(!groups.has(c.rank))groups.set(c.rank,[]);groups.get(c.rank).push(c);}
   $('hand').className=S.horizontal?'horizontal':'';
   const gw=S.horizontal?[...groups.values()].reduce((a,cs)=>a+1+(cs.length-1)*.42,0):groups.size;
   const tw=$('table').clientWidth||innerWidth, th=$('table').clientHeight||innerHeight;
-  const cw=Math.max(18,Math.min(52,Math.floor((tw-16)/Math.max(1,gw))-2,Math.floor(th*.26/1.38)));
+  const cw=Math.max(18,Math.min(64,Math.floor((tw-120)/Math.max(1,gw))-2,Math.floor(th*.30/1.38)));
   const maxN=Math.max(1,...[...groups.values()].map(cs=>cs.length));
-  const cardH=cw*1.38, stackMax=th*.34;
+  const cardH=cw*1.38, stackMax=th*.40;
   const step=maxN>1?Math.max(5,Math.min(cw*.40,(stackMax-cardH)/(maxN-1))):cw*.40;
   $('hand').style.setProperty('--cw',cw+'px');
   $('hand').style.setProperty('--step',step+'px');
@@ -348,15 +421,32 @@ async function play(){const j=await act('/api/play',{cardIds:[...S.selected]});i
 async function pass(){await act('/api/pass');}
 async function hint(){const j=await api('/api/hint',{code:S.code,playerId:S.playerId});
   S.selected=new Set(j.cardIds||[]);$('msg').textContent=j.cardIds&&j.cardIds.length?'已智能选牌':'没有能管的牌，建议不要';renderHand(S.view);}
-async function toggleAuto(){S.auto=!S.auto;$('autoBtn').textContent=S.auto?'取消托管':'托管';await act('/api/auto',{auto:S.auto});}
-function showSettle(){const s=S.view.settlement;if(!s)return;
+async function toggleAuto(){S.auto=!S.auto;$('autoBtn').innerHTML=S.auto?'<span class="ic">🤖</span>取消':'<span class="ic">🤖</span>托管';await act('/api/auto',{auto:S.auto});}
+function closeModal(){S.modalKind=null;$('modal').style.display='none';}
+function esc(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+// SCORE-LOGIC-START（纯逻辑，可抽出单测）
+function scoreRows(v){return v.players.map(p=>({name:p.name,seat:p.seat,isBot:!!p.isBot,me:p.seat===v.mySeat,
+  total:p.total||0,captured:p.captured||0,xi:p.xi||0,
+  win:p.stats?p.stats.win:null,lose:p.stats?p.stats.lose:null,
+  banker:v.banker!=null&&v.banker===p.seat}));}
+// SCORE-LOGIC-END
+function showScore(refresh){const v=S.view;if(!v)return;S.modalKind='score';
+  const rows=scoreRows(v),hasStats=rows.some(r=>r.win!=null),hasXi=v.opts.xi!==false;
+  $('modalBox').innerHTML=`<h3 style="text-align:center">记分器 · 第${v.round}/${v.opts.rounds||'不限'}局</h3>
+  <table><tr><th>玩家</th><th>总分</th>${hasStats?'<th>胜/负</th>':''}<th>本局捡分</th>${hasXi?'<th>本局喜分</th>':''}</tr>
+  ${rows.map(r=>`<tr class="${r.me?'me':''}"><td>${esc(r.name)}${r.isBot?'(电脑)':''}${r.me?'（我）':''}${r.banker?' · 包庄':''}</td><td>${r.total>0?'+':''}${r.total}</td>${hasStats?`<td>${r.win}胜/${r.lose}负</td>`:''}<td>${r.captured}</td>${hasXi?`<td>${r.xi}喜</td>`:''}</tr>`).join('')}</table>
+  <p class="scoreNote">${v.phase==='settled'?'本局已结算，总分已更新':'对局中实时更新，结算后总分自动更新'}</p>
+  <p style="margin-top:12px;text-align:center"><button class="btn" onclick="closeModal()">关闭</button></p>`;
+  $('modal').style.display='flex';}
+function showSettle(){const s=S.view.settlement;if(!s)return;S.modalKind='settle';
   $('modalBox').innerHTML=`<h3>本局结算</h3>
   <table><tr><th>玩家</th><th>名次</th><th>捡分</th><th>本局</th><th>总分</th></tr>
   ${s.players.map((p,i)=>`<tr><td>${p.name}${p.stats?`（胜${p.stats.win}负${p.stats.lose}）`:''}</td><td>${p.finished}</td><td>${p.captured}</td><td>${s.deltas[i]>0?'+':''}${s.deltas[i]}</td><td>${p.total}</td></tr>`).join('')}</table>
   <p>${s.notes.join('；')}；两队捡分 ${s.teamCaptured.join(' : ')}（含上游奖40后 ${s.teamScore.join(' : ')}）</p>
   <p>喜分：${s.xiEvents.length?s.xiEvents.map(e=>`${S.view.players[e.seat].name} ${e.count}个${label(e.rank)} ${e.pts}喜`).join('；'):'无'}</p>
-  <p style="margin-top:12px"><button class="btn" onclick="document.getElementById('modal').style.display='none'">关闭</button></p>`;
+  <p style="margin-top:12px"><button class="btn" onclick="closeModal()">关闭</button></p>`;
   $('modal').style.display='flex';}
+$('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal();});
 let deferredPrompt;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;$('installBtn').style.display='';});
 $('installBtn').onclick=()=>deferredPrompt&&deferredPrompt.prompt();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js');
