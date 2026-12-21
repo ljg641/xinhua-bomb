@@ -88,6 +88,20 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 .stack .cards{display:flex;flex-direction:column}
 .pcard{background:#fff;color:#111;border:1px solid #bbb;border-radius:5px;width:var(--cw,36px);height:calc(var(--cw,36px)*1.38);
   font-size:calc(var(--cw,36px)*.42);line-height:1.05;font-weight:700;padding:1px 3px;margin-top:calc(var(--step,14px) - var(--cw,36px)*1.38);position:relative;box-sizing:border-box;overflow:hidden}
+
+/* 大小王牌面：大王红、小王黑，左上角竖排字+皇冠图（纯SVG） */
+.pcard.joker,.mini.joker{padding:2px 2px;background:linear-gradient(160deg,#fff 55%,#fdf3e3)}
+.pcard.joker.big,.mini.joker.big{color:#c0392b}
+.pcard.joker.small,.mini.joker.small{color:#222;background:linear-gradient(160deg,#fff 55%,#eceff1)}
+.jcorner{position:relative;z-index:2;display:block;width:1.05em;font-weight:900;line-height:.98;letter-spacing:0}
+.pcard .jcorner{font-size:calc(var(--cw,36px)*.34)}
+.mini .jcorner{font-size:calc(var(--pw,28px)*.36)}
+.jcorner span{display:block}
+.jart{position:absolute;right:4%;bottom:7%;width:72%;height:auto;z-index:1;pointer-events:none}
+.mini .jart{width:66%;bottom:5%}
+.mingflip .front.joker.big{color:#c0392b}.mingflip .front.joker.small{color:#222}
+.mingflip .jcorner{font-size:21px;position:absolute;left:5px;top:5px;text-align:left}
+.mingflip .jart{width:52px;right:6px;bottom:12px}
 .pcard:first-child{margin-top:0}.pcard.red{color:#c0392b}.pcard.sel{transform:translateY(-14px);outline:2px solid #ffd700;z-index:5;box-shadow:0 3px 6px rgba(0,0,0,.45)}
 #hand.horizontal .stack .cards{flex-direction:row}
 #hand.horizontal .pcard{margin-top:0;margin-left:calc(var(--cw,36px)*-.58)}
@@ -219,6 +233,14 @@ function loadSession(){try{return JSON.parse(localStorage.getItem(SESSION_KEY)||
 function clearSession(){try{localStorage.removeItem(SESSION_KEY);}catch(e){}}
 const $=id=>document.getElementById(id);
 const label=r=>r===16?'王':r===15?'2':r===14?'A':r===13?'K':r===12?'Q':r===11?'J':r;
+const jokerKind=c=>c&&c.rank===16?(c.joker||(c.id%2?'big':'small')):null; // 旧房间无joker字段时按id区分显示
+const cardName=c=>c.rank===16?(jokerKind(c)==='small'?'小王':'大王'):c.suit+label(c.rank);
+function jokerArt(kind){const main=kind==='big'?'#d4af37':'#9aa5ad',dark=kind==='big'?'#c0392b':'#333',gem=kind==='big'?'#c0392b':'#5b7a8c';
+  return `<svg class="jart" viewBox="0 0 48 38" aria-hidden="true"><path d="M5 31 L9 12 L18 22 L24 6 L30 22 L39 12 L43 31 Z" fill="${main}" stroke="${dark}" stroke-width="1.6" stroke-linejoin="round"/><circle cx="9" cy="10" r="3" fill="${gem}"/><circle cx="24" cy="5" r="3.4" fill="${gem}"/><circle cx="39" cy="10" r="3" fill="${gem}"/><rect x="5" y="31" width="38" height="4" rx="2" fill="${dark}"/><circle cx="24" cy="24" r="3" fill="${gem}"/></svg>`;}
+function cardFace(c){if(c.rank!==16)return `${label(c.rank)}<br>${c.suit}`;
+  const k=jokerKind(c);return `<span class="jcorner"><span>${k==='big'?'大':'小'}</span><span>王</span></span>${jokerArt(k)}`;}
+const cardCls=c=>c.rank===16?`joker ${jokerKind(c)}`:((c.suit==='♥'||c.suit==='♦')?'red':'');
+
 async function api(path,data){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
   const j=await r.json();if(j.error)$('msg').textContent=j.error;return j;}
 const OPTS={decks:3,rounds:8,players:4,base:1,xiMode:'mul',showRemain:true,shuffle:true,lastSplit:true,xi:true,jokers:true,four5:true,four2:true,stats:true};
@@ -237,13 +259,14 @@ const OPTDEF=[
  ['four2','4个2有喜',[[true,'开'],[false,'关']]],
  ['stats','输赢统计',[[true,'开'],[false,'关']]],
 ];
+function xiLab(k,decks){const n=decks===2?4:decks===3?5:7;return k==='four5'?`${n}个5有喜`:k==='four2'?`${n}个2有喜`:null;}
 function renderOpts(){$('optBox').innerHTML=OPTDEF.map(([k,lab,vals])=>
- `<div class="optrow"><span class="lab">${lab}</span>${vals.map(([v,t])=>
+ `<div class="optrow"><span class="lab">${xiLab(k,OPTS.decks)||lab}</span>${vals.map(([v,t])=>
   `<button type="button" class="chip${OPTS[k]===v?' on':''}" onclick="setOpt('${k}',${typeof v==='string'?"'"+v+"'":v})">${t}</button>`).join('')}</div>`).join('');}
 function setOpt(k,v){OPTS[k]=v;renderOpts();}
 renderOpts();
 function ruleText(o){const on=b=>b?'开':'关';
- return `${o.players}人 · 底分${o.base} · 余牌${on(o.showRemain)} · 洗牌${on(o.shuffle)} · 可拆${on(o.lastSplit)} · 喜分${o.xi?(o.xiMode==='mul'?'乘法':'加法'):'关'} · 四王${on(o.jokers)} · 4个5喜${on(o.four5)} · 4个2喜${on(o.four2)} · 统计${on(o.stats)}`;}
+ return `${o.players}人 · 底分${o.base} · 余牌${on(o.showRemain)} · 洗牌${on(o.shuffle)} · 可拆${on(o.lastSplit)} · 喜分${o.xi?(o.xiMode==='mul'?'乘法':'加法'):'关'} · 四王${on(o.jokers)} · ${xiLab('four5',o.decks)}${on(o.four5)} · ${xiLab('four2',o.decks)}${on(o.four2)} · 统计${on(o.stats)}`;}
 let myAvatar=null;try{myAvatar=localStorage.getItem('xhb_avatar')||null;}catch(e){}
 function showAvatar(){const im=$('avatarPreview');if(myAvatar){im.src=myAvatar;im.style.display='block';$('avatarMsg').textContent='已设置头像';}}
 function pickAvatar(input){const f=input.files&&input.files[0];if(!f)return;const img=new Image();const url=URL.createObjectURL(f);
@@ -327,7 +350,7 @@ function render(v){
     scoreRows(v).map(r=>`<tr class="${r.me?'me':''}"><td>${esc(r.name)}</td><td class="${r.total>0?'pos':r.total<0?'neg':''}">${r.total}</td><td>${r.captured}</td><td>${r.xi}</td></tr>`).join('')+'</table>';
   for(const rel of [0,1,2,3]){const el=$('seat'+rel);if(el&&!v.players.some(p=>relSeat(p.seat)===rel))el.innerHTML='';}
   const aSeat=activeSeat(v);
-  $('phaseInfo').textContent=(turnText(v)||{lobby:'等待开局',settled:'结算'}[v.phase]||'')+(v.ming?` · 明牌${v.ming.suit}${label(v.ming.rank)}`:'');
+  $('phaseInfo').textContent=(turnText(v)||{lobby:'等待开局',settled:'结算'}[v.phase]||'')+(v.ming?` · 明牌${cardName(v.ming)}`:'');
   // 轮次变化：记思考起点，轮到自己震动一下
   const tKey=v.round+'|'+v.phase+'|'+aSeat+'|'+(v.trick?v.trick.plays.length+(v.trick.lastAction?v.trick.lastAction.kind+v.trick.lastAction.seat:''):'');
   if(tKey!==S.turnKey){const first=S.turnKey===null;S.turnKey=tKey;S.turnSince=Date.now();
@@ -361,7 +384,7 @@ function render(v){
     let pw=Math.min(28,th*.07,maxW/(1+Math.max(0,pl.cards.length-1)*.45));
     if(latest)pw=Math.min(pw+2,maxW/(1+Math.max(0,pl.cards.length-1)*.45));
     z.style.setProperty('--pw',Math.max(16,Math.floor(pw))+'px');
-    z.innerHTML=`${(rel===1||rel===3)?`<div class="who">${v.players[pl.seat].name}</div>`:''}<span class="played">${pl.cards.map(c=>`<span class="mini ${(c.suit==='♥'||c.suit==='♦')?'red':''}">${label(c.rank)}<br>${c.suit}</span>`).join('')}</span>`;}
+    z.innerHTML=`${(rel===1||rel===3)?`<div class="who">${v.players[pl.seat].name}</div>`:''}<span class="played">${pl.cards.map(c=>`<span class="mini ${cardCls(c)}">${cardFace(c)}</span>`).join('')}</span>`;}
   // 动作区
   let act='';
   if(v.phase==='lobby')act=v.isHost?`<button class="btn" onclick="act('/api/start')">开局（电脑补位）</button> <button class="btn2" onclick="act('/api/addbot')">加电脑</button><div style="font-size:12px;color:#cdeeda;margin-top:6px">已加入 ${v.players.length}/${v.opts.players} 人：${v.players.map(p=>p.name+(p.isBot?'(电脑)':'')).join('、')}</div>`:'等房主开局，把房间号发给朋友';
@@ -380,8 +403,7 @@ const TAGCOLOR={4:'#2563eb',5:'#16a34a',6:'#ec4899',7:'#f97316',8:'#dc2626',9:'#
 function renderHand(v){
   if(S.cutting&&v.phase==='cut')return; // 滑动切牌中不重渲染，免得打断手势
   if(Date.now()<S.cutAnimUntil&&v.ming){ // 翻明牌动画，播完才发牌显示手牌
-    const red=v.ming.suit==='♥'||v.ming.suit==='♦';
-    $('hand').innerHTML=`<div id="cutWrap"><div class="mingflip"><div class="face back"></div><div class="face front${red?' red':''}"><span>${label(v.ming.rank)}</span><span>${v.ming.suit}</span></div></div><div id="cutHint">明牌 ${v.ming.suit}${label(v.ming.rank)}，发牌…</div></div>`;return;}
+    $('hand').innerHTML=`<div id="cutWrap"><div class="mingflip"><div class="face back"></div><div class="face front ${cardCls(v.ming)}">${v.ming.rank===16?cardFace(v.ming):`<span>${label(v.ming.rank)}</span><span>${v.ming.suit}</span>`}</div></div><div id="cutHint">明牌 ${cardName(v.ming)}，发牌…</div></div>`;return;}
   if(v.phase==='cut'){
     const mine=v.cutter===v.mySeat,N=cutDeckCount(v);
     const key=v.round+'|'+v.cutter+'|'+N+'|'+(mine?1:0);
@@ -406,7 +428,7 @@ function renderHand(v){
   $('hand').style.setProperty('--cw',cw+'px');
   $('hand').style.setProperty('--step',step+'px');
   $('hand').innerHTML=[...groups.entries()].map(([rank,cs])=>{const selN=cs.filter(c=>S.selected.has(c.id)).length;return `
-    <div class="stack" data-rank="${rank}"><div class="cards">${cs.map(c=>`<div class="pcard ${(c.suit==='♥'||c.suit==='♦')?'red':''} ${S.selected.has(c.id)?'sel':''}" data-id="${c.id}">${label(c.rank)}<br>${c.suit}</div>`).join('')}</div>
+    <div class="stack" data-rank="${rank}"><div class="cards">${cs.slice().sort((a,b)=>(jokerKind(b)==='big')-(jokerKind(a)==='big')).map(c=>`<div class="pcard ${cardCls(c)} ${S.selected.has(c.id)?'sel':''}" data-id="${c.id}">${cardFace(c)}</div>`).join('')}</div>
     ${selN?`<div class="selcount">已选${selN}</div>`:''}
     ${cs.length>=4?`<div class="bombtag" style="background:${TAGCOLOR[cs.length]||'#9333ea'}" onclick="toggleStack(${rank})">${cs.length}张</div>`:''}</div>`;}).join('');
 }

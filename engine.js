@@ -7,11 +7,11 @@ function buildDeck(decks,jokers=true){
   const cards=[];
   for(let d=0;d<decks;d++) for(const r of RANKS) for(const s of SUITS)
     cards.push({id:cardSeq++,rank:r,suit:s});
-  if(decks===4&&jokers) for(let i=0;i<8;i++) cards.push({id:cardSeq++,rank:16,suit:'王'});
+  if(decks===4&&jokers) for(let i=0;i<8;i++) cards.push({id:cardSeq++,rank:16,suit:'王',joker:i<4?'big':'small'}); // 八张王赖子：4大王4小王，规则同为赖子
   return cards;
 }
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
-function sortHand(h){h.sort((a,b)=>b.rank-a.rank||a.suit.localeCompare(b.suit));return h;}
+function sortHand(h){h.sort((a,b)=>b.rank-a.rank||((b.joker==='big')-(a.joker==='big'))||a.suit.localeCompare(b.suit));return h;}
 function countsOf(cards){const m=new Map();let j=0;for(const c of cards){if(c.rank===16)j++;else m.set(c.rank,(m.get(c.rank)||0)+1);}return{m,j};}
 // 牌型判定，返回 {type,rank,len,count} 或 null。type: single pair triple straight pairchain plane bomb
 function classify(cards,opts={}){
@@ -73,8 +73,9 @@ function xiThreshold(decks,rank,opts={}){
   if(rank===16)return decks===4?4:Infinity;
   if(rank===5||rank===15){
     let t=decks===2?4:decks===3?5:7;
-    if(decks===2&&rank===5&&opts.four5===false)t=5;
-    if(decks===2&&rank===15&&opts.four2===false)t=5;
+    // 开关关：5/2不再提前算喜，按普通牌阈值（2副5起/3副6起/4副8起）
+    if(rank===5&&opts.four5===false)t=decks===2?5:decks===3?6:8;
+    if(rank===15&&opts.four2===false)t=decks===2?5:decks===3?6:8;
     return t;
   }
   return decks===2?5:decks===3?6:8;

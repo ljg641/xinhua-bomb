@@ -63,22 +63,23 @@ function doCut(room,pos){
   const cutCard=deck[idx]||{rank:5,suit:'♠'};
   const r=cutCard.rank,s=cutCard.suit;
   room.cutPos=p;
-  room.ming={rank:r,suit:s,pos:p};
+  room.ming={rank:r,suit:s,pos:p,joker:cutCard.joker||null};
   // 切完发牌
   (room.deck||[]).forEach((c,i)=>room.players[i%room.opts.players].hand.push(c));
   room.players.forEach(p=>E.sortHand(p.hand));room.deck=null;
-  room.mingHolders=room.players.filter(p=>p.hand.some(c=>c.rank===r&&c.suit===s)).map(p=>p.seat);
+  room.mingHolders=room.players.filter(p=>p.hand.some(c=>c.rank===r&&c.suit===s&&(r!==16||c.joker===cutCard.joker))).map(p=>p.seat);
   if(room.opts.players===2){ // 2人1v1：不包庄不分组，拿到明牌者先出
     room.teams=[[0],[1]];room.leaderSeat=room.mingHolders[0]??room.cutter;
-    beginPlay(room);room.log.push(`明牌 ${s}${rankLabel(r)}，2人局${room.players[room.leaderSeat].name}先出`);return;}
-  if(room.opts.decks>=4){groupByMing(room);beginPlay(room);room.log.push(`明牌 ${s}${rankLabel(r)}，4副牌不包庄，按明牌分组`);return;}
+    beginPlay(room);room.log.push(`明牌 ${mingName(room.ming)}，2人局${room.players[room.leaderSeat].name}先出`);return;}
+  if(room.opts.decks>=4){groupByMing(room);beginPlay(room);room.log.push(`明牌 ${mingName(room.ming)}，4副牌不包庄，按明牌分组`);return;}
   room.phase='bao';
   room.baoQueue=[];const start=room.mingHolders[0]??room.cutter;
   for(let i=0;i<4;i++)room.baoQueue.push((start+i)%4); // 逆时针依次问
   room.baoIdx=0;room.turn=room.baoQueue[0];
-  room.log.push(`明牌 ${s}${rankLabel(r)}，${room.players[room.turn].name}先选包庄`);
+  room.log.push(`明牌 ${mingName(room.ming)}，${room.players[room.turn].name}先选包庄`);
 }
 function rankLabel(r){return r===16?'王':r===15?'2':r===14?'A':r===13?'K':r===12?'Q':r===11?'J':String(r);}
+function mingName(m){return m&&m.rank===16?(m.joker==='small'?'小王':'大王'):m.suit+rankLabel(m.rank);}
 function decideBao(room,seat,want){
   if(room.phase!=='bao'||room.turn!==seat)return;
   if(want){room.banker=seat;beginPlay(room);room.log.push(`${room.players[seat].name}包庄，1打3`);return;}
