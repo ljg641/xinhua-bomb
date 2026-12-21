@@ -891,6 +891,10 @@ body.ingame{background:#06382a}
 .mini .cs{font-size:calc(var(--pw,36px)*.34)}
 #watermark{top:40%}
 #watermark .rules{display:block;font-size:12px;color:rgba(220,245,248,.38);line-height:1.7;letter-spacing:2px;font-weight:600;margin-top:2px}
+/* 选牌提示词进水印层：轮次提示+选牌消息淡色在水印下，不压牌 */
+#watermark #turnHint{height:20px;line-height:20px;font-size:14px;font-weight:700;color:rgba(205,238,218,.5);text-shadow:none;letter-spacing:1px;margin-top:2px}
+#watermark #turnHint.mine{color:rgba(255,231,115,.6);font-size:15px;text-shadow:none}
+#watermark #msg{position:static;max-width:none;min-height:16px;line-height:16px;text-align:center;font-size:12px;font-weight:600;color:rgba(255,231,115,.55);white-space:normal;overflow:visible}
 .bombtag{line-height:18px;font-size:12px;font-weight:800;text-shadow:0 1px 2px rgba(0,0,0,.45);border-radius:0 0 6px 6px}
 </style></head><body><script>fitApp();setTimeout(fitApp,60);setTimeout(fitApp,400);</script>
 <div id="lobby">
@@ -1079,7 +1083,7 @@ body.ingame{background:#06382a}
   <div id="ruleInfo"></div>
   <div id="scoreTable"></div>
   <div id="board">
-    <div id="watermark"><div class="big">新化炸弹</div><div class="rules" id="wmRules"></div></div>
+    <div id="watermark"><div class="big">新化炸弹</div><div class="rules" id="wmRules"></div><div id="turnHint"></div><div id="msg"></div></div>
     <div class="seat" id="seat2"></div><div class="seat" id="seat1"></div><div class="seat" id="seat3"></div><div class="seat" id="seat0"></div>
     <div id="sideBtns">
       <button onclick="toggleLayout()" title="横竖切换" aria-label="横竖切换"><span class="ic">⇄</span></button>
@@ -1092,8 +1096,6 @@ body.ingame{background:#06382a}
     <div class="playzone" id="pz2"></div><div class="playzone" id="pz1"></div><div class="playzone" id="pz3"></div><div class="playzone" id="pz0"></div><div id="center"><div id="log"></div><div id="actionArea"></div></div>
   </div>
   <div id="handwrap">
-    <div id="msg"></div>
-    <div id="turnHint"></div>
     <div id="controls">
       <button class="btn2" onclick="hint()">提示</button>
       <button class="btn2" id="passBtn" onclick="pass()">不要</button>
