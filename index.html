@@ -293,6 +293,28 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 #modal .pointClose{position:absolute;right:8px;top:6px;background:transparent;border:0;color:#fff;font-size:22px;line-height:1;cursor:pointer;padding:4px 8px}
 #modal .pointFoot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#dff6fa;font-size:13px}
 #modal .pointFoot b{color:#ffe873}#modal .pointFoot .desk b{color:#7ee2a8}
+/* 单局结算简化版：胜负一行+四人表，详情点开才展开 */
+#modal .settleBox{background:#0b3445;border:2px solid rgba(255,215,0,.75);border-radius:18px;padding:16px 22px 18px;width:min(640px,94vw);max-height:92vh;overflow:auto;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.5)}
+#modal .settleBox h3{font-size:30px;font-weight:900;color:#ffd94d;letter-spacing:2px;margin:2px 0 10px;text-shadow:0 2px 6px rgba(0,0,0,.45)}
+#modal .settleBox table{width:100%;min-width:0;margin:0;border-collapse:collapse;font-size:16px}
+#modal .settleBox th{background:transparent;border:0;border-bottom:1px solid rgba(160,220,230,.45);color:#9fd8e8;font-size:14px;padding:4px 8px}
+#modal .settleBox td{border:0;padding:7px 8px;color:#fff;text-align:center}
+#modal .settleBox td.nm{font-weight:800;text-align:left}
+#modal .settleBox td.num{text-align:center;font-variant-numeric:tabular-nums}
+#modal .settleBox tr.win td{background:rgba(126,226,168,.20)}
+#modal .settleBox tr.win td:first-child{border-radius:8px 0 0 8px}#modal .settleBox tr.win td:last-child{border-radius:0 8px 8px 0}
+#modal .settleBox td.pos{color:#5eead4}#modal .settleBox td.neg{color:#fda4af}#modal .settleBox td.zero{color:rgba(255,255,255,.55)}
+#modal .settleDetail{margin-top:12px;border-top:1px solid rgba(255,215,0,.55);padding-top:10px;text-align:left;font-size:14px;line-height:1.65;color:#e8f6f8}
+#modal .settleDetail .dTitle{text-align:center;color:#ffd94d;font-weight:800;letter-spacing:3px;margin-bottom:6px}
+#modal .settleDetail .dRow{display:flex;gap:12px;margin:3px 0}
+#modal .settleDetail .dLab{flex:none;width:56px;color:#9fd8e8;font-weight:700}
+#modal .settleBtns{display:flex;justify-content:center;gap:14px;margin-top:16px;flex-wrap:wrap}
+#modal .settleBtns button{border-radius:999px;padding:10px 26px;font-size:16px;font-weight:800;color:#fff}
+#modal .settleBtns .hallBtn{background:#5b6b73}
+#modal .settleBtns .detailBtn{background:#14532d;border:1px solid #2f7d4f}
+#modal .settleBtns .nextBtn{background:#c0392b}
+#modal .settleBtns button:disabled{background:#44555e;color:#c7d5db;cursor:default;font-size:14px;padding:10px 16px}
+@media(max-height:420px){#modal .settleBox{padding:10px 18px 12px}#modal .settleBox h3{font-size:24px;margin-bottom:6px}#modal .settleBox table{font-size:14px}#modal .settleBox td{padding:4px 8px}#modal .settleBtns{margin-top:10px}#modal .settleBtns button{padding:8px 20px;font-size:15px}}
 
 /* ===== 游戏大厅（欢乐斗地主式横屏大厅，自有配色；牌局规则/桌面不动） ===== */
 #lobby{position:fixed;inset:0;width:var(--appW,100dvw);height:var(--appH,100dvh);min-height:0;max-height:var(--appH,100dvh);display:flex;flex-direction:column;overflow:hidden;color:#173a4d;
@@ -1973,17 +1995,50 @@ function showScore(refresh){const v=S.view;if(!v)return;S.modalKind='score';$('m
   <p class="scoreNote">${v.phase==='settled'?'本局已结算：单局结算分已加进历史总分；本局抓分不另加，喜分已含在单局结算分里，不要重复加':'局内只算队伍分（抓分±拉分比大小），个人抓分仅参考；结算才算个人分，单局结算分加进个人历史总分'}</p>
   <p style="margin-top:12px;text-align:center"><button class="btn" onclick="closeModal()">关闭</button></p>`;
   $('modal').style.display='flex';}
-function showSettle(){const s=S.view.settlement;if(!s)return;S.modalKind='settle';$('modalBox').className='box';
-  const teamNames=(s.teams||[]).map(t=>t.map(seat=>S.view.players[seat].name).join(' + '));
-  const teamHtml=(s.teamDeltas)?`<table style="margin-bottom:8px"><tr><th>队伍</th><th>单局队伍结算分</th><th>队伍历史总分</th><th>本局抓分</th></tr>${s.teamDeltas.map((d,i)=>`<tr><td>${esc(teamNames[i]||('队伍'+(i+1)))}${i===s.winTeam?'（胜）':''}</td><td class="num ${d>0?'pos':d<0?'neg':'zero'}"><b>${d>0?'+':''}${d}</b></td><td class="num ${s.teamTotals[i]>0?'pos':s.teamTotals[i]<0?'neg':'zero'}"><b>${s.teamTotals[i]>0?'+':''}${s.teamTotals[i]}</b></td><td class="num">${s.teamCaptured[i]}</td></tr>`).join('')}</table>`:'';
-  $('modalBox').innerHTML=`<h3>本局结算</h3>
-  ${teamHtml}
-  <table><tr><th>玩家</th><th>名次</th><th>本局抓分</th><th>本局喜分</th><th>单局结算分</th><th>历史总分</th></tr>
-  ${s.players.map((p,i)=>`<tr><td>${p.name}${p.stats?`（胜${p.stats.win}负${p.stats.lose}）`:''}</td><td class="num">${p.finished}</td><td class="num">${p.captured}</td><td class="num xi">${p.xi||0}喜</td><td class="num ${s.deltas[i]>0?'pos':s.deltas[i]<0?'neg':'zero'}"><b>${s.deltas[i]>0?'+':''}${s.deltas[i]}</b></td><td class="num ${p.total>0?'pos':p.total<0?'neg':'zero'}"><b style="font-size:15px">${p.total>0?'+':''}${p.total}</b></td></tr>`).join('')}</table>
-  ${s.breakdown?`<p class="xiLine">单局分拆解：${s.breakdown.map((b,i)=>`${s.players[i].name} ${b.total>0?'+':''}${b.total}=底分${b.base>0?'+':''}${b.base}+喜分${b.xi>0?'+':''}${b.xi}`).join('；')}</p>`:''}
-  <p>${s.notes.join('；')}；两队抓分 ${s.teamCaptured.join(' : ')}（上游队+拉分${s.pull||0}、对方-拉分${s.pull||0}后队伍分 ${s.teamScore.join(' : ')}）<br>拉分只算局内分比大小、结算不加减；单局结算分（底分+喜分）已加进历史总分，本局抓分不另加。</p>
-  <p class="xiLine">喜分明细：${xiDetail(s.xiEvents,S.view.players)}</p>
-  <p style="margin-top:12px"><button class="btn" onclick="closeModal()">关闭</button></p>`;
+async function settleToHall(){closeModal();try{await api('/api/leave',{code:S.code,playerId:S.playerId});}catch(e){}
+  clearSession();S.pollOn=false;location.reload();}
+async function settleNext(){closeModal();await act('/api/next');}
+function showSettle(detailOpen){const v=S.view,s=v&&v.settlement;if(!s)return;S.modalKind='settle';$('modalBox').className='box settleBox';
+  const teams=s.teams||[],myTeam=teams.findIndex(t=>t.includes(v.mySeat));
+  const winLine=myTeam>=0?(s.winTeam===myTeam?'我方胜':'对方胜'):'本局结算';
+  const winSeats=new Set(teams[s.winTeam]||[]);
+  const rankName=f=>s.players.length===2?(f===1?'上游':'下游'):(f===1?'上游':f===s.players.length?'下游':'中游');
+  const signed=n=>(n>0?'+':'')+n,cls=n=>n>0?'pos':n<0?'neg':'zero';
+  const rows=s.players.map((pl,i)=>({...pl,seat:i,delta:s.deltas[i]}))
+    .sort((a,b)=>(a.finished||99)-(b.finished||99));
+  let detail='';
+  if(detailOpen){
+    const upSeat=(s.finishOrder||[])[0],upTeam=teams.findIndex(t=>t.includes(upSeat)),pull=s.pull||0;
+    const teamLabel=i=>i===myTeam?'我方':'对方';
+    const teamOrder=teams.map((_,i)=>i).sort((x,y)=>(y===myTeam)-(x===myTeam));
+    const teamLines=teamOrder.map(i=>{const t=teams[i];
+      const names=t.map(seat=>esc(s.players[seat].name)).join(' + ');
+      const formula=pull>0?`抓分${s.teamCaptured[i]} ${i===upTeam?'+':'-'} 拉分${pull} = ${s.teamScore[i]}`
+        :`抓分${s.teamCaptured[i]}（不拉分）= ${s.teamScore[i]}`;
+      return `${teamLabel(i)}（${names}）${formula}${i===s.winTeam?' · 胜':''}`;}).join('<br>');
+    const pullLine=pull>0?`${v.opts.decks}副拉${pull}，上游队+${pull}、对方-${pull}，只算局内分比大小，结算不加减`
+      :'上游下游同队，不拉分';
+    const baseNote=(s.notes||[]).find(n=>/底分/.test(n))||`底分${v.opts.base}`;
+    const formula=s.breakdown?s.breakdown.map((b,i)=>`${esc(s.players[i].name)} ${signed(b.total)} = 底分${signed(b.base)} + 喜分${signed(b.xi)}`).join('<br>')
+      :'本局 = 底分 + 喜分';
+    const otherNotes=(s.notes||[]).filter(n=>n!==baseNote&&!/拉分|不拉分|单局结算分已加进/.test(n));
+    detail=`<div class="settleDetail"><div class="dTitle">— 详情 —</div>
+    <div class="dRow"><span class="dLab">队伍分</span><span>${teamLines}</span></div>
+    <div class="dRow"><span class="dLab">拉分</span><span>${pullLine}</span></div>
+    <div class="dRow"><span class="dLab">底分</span><span>${esc(baseNote)}</span></div>
+    <div class="dRow"><span class="dLab">喜明细</span><span>${esc(xiDetail(s.xiEvents,v.players))}</span></div>
+    <div class="dRow"><span class="dLab">结算</span><span>${formula}</span></div>
+    ${otherNotes.length?`<div class="dRow"><span class="dLab">备注</span><span>${esc(otherNotes.join('；'))}</span></div>`:''}
+    </div>`;
+  }
+  const nextBtn=v.spectator?'<button type="button" disabled>等玩家开下一局</button>'
+    :(v.opts.rounds&&v.round>=v.opts.rounds)?'<button type="button" disabled>已打满局数</button>'
+    :'<button class="nextBtn" type="button" onclick="settleNext()">下一局</button>';
+  $('modalBox').innerHTML=`<h3>${winLine}</h3>
+  <table><tr><th>玩家</th><th>名次</th><th>抓分</th><th>喜</th><th>本局</th><th>历史</th></tr>
+  ${rows.map(pl=>`<tr class="${winSeats.has(pl.seat)?'win':''}"><td class="nm">${esc(pl.name)}</td><td>${rankName(pl.finished)}</td><td class="num">${pl.captured}</td><td class="num">${pl.xi||0}</td><td class="num ${cls(pl.delta)}"><b>${signed(pl.delta)}</b></td><td class="num ${cls(pl.total)}"><b>${signed(pl.total)}</b></td></tr>`).join('')}</table>
+  ${detail}
+  <div class="settleBtns"><button class="hallBtn" type="button" onclick="settleToHall()">返回大厅</button><button class="detailBtn" type="button" onclick="showSettle(${detailOpen?'false':'true'})">${detailOpen?'收起详情':'查看详情'}</button>${nextBtn}</div>`;
   $('modal').style.display='flex';}
 $('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal();});
 let deferredPrompt;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;$('installBtn').style.display='';});
