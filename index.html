@@ -4,10 +4,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>新化炸弹 · 免费版</title>
-<link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#0a4252">
+<link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="theme-color" content="#3fa9e0">
 <style>
 *{box-sizing:border-box;margin:0;font-family:-apple-system,"PingFang SC",sans-serif}
-html,body{width:100%;height:100%;background:#0a4252}body{color:#fff;min-height:100svh;overscroll-behavior:none;overflow:hidden;position:fixed;inset:0;width:100%}body.ingame{position:fixed;inset:0;overflow:hidden;width:100dvw;height:100dvh}
+html,body{width:100%;height:100%;background:#3fa9e0}body{color:#fff;min-height:100svh;overscroll-behavior:none;overflow:hidden;position:fixed;inset:0;width:100%}body.ingame{position:fixed;inset:0;overflow:hidden;width:100dvw;height:100dvh}
 button{touch-action:manipulation;border:0;border-radius:10px;padding:10px 18px;font-size:16px;cursor:pointer}
 .btn{background:#c0392b;color:#fff}.btn2{background:#14532d;color:#fff;border:1px solid #2f7d4f}
 input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:16px;width:100%}
@@ -470,7 +470,7 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
     <label>桌面背景（只影响自己屏幕）</label>
     <div class="row"><label class="btn2 uploadBtn" for="bgFile">上传桌面背景</label><button class="btn2" type="button" id="bgReset" onclick="resetBg()" style="display:none">恢复默认背景</button><span id="bgMsg" style="font-size:12px;color:#4a6b7a"></span></div>
     <label>装到手机上</label>
-    <p class="note">苹果：Safari分享→添加到主屏幕；安卓：浏览器菜单→安装应用。像App一样全屏打开。</p>
+    <p class="note">苹果：Safari分享→添加到主屏幕；安卓：浏览器菜单→安装应用。装好后进去直接横屏全屏。以前装过旧版的，先删掉桌面图标再重新添加，才会锁定横屏。</p>
     <div class="row"><button class="btn2" id="installBtn" type="button" style="display:none">安装到主屏幕</button></div>
     <label>音效</label>
     <div class="row"><button class="btn2" id="settingsSoundBtn" type="button" onclick="toggleSound()">🔊 音效开</button></div>
@@ -1283,8 +1283,20 @@ $('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal();})
 let deferredPrompt;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;$('installBtn').style.display='';});
 $('installBtn').onclick=()=>deferredPrompt&&deferredPrompt.prompt();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js');
-async function goLandscape(){try{await document.documentElement.requestFullscreen();}catch(e){}try{await screen.orientation.lock('landscape');}catch(e){}}
-document.addEventListener('click',function once(){document.removeEventListener('click',once);if(!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone)goLandscape();});
+let landscapeLocked=false;
+async function lockLandscape(withFullscreen){
+  if(landscapeLocked)return true;
+  try{if(screen.orientation&&screen.orientation.lock){await screen.orientation.lock('landscape');landscapeLocked=true;return true;}}catch(e){}
+  if(withFullscreen&&!document.fullscreenElement&&!matchMedia('(display-mode: fullscreen)').matches){
+    try{await document.documentElement.requestFullscreen();}catch(e){}
+    try{await screen.orientation.lock('landscape');landscapeLocked=true;return true;}catch(e){}
+  }
+  return false;
+}
+async function goLandscape(){return lockLandscape(true);}
+lockLandscape(false); // 进去直接横屏:PWA(安卓manifest已锁)启动即锁,不等点击
+['pointerdown','touchstart','click'].forEach(ev=>document.addEventListener(ev,()=>{if(!landscapeLocked)lockLandscape(true);},{passive:true}));
+window.addEventListener('orientationchange',()=>{if(matchMedia('(orientation:portrait)').matches)lockLandscape(false);});
 
 /* ===== 大厅：四模块/选玩法/规则选择/个人/设置/输房号弹窗（只改主页显示与入口，牌规则不动） ===== */
 function showScreen(id){document.querySelectorAll('#lobby .screen').forEach(x=>x.classList.toggle('on',x.id===id));}
