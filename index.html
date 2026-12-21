@@ -106,7 +106,12 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 #hand.horizontal .stack .cards{flex-direction:row}
 #hand.horizontal .pcard{margin-top:0;margin-left:calc(var(--cw,36px)*-.58)}
 #hand.horizontal .pcard:first-child{margin-left:0}
-.selcount{position:absolute;top:0;right:0;transform:translate(35%,-45%);background:#ffd700;color:#111;font-size:10px;font-weight:800;border-radius:8px;padding:0 5px;line-height:15px;z-index:6;pointer-events:none}
+/* 按住一叠往上摊开：扇形展开每张牌，滑动选，松手收起 */
+#fan{position:absolute;z-index:18;pointer-events:none}
+#fanHint{position:absolute;left:50%;top:-4px;transform:translate(-50%,-100%);background:rgba(0,0,0,.62);color:#ffd700;font-size:12px;font-weight:800;border-radius:10px;padding:2px 10px;white-space:nowrap}
+.fancard{position:absolute;bottom:0;margin:0;pointer-events:none;transform-origin:50% 92%;transform:rotate(var(--rot,0deg));transition:transform .12s ease;box-shadow:0 4px 10px rgba(0,0,0,.5)}
+.fancard.sel{transform:translateY(-16px) rotate(var(--rot,0deg));outline:3px solid #ffd700;z-index:5}
+.selcount{position:absolute;top:0;right:0;transform:translate(35%,-45%);background:#ffd700;color:#111;font-size:12px;font-weight:900;border:2px solid #b8860b;border-radius:10px;padding:1px 7px;line-height:16px;z-index:6;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.45);white-space:nowrap}
 #gestureHint{text-align:center;font-size:10px;color:#9fd8b4;height:13px;line-height:13px}
 .bombtag{position:absolute;left:0;right:0;bottom:0;font-size:11px;color:#fff;border-radius:0 0 6px 6px;padding:0 2px;font-weight:700;line-height:16px;text-align:center;z-index:3}
 #rotate{display:none}
@@ -211,7 +216,7 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
       <button class="btn2" onclick="pass()">不要</button>
       <button class="btn" onclick="play()">出牌</button>
     </div>
-    <div id="gestureHint">点选单张 · 横滑选多叠 · 在一叠上上滑多选、下滑少选 · 点张数标签全选整叠</div>
+    <div id="gestureHint">按住一叠摊开滑动选 · 点一叠逐张加选 · 横滑选多叠 · 点标签全选</div>
     <div id="hand"></div>
   </div>
 </div>
@@ -359,7 +364,7 @@ function render(v){
   const th=$('turnHint');th.textContent=turnText(v)?turnText(v)+(secs>=3?' · 思考'+secs+'秒':''):'';
   th.className=aSeat!=null&&aSeat===v.mySeat?'mine':'';
   $('handwrap').className=aSeat!=null&&aSeat===v.mySeat?'myturn':'';
-  $('gestureHint').textContent=v.phase==='cut'?'': '点选单张 · 横滑选多叠 · 在一叠上上滑多选、下滑少选 · 点张数标签全选整叠';
+  $('gestureHint').textContent=v.phase==='cut'?'': '按住一叠摊开滑动选 · 点一叠逐张加选 · 横滑选多叠 · 点标签全选';
   const myPlay=v.phase==='play'&&v.turn===v.mySeat;
   $('controls').className=myPlay?'show':'';
   document.querySelectorAll('#controls button').forEach(b=>b.disabled=!myPlay);
@@ -433,11 +438,18 @@ function renderHand(v){
     ${cs.length>=4?`<div class="bombtag" style="background:${TAGCOLOR[cs.length]||'#9333ea'}" onclick="toggleStack(${rank})">${cs.length}张</div>`:''}</div>`;}).join('');
 }
 function toggleCard(id){S.selected.has(id)?S.selected.delete(id):S.selected.add(id);renderHand(S.view);}
-// ===== 选牌手势：点选单张 / 横滑选多叠 / 一叠上上滑多选、下滑少选 =====
+// ===== 选牌手势：点一叠循环加张 / 横滑选多叠 / 一叠上上滑多选、下滑少选 =====
 // GESTURE-LOGIC-START（纯逻辑，可抽出单测）
 function gestureAxis(dx,dy){if(Math.hypot(dx,dy)<10)return null;return Math.abs(dy)>Math.abs(dx)*1.2?'v':'h';}
 function verticalTarget(base,dy,total){return Math.max(0,Math.min(total,base+Math.round(-dy/16)));}
 function localDelta(dx,dy,portrait){return portrait?{dx:dy+0,dy:-dx+0}:{dx:dx,dy:dy};}
+function cycleTarget(cur,total){return total<=0?0:(cur>=total?0:cur+1);} // 点1次1张…到全叠再点取消
+function fanRange(anchor,current,total){if(total<=0||anchor==null||current==null)return null;
+  const a=Math.max(0,Math.min(total-1,anchor)),b=Math.max(0,Math.min(total-1,current));
+  return [Math.min(a,b),Math.max(a,b)];} // 摊开后滑动：从第一张滑到的到当前张，整段选中，滑回缩小
+function applyFanRange(selected,ids,anchor,current){const r=fanRange(anchor,current,ids.length);if(!r)return selected;
+  ids.forEach((id,i)=>{if(i>=r[0]&&i<=r[1])selected.add(id);else selected.delete(id);});return selected;}
+function fanStep(n,cw,avail){if(n<=1)return 0;return Math.max(16,Math.min(cw*.78,(avail-cw)/(n-1)));}
 function applyStackCount(selected,ids,n){
   let cur=ids.filter(id=>selected.has(id)).length;
   if(cur<n){for(let i=ids.length-1;i>=0&&cur<n;i--)if(!selected.has(ids[i])){selected.add(ids[i]);cur++;}}
@@ -451,15 +463,57 @@ function stackAt(x,y){const el=document.elementFromPoint(x,y);
   const st=el&&el.closest?el.closest('.stack'):null;if(st)return +st.dataset.rank;
   let best=null,bd=70;document.querySelectorAll('#hand .stack').forEach(el2=>{const r=el2.getBoundingClientRect();
     const d=Math.hypot(x-(r.left+r.right)/2,y-(r.top+r.bottom)/2);if(d<bd){bd=d;best=+el2.dataset.rank;}});return best;}
+function closeFan(){if(gesture&&gesture.fanEl){gesture.fanEl.remove();gesture.fanEl=null;}}
+function openFan(g,stackEl){
+  const me=S.view&&S.view.players[S.view.mySeat];if(!me||!me.hand||!stackEl)return;
+  const cs=me.hand.filter(c=>c.rank===g.rank).slice().sort((a,b)=>(jokerKind(b)==='big')-(jokerKind(a)==='big'));
+  if(cs.length<2)return;
+  g.fanIds=cs.map(c=>c.id);g.fanAnchor=null;g.fanCurrent=null;
+  const cw=Math.max(30,Math.min(58,(parseFloat($('hand').style.getPropertyValue('--cw'))||42)*1.18));
+  const tw=$('table').clientWidth||innerWidth, avail=Math.max(160,tw-28);
+  const step=fanStep(cs.length,cw,avail), fw=cw+step*(cs.length-1), fh=cw*1.38+24;
+  const wrap=$('handwrap'), center=stackEl.offsetLeft+stackEl.offsetWidth/2;
+  const left=Math.max(2,Math.min(wrap.clientWidth-fw-2,center-fw/2));
+  const top=stackEl.offsetTop-fh+8;
+  const fan=document.createElement('div');fan.id='fan';
+  fan.style.cssText=`left:${left}px;top:${top}px;width:${fw}px;height:${fh}px;--cw:${cw}px`;
+  fan.innerHTML=`<div id="fanHint">滑动选牌 · 松手确定</div>`+cs.map((c,i)=>{
+    const rot=(i-(cs.length-1)/2)*Math.min(7,42/Math.max(1,cs.length-1));
+    const lift=Math.abs(i-(cs.length-1)/2)*3;
+    return `<div class="pcard fancard ${cardCls(c)} ${S.selected.has(c.id)?'sel':''}" data-i="${i}" data-id="${c.id}" style="left:${i*step}px;bottom:${lift}px;--rot:${rot}deg;z-index:${i+1}">${cardFace(c)}</div>`;}).join('');
+  wrap.appendChild(fan);g.fanEl=fan;
+}
+function fanIndexAt(x,y){
+  if(!gesture||!gesture.fanEl)return null;
+  const el=document.elementFromPoint(x,y);
+  const fc=el&&el.closest?el.closest('.fancard'):null;
+  if(fc&&gesture.fanEl.contains(fc))return +fc.dataset.i;
+  let best=null,bd=44;
+  gesture.fanEl.querySelectorAll('.fancard').forEach(c=>{const r=c.getBoundingClientRect();
+    const d=Math.hypot(x-(r.left+r.right)/2,y-(r.top+r.bottom)/2);if(d<bd){bd=d;best=+c.dataset.i;}});
+  return best;
+}
+function updateFanSelection(idx){
+  if(gesture.fanAnchor==null)gesture.fanAnchor=idx;
+  gesture.fanCurrent=idx;
+  applyFanRange(S.selected,gesture.fanIds,gesture.fanAnchor,idx);
+  const r=fanRange(gesture.fanAnchor,idx,gesture.fanIds.length);
+  gesture.fanEl.querySelectorAll('.fancard').forEach(c=>c.classList.toggle('sel',+c.dataset.i>=r[0]&&+c.dataset.i<=r[1]));
+  const hint=gesture.fanEl.querySelector('#fanHint');if(hint)hint.textContent=`已选${r[1]-r[0]+1}张 · 松手确定`;
+  document.querySelectorAll(`#hand .stack[data-rank="${gesture.rank}"] .pcard`).forEach(c=>c.classList.toggle('sel',S.selected.has(+c.dataset.id)));
+}
 document.addEventListener('pointerdown',e=>{
-  if(gesture||!e.target.closest||!e.target.closest('#hand'))return;
+  if(!e.target.closest||!e.target.closest('#hand')){closeFan();return;} // 点其他地方收起
+  if(gesture)return;
   if(S.view&&S.view.phase==='cut')return; // 切牌阶段不走选牌手势
   if(e.target.closest('.bombtag'))return; // 标签点选整叠走原 onclick
   const card=e.target.closest('.pcard');const rank=stackAt(e.clientX,e.clientY);
   if(rank==null)return;
   const ids=stackIds().get(rank)||[];
-  gesture={pid:e.pointerId,x0:e.clientX,y0:e.clientY,mode:null,rank:rank,ids:ids,
-    tapId:card?+card.dataset.id:null,base:ids.filter(id=>S.selected.has(id)).length,seen:new Set()};
+  gesture={pid:e.pointerId,x0:e.clientX,y0:e.clientY,mode:null,rank:rank,ids:ids,fanEl:null,fanIds:null,fanAnchor:null,fanCurrent:null,
+    tapId:card?+card.dataset.id:null,base:ids.filter(id=>S.selected.has(id)).length,baseSel:new Set(ids.filter(id=>S.selected.has(id))),seen:new Set()};
+  const stackEl=e.target.closest('.stack')||document.querySelector(`#hand .stack[data-rank="${rank}"]`);
+  openFan(gesture,stackEl); // 按住一叠立刻往上摊开
   try{$('hand').setPointerCapture(e.pointerId);}catch(err){}
   e.preventDefault();
 });
@@ -467,7 +521,13 @@ document.addEventListener('pointermove',e=>{
   if(!gesture||e.pointerId!==gesture.pid)return;
   const portrait=matchMedia('(orientation:portrait)').matches;
   const d=localDelta(e.clientX-gesture.x0,e.clientY-gesture.y0,portrait);
+  if(gesture.fanEl&&Math.hypot(d.dx,d.dy)>6){
+    const fi=fanIndexAt(e.clientX,e.clientY);
+    if(fi!=null){gesture.mode='fan';e.preventDefault();updateFanSelection(fi);return;}
+  }
+  if(gesture.mode==='fan'){e.preventDefault();return;} // 摊开选牌中滑出范围保持已选，松手确定
   if(!gesture.mode)gesture.mode=gestureAxis(d.dx,d.dy);
+  if(gesture.mode)closeFan(); // 横滑多叠/下滑少选走原手势，收起摊开
   if(!gesture.mode)return;
   e.preventDefault();
   if(gesture.mode==='h'){
@@ -482,8 +542,14 @@ document.addEventListener('pointermove',e=>{
 });
 function endGesture(e,cancelled){
   if(!gesture||e.pointerId!==gesture.pid)return;
-  if(!cancelled&&!gesture.mode&&gesture.tapId!=null)toggleCard(gesture.tapId); // 点选单张
-  if(gesture.mode)suppressClickUntil=Date.now()+350; // 滑动结束不误触按钮/标签
+  const wasFan=gesture.mode==='fan';
+  if(cancelled&&wasFan){ // 取消则恢复按下前的选择
+    gesture.fanIds.forEach(id=>gesture.baseSel.has(id)?S.selected.add(id):S.selected.delete(id));}
+  closeFan(); // 松手收起，摊开选的牌即确定
+  if(!cancelled&&!gesture.mode&&gesture.ids.length){ // 点一叠循环加张：1→2→…→全叠→取消
+    applyStackCount(S.selected,gesture.ids,cycleTarget(gesture.base,gesture.ids.length));}
+  if(gesture.mode||wasFan){suppressClickUntil=Date.now()+350;renderHand(S.view);} // 滑动结束不误触按钮/标签
+  else if(!cancelled&&gesture.ids.length)renderHand(S.view);
   gesture=null;
 }
 document.addEventListener('pointerup',e=>endGesture(e,false));
