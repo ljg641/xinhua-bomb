@@ -882,6 +882,8 @@ body.ingame{background:#06382a}
 #sideBtns button{font-size:15px}
 #sideBtns button .ic{font-size:15px;line-height:1}
 #sideBtns button.on{background:rgba(184,134,11,.95);border-color:#ffd700;color:#fff}
+#sideBtns #autoBtn{width:46px;border-radius:19px;font-size:10px;font-weight:800}
+#autoTag,#mjAutoTag{display:none;background:rgba(184,134,11,.95);color:#fff;border:1px solid #ffd700;border-radius:999px;padding:1px 10px;font-size:12px;font-weight:900;white-space:nowrap}
 .seat .nameplate{border-width:1.5px;padding:1px 8px;line-height:15px}
 .seat .npName{font-size:11px}
 .seat .npCnt{font-weight:900;color:#ffe873;margin-left:4px;font-variant-numeric:tabular-nums}
@@ -1135,7 +1137,7 @@ body.ingame{background:#06382a}
 
 <div id="table">
   <div id="rotate" onclick="goLandscape()">点这里自动横屏全屏</div>
-  <div id="topbar"><span id="roomInfo"></span><button type="button" id="deskScore" onclick="showPointStats()" title="点看5/10/K出分明细" aria-label="点看5/10/K出分明细">已出 0 | 桌面 0 <span class="more">›</span></button><span id="phaseInfo"></span></div>
+  <div id="topbar"><span id="roomInfo"></span><button type="button" id="deskScore" onclick="showPointStats()" title="点看5/10/K出分明细" aria-label="点看5/10/K出分明细">已出 0 | 桌面 0 <span class="more">›</span></button><span id="autoTag">🤖 托管中</span><span id="phaseInfo"></span></div>
   <div id="ruleInfo"></div>
   <div id="scoreTable"></div>
   <div id="board">
@@ -1143,7 +1145,7 @@ body.ingame{background:#06382a}
     <div class="seat" id="seat2"></div><div class="seat" id="seat1"></div><div class="seat" id="seat3"></div><div class="seat" id="seat0"></div>
     <div id="sideBtns">
       <button onclick="toggleLayout()" title="横竖切换" aria-label="横竖切换"><span class="ic">⇄</span></button>
-      <button id="autoBtn" onclick="toggleAuto()" title="托管" aria-label="托管"><span class="ic">▶</span></button>
+      <button id="autoBtn" onclick="toggleAuto()" title="托管" aria-label="托管"><span class="ic">▶</span>托管</button>
       <button onclick="showScore()" title="记分" aria-label="记分"><span class="ic">☰</span></button>
       <button id="earlyBtn" onclick="earlyEnd()" style="display:none;background:rgba(184,134,11,.95);color:#fff;border-color:#ffd700;font-weight:800"><span class="ic">⏩</span></button>
       <button id="soundBtn" onclick="toggleSound()" title="音效" aria-label="音效"><span class="ic">♪</span></button>
@@ -1165,7 +1167,7 @@ body.ingame{background:#06382a}
 <!-- 选图input放body层不在旋转大厅里；accept=image/*让iPhone弹系统菜单(照片图库/拍照)，点一张直接返回，不进打勾多选相册 -->
 
 <div id="mjTable">
-  <div id="mjTop"><span id="mjRoomInfo"></span><span class="sp"></span>
+  <div id="mjTop"><span id="mjRoomInfo"></span><span id="mjAutoTag">🤖 托管中</span><span class="sp"></span>
     <button class="mjTool" type="button" onclick="toggleSound()" id="mjSoundBtn">🔊 音效</button>
     <button class="mjTool" type="button" onclick="mjToggleAuto()" id="mjAutoBtn">🤖 托管</button>
     <button class="mjTool" type="button" onclick="leaveRoom()">退出</button></div>
@@ -1544,7 +1546,9 @@ function mjPick(t){
   if(mjSel===t){mjSel=null;mjAct('discard',t);}
   else{mjSel=t;renderMj(S.view);}
 }
-function mjToggleAuto(){if(S.spectator)return;S.auto=!S.auto;api('/api/auto',{code:S.code,playerId:S.playerId,auto:S.auto}).then(j=>{if(j.view)render(j.view);});}
+function mjToggleAuto(){if(S.spectator)return;
+  if(!S.auto&&!confirm('开启托管？电脑会替你打牌，顶部会显示“托管中”，再点“取消托管”可关。'))return;
+  S.auto=!S.auto;showAuto();api('/api/auto',{code:S.code,playerId:S.playerId,auto:S.auto}).then(j=>{if(j.view)render(j.view);});}
 function mjSeatHtml(v,seat){
   const p=v.players[seat],mj=v.mj;if(!p)return '';
   const ava=p.avatar?`<img src="${p.avatar}">`:esc((p.name||'玩')[0]);
@@ -1577,7 +1581,7 @@ function renderMj(v){
   $('mjRoomInfo').textContent=`红中麻将 · 房间号 ${v.code} · 第${v.round}/${v.opts.rounds||'不限'}局`;
   $('mjSoundBtn').textContent=muted?'🔇 静音':'🔊 音效';
   const me=v.players[v.mySeat];
-  $('mjAutoBtn').style.display=v.spectator?'none':'';$('mjAutoBtn').textContent=me&&me.auto?'🤖 取消托管':'🤖 托管';
+  $('mjAutoBtn').style.display=v.spectator?'none':'';$('mjAutoBtn').textContent=me&&me.auto?'🤖 取消托管':'🤖 托管';S.auto=!!(me&&me.auto);showAuto();
   if(mj&&mj.event&&mj.event.seq!==mjEvSeq){
     const first=mjEvSeq===null;mjEvSeq=mj.event.seq;
     if(!first&&['peng','gang','hu','qiang'].includes(mj.event.kind))
@@ -1648,7 +1652,7 @@ function render(v){fillAvatars(v);S.spectator=!!v.spectator;renderSpec(v);
    for(const id of [...S.selected])if(!ids.has(id))S.selected.delete(id);
    // 托管按钮与服务端状态同步（重进时已托管，按钮要显示“取消”）
    const myAuto=!!(me&&me.auto);
-   if(myAuto!==S.auto){S.auto=myAuto;const ab=$('autoBtn');if(ab)ab.innerHTML='<span class="ic">▶</span>';ab.classList.toggle('on',S.auto);ab.title=S.auto?'托管中，点取消':'托管';}}
+   if(myAuto!==S.auto)S.auto=myAuto;showAuto();}
   $('roomInfo').textContent=`${v.code} · ${v.round}/${v.opts.rounds||'不限'}局 · ${v.opts.decks}副`;
   {const o=v.opts,line2=[o.showRemain?'余牌':'',o.shuffle?'洗牌':'',o.jokers?'八王赖子':'',o.four5?xiLab('four5',o.decks):'',o.four2?xiLab('four2',o.decks):'',o.stats?'统计':''].filter(Boolean).join(' · ');
    $('wmRules').innerHTML=`${o.decks}副 · 底分${o.base} · 喜${o.xi?(o.xiMode==='mul'?'乘法':'加法'):'关'}${line2?'<br>'+line2:''}`;}
@@ -1932,6 +1936,10 @@ document.addEventListener('pointercancel',endCutDrag,true);
 function toggleStack(rank){if(S.spectator)return;const me=S.view.players[S.view.mySeat];const cs=me.hand.filter(c=>c.rank===rank);
   const all=cs.every(c=>S.selected.has(c.id));cs.forEach(c=>all?S.selected.delete(c.id):S.selected.add(c.id));renderHand(S.view);}
 function toggleLayout(){S.horizontal=!S.horizontal;renderHand(S.view);}
+function showAuto(){const ab=$('autoBtn');if(ab){ab.innerHTML='<span class="ic">'+(S.auto?'⏸':'▶')+'</span>'+(S.auto?'取消托管':'托管');
+  ab.classList.toggle('on',S.auto);ab.title=S.auto?'托管中，点取消':'托管';}
+  const tag=$('autoTag');if(tag)tag.style.display=(S.auto&&!S.spectator)?'inline-block':'none';
+  const mtag=$('mjAutoTag');if(mtag)mtag.style.display=(S.auto&&!S.spectator)?'inline-block':'none';}
 async function act(path,extra={}){if(S.spectator)return{error:'观战中不能操作'};const j=await api(path,{code:S.code,playerId:S.playerId,...extra});if(j.v)viewVer=j.v;if(j.view)render(j.view);return j;}
 async function bao(want){if(S.spectator)return;await act('/api/bao',{want});} // 包庄/不包音效+语音由服务端事件统一播，避免重复
 let actBusy=false;
@@ -1941,7 +1949,7 @@ function optimistic(kind,cards){const v=S.view;if(S.spectator||!v||v.phase!=='pl
   let players=v.players,trick=v.trick;
   if(kind==='play'){const ids=new Set(cards.map(c=>c.id));
     players=v.players.map(p=>p.seat===v.mySeat?{...p,hand:p.hand.filter(c=>!ids.has(c.id)),handCount:Math.max(0,(p.handCount??p.hand.length)-cards.length)}:p);
-    trick={...(trick||{points:0}),winner:v.mySeat,passes:((trick&&trick.passes)||[]).filter(s=>s!==v.mySeat),
+    trick={...(trick||{points:0}),winner:v.mySeat,passes:[], // 出新牌清掉旧不要标记，免得看着像自动不要
       plays:[...((trick&&trick.plays)||[]).filter(pl=>pl.seat!==v.mySeat),{seat:v.mySeat,cards,type:null}]};}
   else{trick={...(trick||{points:0,winner:null}),passes:[...new Set([...((trick&&trick.passes)||[]),v.mySeat])],
       plays:((trick&&trick.plays)||[]).filter(pl=>pl.seat!==v.mySeat)};}
@@ -1950,13 +1958,13 @@ async function play(){if(S.spectator||actBusy)return;if(!S.selected.size){$('msg
   const sel=[...S.selected],me=S.view&&S.view.players[S.view.mySeat];
   const cards=me&&me.hand?me.hand.filter(c=>S.selected.has(c.id)):[];
   const prev=optimistic('play',cards);S.selected.clear();actBusy=true;
-  try{const j=await act('/api/play',{cardIds:sel});
+  try{const j=await act('/api/play',{cardIds:sel,seq:prev?prev.actionSeq:undefined});
     if(j.error){S.selected=new Set(sel);if(!j.view&&prev)render(prev);renderHand(S.view);}
     else $('msg').textContent='';}
   catch(e){S.selected=new Set(sel);if(prev)render(prev);$('msg').textContent='网络断了，再点出牌';}
   finally{actBusy=false;}}
 async function pass(){if(S.spectator||actBusy)return;const prev=optimistic('pass');actBusy=true;
-  try{const j=await act('/api/pass');if(j.error&&!j.view&&prev)render(prev);if(!j.error)$('msg').textContent='';}
+  try{const j=await act('/api/pass',{seq:prev?prev.actionSeq:undefined});if(j.error&&!j.view&&prev)render(prev);if(!j.error)$('msg').textContent='';}
   catch(e){if(prev)render(prev);$('msg').textContent='网络断了，再点不要';}
   finally{actBusy=false;}}
 async function earlyEnd(){if(S.spectator)return;const ee=S.view&&S.view.earlyEnd;if(!ee)return;
@@ -1964,7 +1972,9 @@ async function earlyEnd(){if(S.spectator)return;const ee=S.view&&S.view.earlyEnd
   await act('/api/earlyEnd');}
 async function hint(){if(S.spectator)return;const j=await api('/api/hint',{code:S.code,playerId:S.playerId});
   S.selected=new Set(j.cardIds||[]);$('msg').textContent=j.cardIds&&j.cardIds.length?(S.view&&S.view.tailGrab?'已选管上抓分最多的一手':'已智能选牌'):'没有能管的牌，建议不要';renderHand(S.view);}
-async function toggleAuto(){if(S.spectator)return;S.auto=!S.auto;{const ab=$('autoBtn');ab.innerHTML='<span class="ic">▶</span>';ab.classList.toggle('on',S.auto);ab.title=S.auto?'托管中，点取消':'托管';};await act('/api/auto',{auto:S.auto});}
+async function toggleAuto(){if(S.spectator)return;
+  if(!S.auto&&!confirm('开启托管？电脑会替你出牌/不要，顶部会显示“托管中”，再点“取消托管”可关。'))return;
+  S.auto=!S.auto;showAuto();await act('/api/auto',{auto:S.auto});}
 function closeModal(){S.modalKind=null;$('modal').style.display='none';}
 function esc(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 // SCORE-LOGIC-START（纯逻辑，可抽出单测）
