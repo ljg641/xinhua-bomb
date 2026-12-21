@@ -213,6 +213,48 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 #pz2{top:60px;left:61%;max-width:38%}
 #pz3{left:104px;top:54%}
 @media(max-height:360px){#scoreTable{top:26px}}
+/* 参考布局（自有配色）：左上紧凑四列小记分表、对家右上、右家右侧、左家左侧、自己左下、桌面分顶部中央小条 */
+#topbar{position:relative}
+#roomInfo{margin-right:auto}
+#phaseInfo{margin-left:auto}
+#deskScore{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:0 10px 1px;font-size:12px;border-radius:9px;white-space:nowrap}
+#deskScore .dsNum{font-size:14px}
+#scoreTable{pointer-events:auto;cursor:pointer;z-index:1;left:4px;top:30px;width:152px;opacity:.94;font-size:10px}
+#scoreTable th{font-size:9px;padding:0 3px;line-height:12px;letter-spacing:0;white-space:nowrap}
+#scoreTable td{padding:0 3px;line-height:11px}
+#scoreTable td.nm{max-width:34px}
+#scoreTable td.ptot{font-size:11px}
+#seat2{top:0;left:70%;transform:translateX(-50%)}
+#seat1{right:54px;top:50%;transform:translateY(-50%)}
+#seat3{left:4px;top:58%;transform:translateY(-50%)}
+#seat0{left:4px;bottom:-48px;top:auto}
+.playzone{z-index:14}
+.playzone.latest{z-index:15}
+#pz2{top:58px;left:70%;max-width:36%}
+#pz1{right:150px;top:50%}
+#pz3{left:168px;top:58%;max-width:24%}
+@media(max-height:360px){#scoreTable{top:27px}}
+/* 出牌区放大看清 + 手牌区缩小占高 + 去掉黄线提示 */
+#handwrap.myturn{background:transparent;box-shadow:none}
+#turnHint{height:16px;line-height:16px;font-size:13px}
+#turnHint.mine{font-size:14px}
+#controls{height:32px}
+#controls button{padding:4px 20px}
+#gestureHint{height:11px;line-height:11px}
+#hand{padding-top:12px}
+.playzone{opacity:1;z-index:14}
+.playzone.latest{z-index:15;background:rgba(0,0,0,.30);border:1px solid rgba(255,215,0,.8);border-radius:9px;padding:3px 5px}
+.played{padding-left:calc(var(--pw,36px)*.36);row-gap:3px}
+.mini{width:var(--pw,36px);height:calc(var(--pw,36px)*1.38);font-size:calc(var(--pw,36px)*.52);line-height:1.02;
+  margin-left:calc(var(--pw,36px)*-.36);border:1px solid #8a8a8a;border-radius:5px;padding:2px 3px;
+  box-shadow:0 2px 5px rgba(0,0,0,.5)}
+.mini .jcorner{font-size:calc(var(--pw,36px)*.42)}
+#pz2{top:58px;left:60%;max-width:38%}
+.pcard.sel{transform:translateY(-8px)}
+#hand{padding-top:8px}
+#pz1{right:146px;top:50%;max-width:24%}
+#pz3{left:164px;top:56%;max-width:24%}
+#pz0{bottom:2px;left:50%;max-width:42%}
 </style></head><body>
 <div id="lobby">
   <h1>新化炸弹</h1><div class="sub">免费版 · 无钻石房卡 · 房间号联网</div>
@@ -441,12 +483,9 @@ function render(v){
   $('roomInfo').textContent=`房间号 ${v.code} · 第${v.round}/${v.opts.rounds||'不限'}局 · ${v.opts.decks}副牌`;
   $('wmRules').textContent='新化炸弹 '+ruleText(v.opts);
   $('deskScore').innerHTML=`桌面分 <span class="dsNum">${v.trick?v.trick.points||0:0}</span>`;
-  const showJk=v.opts.decks===4&&v.opts.jokers&&v.players.some(p=>p.jokers!=null);
-  // 分开显示：顶部队伍历史总分；每人 历史总分(跨局累加) | 单局结算分 | 本局抓分 | 本局喜分，分列不混
-  const teamBar=(v.teamInfo&&v.teamInfo.length)?(()=>{const myT=v.teams?v.teams.findIndex(t=>t.includes(v.mySeat)):-1;
-    return '<div class="teamBar">队伍历史总分 '+v.teamInfo.map((t,i)=>`${esc(t.names.join('+'))}${i===myT?'(我队)':''} <b>${t.total>0?'+':''}${t.total}</b>`).join(' · ')+'</div>';})():'';
-  $('scoreTable').innerHTML=teamBar+'<table><tr><th>玩家</th><th>历史总分</th><th>单局分</th><th>本局抓</th><th>本局喜</th>'+(showJk?'<th>王</th>':'')+'</tr>'+
-    scoreRows(v).map(r=>`<tr class="${r.me?'me':''}"><td class="nm">${esc(r.name)}${r.me?'(我)':''}</td><td class="ptot ${r.total>0?'pos':r.total<0?'neg':'zero'}">${r.total>0?'+':''}${r.total}</td><td class="${r.delta==null?'zero':r.delta>0?'pos':r.delta<0?'neg':'zero'}">${r.delta==null?'—':(r.delta>0?'+':'')+r.delta}</td><td class="cap${r.captured?'':' zero'}">${r.captured}</td><td class="xi${r.xi?'':' zero'}">${r.xi}</td>${showJk?`<td class="jk">王×${r.jokers==null?0:r.jokers}${r.jokerXi?`喜${r.jokerXi}`:''}</td>`:''}</tr>`).join('')+'</table>';
+  // 左上紧凑四列小记分表：玩家/历史得分/本局抓分/本局喜分；点开记分器看单局分/队伍/王详情
+  $('scoreTable').innerHTML='<table onclick="showScore()" title="点开记分器"><tr><th>玩家</th><th>历史得分</th><th>本局抓分</th><th>本局喜分</th></tr>'+
+    scoreRows(v).map(r=>`<tr class="${r.me?'me':''}"><td class="nm">${esc(r.name)}${r.me?'(我)':''}</td><td class="ptot ${r.total>0?'pos':r.total<0?'neg':'zero'}">${r.total>0?'+':''}${r.total}</td><td class="cap${r.captured?'':' zero'}">${r.captured}</td><td class="xi${r.xi?'':' zero'}">${r.xi}</td></tr>`).join('')+'</table>';
   for(const rel of [0,1,2,3]){const el=$('seat'+rel);if(el&&!v.players.some(p=>relSeat(p.seat)===rel))el.innerHTML='';}
   const aSeat=activeSeat(v);
   $('phaseInfo').textContent=(turnText(v)||{lobby:'等待开局',settled:'结算'}[v.phase]||'')+(v.ming?` · 明牌${cardName(v.ming)}`:'');
@@ -483,10 +522,10 @@ function render(v){
       const rel=relSeat(pl.seat);const z=$('pz'+rel);
       z.className='playzone'+(pl.seat===latestSeat?' latest':'');
       const tw=$('table').clientWidth||innerWidth,th=$('table').clientHeight||innerHeight;
-      const maxW=tw*((rel===0||rel===2)?.44:.26);
-      let pw=Math.min(28,th*.07,maxW/(1+Math.max(0,pl.cards.length-1)*.45));
-      if(pl.seat===latestSeat)pw=Math.min(pw+2,maxW/(1+Math.max(0,pl.cards.length-1)*.45));
-      z.style.setProperty('--pw',Math.max(16,Math.floor(pw))+'px');
+      const maxW=tw*(rel===0?.42:rel===2?.38:.24);
+      let pw=Math.min(36,th*.095,maxW/(1+Math.max(0,pl.cards.length-1)*.64));
+      if(pl.seat===latestSeat)pw=Math.min(pw+2,38,maxW/(1+Math.max(0,pl.cards.length-1)*.64));
+      z.style.setProperty('--pw',Math.max(18,Math.floor(pw))+'px');
       z.innerHTML=`${(rel===1||rel===3)?`<div class="who">${esc(v.players[pl.seat].name)}</div>`:''}<span class="played">${pl.cards.map(c=>`<span class="mini ${cardCls(c)}">${cardFace(c)}</span>`).join('')}</span>`;
     }
     for(const seat of v.trick.passes||[]){
@@ -532,8 +571,8 @@ function renderHand(v){
   const tw=$('table').clientWidth||innerWidth, th=$('table').clientHeight||innerHeight;
   const cw=Math.max(18,Math.min(52,Math.floor((tw-120)/Math.max(1,gw))-2,Math.floor(th*.30/1.38)));
   const maxN=Math.max(1,...[...groups.values()].map(cs=>cs.length));
-  const cardH=cw*1.38, stackMax=th*.30;
-  const step=maxN>1?Math.max(5,Math.min(cw*.40,(stackMax-cardH)/(maxN-1))):cw*.40;
+  const cardH=cw*1.38, stackMax=cardH+16;
+  const step=maxN>1?Math.max(2.5,Math.min(cw*.25,(stackMax-cardH)/(maxN-1))):cw*.25;
   $('hand').style.setProperty('--cw',cw+'px');
   $('hand').style.setProperty('--step',step+'px');
   $('hand').innerHTML=[...groups.entries()].map(([rank,cs])=>{const selN=cs.filter(c=>S.selected.has(c.id)).length;return `
