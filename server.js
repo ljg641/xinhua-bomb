@@ -134,7 +134,8 @@ function recordXi(room,seat,cards,played){
   if(!room.opts.xi)return; // 喜分关
   // 匹赖子的不算喜：bombXi只按真实同点张数算，赖子补的张数不计入
   const x=E.bombXi(room.opts.decks,cards,room.opts.xiMode,room.opts);if(!x)return;
-  if(x.pts>0)room.xiEvents.push({seat,rank:x.rank,count:x.count,total:x.total,jokers:x.jokers,pts:x.pts,played});
+  if(x.pts>0){room.xiEvents.push({seat,rank:x.rank,count:x.count,total:x.total,jokers:x.jokers,pts:x.pts,played});
+    if(played)room.log.push(`${room.players[seat].name} ${x.count}个${rankLabel(x.rank)}，喜${x.pts}喜`);}
 }
 function playCards(room,seat,cardIds){
   if(room.phase!=='play'||room.turn!==seat)return {error:'还没轮到你'};
@@ -320,6 +321,8 @@ function view(room,playerId){
         for(const pl of room.trick.plays||[])if(!passed.has(pl.seat))m.set(pl.seat,{seat:pl.seat,cards:pl.cards});
         return [...m.values()].sort((a,b)=>a.seat-b.seat);})()}:null,
     settlement:room.settlement,mySeat:me?me.seat:-1,isHost:room.hostId===playerId,
+    // 局内喜分明细（已打出+王喜；未打出的剩余喜结算才算，不提前暴露手牌）
+    xiEvents:(room.xiEvents||[]).map(e=>({...e})),
     pull:40+(room.opts.decks-2)*20,
     teamInfo:room.teams?room.teams.map(t=>({seats:t,names:t.map(seat=>room.players[seat].name),
       captured:t.reduce((sum,seat)=>sum+room.players[seat].captured,0),

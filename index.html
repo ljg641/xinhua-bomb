@@ -180,6 +180,7 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 .npName{font-size:11px;font-weight:700;color:#fff}
 .npStat{font-size:10px;color:#bfe8ef;font-variant-numeric:tabular-nums}
 .capNum{color:#ffd94d;font-size:12px;font-weight:900}
+.xiPill{display:inline-block;margin-left:4px;background:rgba(255,90,80,.22);border:1px solid rgba(255,140,130,.8);color:#ffb3ab;border-radius:8px;padding:0 5px;font-size:10px;font-weight:900;line-height:13px;vertical-align:1px}
 .jokerPill{display:inline-block;margin-left:4px;background:rgba(255,215,0,.16);border:1px solid rgba(255,215,0,.65);color:#ffe873;border-radius:8px;padding:0 5px;font-size:10px;font-weight:800;line-height:13px;vertical-align:1px}
 #modal table{font-variant-numeric:tabular-nums;min-width:min(78vw,420px)}
 #modal th{background:rgba(255,215,0,.14);color:#ffe9a8;font-size:12px;letter-spacing:1px;padding:6px 10px}
@@ -487,7 +488,7 @@ function render(v){
   $('deskScore').innerHTML=`桌面分 <span class="dsNum">${v.trick?v.trick.points||0:0}</span>`;
   // 左上紧凑四列小记分表：玩家/历史得分/本局抓分/本局喜分；点开记分器看单局分/队伍/王详情
   $('scoreTable').innerHTML='<table onclick="showScore()" title="点开记分器"><tr><th>玩家</th><th>历史总分</th><th>本局抓分</th><th>本局喜分</th></tr>'+
-    scoreRows(v).map(r=>`<tr class="${r.me?'me':''}"><td class="nm">${esc(r.name)}${r.me?'(我)':''}</td><td class="ptot ${r.total>0?'pos':r.total<0?'neg':'zero'}">${r.total>0?'+':''}${r.total}</td><td class="cap${r.captured?'':' zero'}">${r.captured}</td><td class="xi${r.xi?'':' zero'}">${r.xi}</td></tr>`).join('')+'</table>';
+    scoreRows(v).map(r=>`<tr class="${r.me?'me':''}"><td class="nm">${esc(r.name)}${r.me?'(我)':''}</td><td class="ptot ${r.total>0?'pos':r.total<0?'neg':'zero'}">${r.total>0?'+':''}${r.total}</td><td class="cap${r.captured?'':' zero'}">${r.captured}</td><td class="xi${r.xi?'':' zero'}">${r.xi}喜</td></tr>`).join('')+'</table>';
   for(const rel of [0,1,2,3]){const el=$('seat'+rel);if(el&&!v.players.some(p=>relSeat(p.seat)===rel))el.innerHTML='';}
   const aSeat=activeSeat(v);
   $('phaseInfo').textContent=(turnText(v)||{lobby:'等待开局',settled:'结算'}[v.phase]||'')+(v.ming?` · 明牌${cardName(v.ming)}`:'');
@@ -509,8 +510,9 @@ function render(v){
     el.className='seat'+(aSeat===p.seat?' turn':'');
     const cnt=p.finished?'第'+p.finished+'名':(v.phase==='cut'?'':p.handCount==null?'?':p.handCount);
     // 王明摆：4副带王时座位显示当前手里王数，已算王喜一并标出（抓到就算，分开打也保留）
-    const jk=(v.opts.decks===4&&v.opts.jokers&&p.jokers!=null)?`<span class="jokerPill">王×${p.jokers}${p.jokerXi?`·喜${p.jokerXi}`:''}</span>`:'';
-    el.innerHTML=`<div class="avatar">${p.avatar?`<img src="${p.avatar}" alt="">`:esc(p.name[0]||'?')}${cnt!==''?`<span class="countbadge">${cnt}</span>`:''}</div>${aSeat===p.seat?`<div><span class="turntag">${turnTagText(v)}</span></div>`:''}<div class="pname"><span class="nameplate"><span class="npName">${esc(p.name)}${rel===0?'(我)':''}${team>=0&&rel!==0?(team===myTeam?'·队友':'·对手'):''}</span><br><span class="npStat">本局抓分 <b class="capNum">${p.captured}</b>${jk}</span></span></div>`;}
+    const jk=(v.opts.decks===4&&v.opts.jokers&&p.jokers!=null)?`<span class="jokerPill">王×${p.jokers}${p.jokerXi?`·王喜${p.jokerXi}`:''}</span>`:'';
+    const xp=(v.opts.xi!==false&&(p.roundXi??p.xi))?`<span class="xiPill">喜${p.roundXi??p.xi}</span>`:'';
+    el.innerHTML=`<div class="avatar">${p.avatar?`<img src="${p.avatar}" alt="">`:esc(p.name[0]||'?')}${cnt!==''?`<span class="countbadge">${cnt}</span>`:''}</div>${aSeat===p.seat?`<div><span class="turntag">${turnTagText(v)}</span></div>`:''}<div class="pname"><span class="nameplate"><span class="npName">${esc(p.name)}${rel===0?'(我)':''}${team>=0&&rel!==0?(team===myTeam?'·队友':'·对手'):''}</span><br><span class="npStat">本局抓分 <b class="capNum">${p.captured}</b>${xp}${jk}</span></span></div>`;}
   $('board').className='phase-'+v.phase;
   $('log').textContent=v.log[v.log.length-1]||'';
   // 桌面出牌：本轮内没不要的人最近一手保留在各自位置；谁点了不要，他自己之前那手隐藏、只留“不要”标；
@@ -701,14 +703,16 @@ function scoreRows(v){return v.players.map(p=>({name:p.name,seat:p.seat,isBot:!!
   win:p.stats?p.stats.win:null,lose:p.stats?p.stats.lose:null,
   banker:v.banker!=null&&v.banker===p.seat}));}
 // SCORE-LOGIC-END
+function xiDetail(events,players){return (events&&events.length)?events.map(e=>e.kind==='jokerDealt'?`${players[e.seat].name} 抓到${e.count}张王 王喜${e.pts}喜（抓到就算）`:`${players[e.seat].name} ${e.count}个${label(e.rank)}${e.jokers&&e.rank!==16?`（另配${e.jokers}王赖子不算喜）`:''} ${e.pts}喜${e.played?'':'（剩余未打）'}`).join('；'):'无';}
 function showScore(refresh){const v=S.view;if(!v)return;S.modalKind='score';
   const rows=scoreRows(v),hasStats=rows.some(r=>r.win!=null),hasXi=v.opts.xi!==false;
   const showJk=v.opts.decks===4&&v.opts.jokers&&rows.some(r=>r.jokers!=null);
   const teamHtml=(v.teamInfo&&v.teamInfo.length)?`<table style="margin-bottom:8px"><tr><th>队伍</th><th>队伍历史总分</th><th>本局抓分</th>${hasXi?'<th>本局喜分</th>':''}</tr>${v.teamInfo.map(t=>`<tr><td>${esc(t.names.join(' + '))}</td><td class="num ${t.total>0?'pos':t.total<0?'neg':'zero'}"><b>${t.total>0?'+':''}${t.total}</b></td><td class="num">${t.captured}</td>${hasXi?`<td class="num xi">${t.xi}喜</td>`:''}</tr>`).join('')}</table>`:'';
   $('modalBox').innerHTML=`<h3 style="text-align:center">记分器 · 第${v.round}/${v.opts.rounds||'不限'}局</h3>
   <table><tr><th>玩家</th><th>历史总分</th><th>单局结算分</th><th>本局抓分</th>${hasXi?'<th>本局喜分</th>':''}${hasStats?'<th>胜/负</th>':''}${showJk?'<th>王</th>':''}</tr>
-  ${rows.map(r=>`<tr class="${r.me?'me':''}"><td>${esc(r.name)}${r.isBot?'(电脑)':''}${r.me?'（我）':''}${r.banker?' · 包庄':''}</td><td class="num ${r.total>0?'pos':r.total<0?'neg':'zero'}"><b style="font-size:15px">${r.total>0?'+':''}${r.total}</b></td><td class="num ${r.delta==null?'zero':r.delta>0?'pos':r.delta<0?'neg':'zero'}">${r.delta==null?'待结算':(r.delta>0?'+':'')+r.delta}</td><td class="num">${r.captured}</td>${hasXi?`<td class="num xi">${r.xi}喜</td>`:''}${hasStats?`<td class="num">${r.win}胜/${r.lose}负</td>`:''}${showJk?`<td class="num">王×${r.jokers==null?0:r.jokers}${r.jokerXi?`·喜${r.jokerXi}`:''}</td>`:''}</tr>`).join('')}</table>
+  ${rows.map(r=>`<tr class="${r.me?'me':''}"><td>${esc(r.name)}${r.isBot?'(电脑)':''}${r.me?'（我）':''}${r.banker?' · 包庄':''}</td><td class="num ${r.total>0?'pos':r.total<0?'neg':'zero'}"><b style="font-size:15px">${r.total>0?'+':''}${r.total}</b></td><td class="num ${r.delta==null?'zero':r.delta>0?'pos':r.delta<0?'neg':'zero'}">${r.delta==null?'待结算':(r.delta>0?'+':'')+r.delta}</td><td class="num">${r.captured}</td>${hasXi?`<td class="num xi">${r.xi}喜</td>`:''}${hasStats?`<td class="num">${r.win}胜/${r.lose}负</td>`:''}${showJk?`<td class="num">王×${r.jokers==null?0:r.jokers}${r.jokerXi?`·王喜${r.jokerXi}`:''}</td>`:''}</tr>`).join('')}</table>
   ${teamHtml}
+  ${hasXi?`<p class="xiLine">喜分明细：${xiDetail(v.xiEvents,v.players)}</p>`:''}
   <p class="scoreNote">${v.phase==='settled'?'本局已结算：单局结算分已加进历史总分；本局抓分不另加，喜分已含在单局结算分里，不要重复加':'局内分开算：历史总分是上一局结束的值，本局抓分/喜分未计入；结算后单局结算分才加进历史总分'}</p>
   <p style="margin-top:12px;text-align:center"><button class="btn" onclick="closeModal()">关闭</button></p>`;
   $('modal').style.display='flex';}
@@ -720,7 +724,7 @@ function showSettle(){const s=S.view.settlement;if(!s)return;S.modalKind='settle
   <table><tr><th>玩家</th><th>名次</th><th>本局抓分</th><th>本局喜分</th><th>单局结算分</th><th>历史总分</th></tr>
   ${s.players.map((p,i)=>`<tr><td>${p.name}${p.stats?`（胜${p.stats.win}负${p.stats.lose}）`:''}</td><td class="num">${p.finished}</td><td class="num">${p.captured}</td><td class="num xi">${p.xi||0}喜</td><td class="num ${s.deltas[i]>0?'pos':s.deltas[i]<0?'neg':'zero'}"><b>${s.deltas[i]>0?'+':''}${s.deltas[i]}</b></td><td class="num ${p.total>0?'pos':p.total<0?'neg':'zero'}"><b style="font-size:15px">${p.total>0?'+':''}${p.total}</b></td></tr>`).join('')}</table>
   <p>${s.notes.join('；')}；两队抓分 ${s.teamCaptured.join(' : ')}（含拉分${s.pull||0}后队伍分 ${s.teamScore.join(' : ')}）<br>单局结算分已加进历史总分；本局抓分不另加，喜分已含在单局结算分里。</p>
-  <p class="xiLine">喜分：${s.xiEvents.length?s.xiEvents.map(e=>e.kind==='jokerDealt'?`${S.view.players[e.seat].name} 抓到${e.count}张王 王喜${e.pts}喜（抓到就算）`:`${S.view.players[e.seat].name} ${e.count}个${label(e.rank)}${e.jokers&&e.rank!==16?`（另配${e.jokers}王赖子不算喜）`:''} ${e.pts}喜`).join('；'):'无'}</p>
+  <p class="xiLine">喜分明细：${xiDetail(s.xiEvents,S.view.players)}</p>
   <p style="margin-top:12px"><button class="btn" onclick="closeModal()">关闭</button></p>`;
   $('modal').style.display='flex';}
 $('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal();});
