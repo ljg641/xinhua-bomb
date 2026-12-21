@@ -354,6 +354,8 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 .hallOverlay label{display:block;margin:10px 0 4px;color:#14532d;font-weight:800}
 .hallOverlay label.uploadBtn{display:inline-flex;align-items:center;margin:0;padding:10px 18px;border-radius:10px;font-size:16px;font-weight:400;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .filePick{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.presetRow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.presetAva{width:44px;height:44px;border-radius:50%;font-size:26px;border:2px solid #bfe0ee;background:#f4fbfe;padding:0;touch-action:manipulation}
 .hallOverlay input{border:2px solid #bfe0ee;background:#f4fbfe;color:#173a4d}
 .hallOverlay .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
 .hallOverlay .note{font-size:13px;color:#4a6b7a;line-height:1.6}
@@ -446,14 +448,16 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
   <div class="hallOverlay" id="profileBox" onclick="if(event.target===this)closeBox('profileBox')"><div class="box">
     <button class="x" type="button" onclick="closeBox('profileBox')" aria-label="关闭">×</button><h3>个人设置</h3>
     <label>你的名字</label><input id="name" value="玩家" maxlength="12" oninput="syncName()">
-    <div class="row"><img id="avatarPreview" alt="头像"><label class="btn2 uploadBtn" for="avatarFile">上传头像</label><span id="avatarMsg" style="font-size:12px;color:#4a6b7a"></span><input id="avatarFile" class="filePick" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onchange="pickAvatar(this)"></div>
+    <div class="row"><img id="avatarPreview" alt="头像"><label class="btn2 uploadBtn" for="avatarFile">上传头像</label><label class="btn2 uploadBtn" for="avatarCam">拍一张</label><span id="avatarMsg" style="font-size:12px;color:#4a6b7a"></span></div>
+    <p class="note">选照片时直接点照片本身，不要点右下角的勾。相册选不了就用下面现成的头像，点一下就行：</p>
+    <div class="presetRow" id="presetRow"></div>
     <div class="row"><button class="btn" type="button" style="flex:1" onclick="saveProfile()">保存</button></div>
   </div></div>
 
   <div class="hallOverlay" id="settingsBox" onclick="if(event.target===this)closeBox('settingsBox')"><div class="box">
     <button class="x" type="button" onclick="closeBox('settingsBox')" aria-label="关闭">×</button><h3>设置</h3>
     <label>桌面背景（只影响自己屏幕）</label>
-    <div class="row"><label class="btn2 uploadBtn" for="bgFile">上传桌面背景</label><button class="btn2" type="button" id="bgReset" onclick="resetBg()" style="display:none">恢复默认背景</button><span id="bgMsg" style="font-size:12px;color:#4a6b7a"></span><input id="bgFile" class="filePick" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onchange="pickBg(this)"></div>
+    <div class="row"><label class="btn2 uploadBtn" for="bgFile">上传桌面背景</label><button class="btn2" type="button" id="bgReset" onclick="resetBg()" style="display:none">恢复默认背景</button><span id="bgMsg" style="font-size:12px;color:#4a6b7a"></span></div>
     <label>装到手机上</label>
     <p class="note">苹果：Safari分享→添加到主屏幕；安卓：浏览器菜单→安装应用。像App一样全屏打开。</p>
     <div class="row"><button class="btn2" id="installBtn" type="button" style="display:none">安装到主屏幕</button></div>
@@ -511,6 +515,10 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
   </div>
 </div>
 <div id="modal" onclick="if(event.target===this)closeModal()"><div class="box" id="modalBox"></div></div>
+<!-- 选图input放body层不在旋转大厅里；accept=image/*让iPhone弹系统菜单(照片图库/拍照)，点一张直接返回，不进打勾多选相册 -->
+<input id="avatarFile" class="filePick" type="file" accept="image/*" onchange="pickAvatar(this)">
+<input id="avatarCam" class="filePick" type="file" accept="image/*" capture="user" onchange="pickAvatar(this)">
+<input id="bgFile" class="filePick" type="file" accept="image/*" onchange="pickBg(this)">
 <script>
 let S={code:null,playerId:null,view:null,selected:new Set(),horizontal:false,auto:false,pollTimer:null,pendingSession:null,turnKey:null,turnSince:0,modalKind:null,cutPos:.5,cutting:false,cutSent:false,cutAnimUntil:0,cutAnimKey:null,prevPhase:null,lastActHtml:null,cutKey:null,cutIndex:null,sndKey:null,sndPhase:null,evSeq:null};
 const SESSION_KEY='xh_session';
@@ -567,7 +575,7 @@ function shrinkCanvas(img,maxSide){let w=img.width,h=img.height;if(Math.max(w,h)
   const s=maxSide/Math.max(w,h),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*s));c.height=Math.max(1,Math.round(h*s));
   c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c;}
 function showAvatar(){const im=$('avatarPreview');if(myAvatar){im.src=myAvatar;im.style.display='block';$('avatarMsg').textContent='已设置头像';const hi=$('hallAvatarImg');if(hi){hi.src=myAvatar;hi.style.display='block';$('hallAvatarInit').style.display='none';}}}
-async function pickAvatar(input){const f=input.files&&input.files[0];input.value='';if(!f)return; // 先重置，重选同一张也能触发
+async function pickAvatar(input){const f=input.files&&input.files[0];if(!f){input.value='';return;} // 处理完再重置input，提前清value在iOS上可能让文件失效
   $('avatarMsg').textContent='正在处理头像…';
   let img=null;try{img=shrinkCanvas(await decodePicked(f,512),512);
     const c=document.createElement('canvas');c.width=c.height=192;const x=c.getContext('2d');
@@ -577,9 +585,18 @@ async function pickAvatar(input){const f=input.files&&input.files[0];input.value
     if(!data||data.length<100)throw new Error('empty');
     myAvatar=data;let saved=true;try{localStorage.setItem('xhb_avatar',data);}catch(e){saved=false;}
     showAvatar();$('avatarMsg').textContent=saved?'头像上传好了 ✓':'头像选好了，但本机存不下，关掉页面会没';
-  }catch(e){$('avatarMsg').textContent='这张图读不了，换一张照片试试';}
-  if(img&&img.close)try{img.close();}catch(e){}}
+  }catch(e){$('avatarMsg').textContent='这张图读不了（'+(f.type||'未知格式')+'，'+Math.round(f.size/1024)+'KB），换一张或用下面现成头像';}
+  input.value='';if(img&&img.close)try{img.close();}catch(e){}}
 showAvatar();
+// 现成头像保底：不用选图，点一下就换（相册选不了时也能换头像）
+(function(){const row=$('presetRow');if(!row)return;
+ const list=[['🐱','#ffe3ec'],['🐶','#e3f2fd'],['🦊','#fff3e0'],['🐼','#f1f8e9'],['🐰','#fce4ec'],['🦁','#fff8e1'],['🐯','#fbe9e7'],['🐸','#e8f5e9']];
+ list.forEach(([e,bg])=>{const b=document.createElement('button');b.type='button';b.className='presetAva';b.textContent=e;b.style.background=bg;b.title='用这个头像';
+  b.onclick=()=>{const c=document.createElement('canvas');c.width=c.height=192;const x=c.getContext('2d');
+   x.fillStyle=bg;x.fillRect(0,0,192,192);x.font='120px serif';x.textAlign='center';x.textBaseline='middle';x.fillText(e,96,104);
+   myAvatar=c.toDataURL('image/jpeg',.9);try{localStorage.setItem('xhb_avatar',myAvatar);}catch(err){}
+   showAvatar();$('avatarMsg').textContent='头像换好了 ✓';};
+  row.appendChild(b);});})();
 // 桌面背景：自己上传，只影响自己屏幕，存 localStorage
 let myBg=null;try{myBg=localStorage.getItem('xhb_bg')||null;}catch(e){}
 function applyBg(){const t=$('table');
@@ -587,7 +604,7 @@ function applyBg(){const t=$('table');
   else{t.style.backgroundImage='';}
   const r=$('bgReset');if(r)r.style.display=myBg?'':'none';
   const m=$('bgMsg');if(m)m.textContent=myBg?'已设置自定义背景':'默认青蓝桌面';}
-async function pickBg(input){const f=input.files&&input.files[0];input.value='';if(!f)return;
+async function pickBg(input){const f=input.files&&input.files[0];if(!f){input.value='';return;}
   $('bgMsg').textContent='正在处理背景…';
   let img=null;try{img=shrinkCanvas(await decodePicked(f,1280),1280);
     const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const x=c.getContext('2d');
@@ -596,8 +613,8 @@ async function pickBg(input){const f=input.files&&input.files[0];input.value='';
     if(!data||data.length<100)throw new Error('empty');
     myBg=data;let saved=true;try{localStorage.setItem('xhb_bg',data);}catch(e){saved=false;}
     applyBg();if(!saved)$('bgMsg').textContent='背景选好了，但图片太大存不下，换小一点的';
-  }catch(e){$('bgMsg').textContent='这张图读不了，换一张照片试试';}
-  if(img&&img.close)try{img.close();}catch(e){}}
+  }catch(e){$('bgMsg').textContent='这张图读不了（'+(f.type||'未知格式')+'，'+Math.round(f.size/1024)+'KB），换一张照片试试';}
+  input.value='';if(img&&img.close)try{img.close();}catch(e){}}
 function resetBg(){myBg=null;try{localStorage.removeItem('xhb_bg');}catch(e){}applyBg();}
 applyBg();
 let hallBusy=false;
