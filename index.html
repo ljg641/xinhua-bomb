@@ -922,9 +922,6 @@ body.ingame{background:#06382a}
 .pcard .cs{font-size:calc(var(--cw,52px)*.34)}
 .mini .cr{font-size:calc(var(--pw,36px)*.5)}
 .mini .cs{font-size:calc(var(--pw,36px)*.34)}
-/* 牌面拼图(cards.webp单独文件缓存,146KB):12列(5..2+王)×4行(♠♥♦♣),加载成功才换图,失败保留文字牌面 */
-.cardsReady .pcard,.cardsReady .mini,.cardsReady .mingflip .front{background-image:url('/cards.webp?v=20261222');background-size:1200% 400%;background-position:calc(var(--col,0)*9.0909%) calc(var(--row,0)*33.3333%);background-repeat:no-repeat}
-.cardsReady .pcard .cr,.cardsReady .pcard .cs,.cardsReady .pcard .jcorner,.cardsReady .mini .cr,.cardsReady .mini .cs,.cardsReady .mini .jcorner,.cardsReady .mingflip .front>*{visibility:hidden}
 #watermark{top:40%}
 #watermark .rules{display:block;font-size:12px;color:rgba(220,245,248,.38);line-height:1.7;letter-spacing:2px;font-weight:600;margin-top:2px}
 /* 选牌提示词进水印层：轮次提示+选牌消息淡色在水印下，不压牌 */
@@ -1322,12 +1319,9 @@ const jokerKind=c=>c&&c.rank===16?(c.joker||(c.id%2?'big':'small')):null; // 旧
 const cardName=c=>c.rank===16?(jokerKind(c)==='small'?'小王':'大王'):c.suit+label(c.rank);
 function jokerArt(kind){const main=kind==='big'?'#d4af37':'#9aa5ad',dark=kind==='big'?'#c0392b':'#333',gem=kind==='big'?'#c0392b':'#5b7a8c';
   return `<svg class="jart" viewBox="0 0 48 38" aria-hidden="true"><path d="M5 31 L9 12 L18 22 L24 6 L30 22 L39 12 L43 31 Z" fill="${main}" stroke="${dark}" stroke-width="1.6" stroke-linejoin="round"/><circle cx="9" cy="10" r="3" fill="${gem}"/><circle cx="24" cy="5" r="3.4" fill="${gem}"/><circle cx="39" cy="10" r="3" fill="${gem}"/><rect x="5" y="31" width="38" height="4" rx="2" fill="${dark}"/><circle cx="24" cy="24" r="3" fill="${gem}"/></svg>`;}
-function cardFace(c){if(c.rank!==16)return `<span class="cr">${label(c.rank)}</span><span class="cs">${c.suit}</span>`;
-  const k=jokerKind(c);return `<span class="jcorner"><span>${k==='big'?'大':'小'}</span><span>王</span></span>`;}
+function cardFace(c){if(c.rank!==16)return `<span class="cr${c.rank===10?' ten':''}">${label(c.rank)}</span><span class="cs">${c.suit}</span>`;
+  const k=jokerKind(c);return `<span class="jcorner"><span>${k==='big'?'大':'小'}</span><span>王</span></span>${jokerArt(k)}`;}
 const cardCls=c=>c.rank===16?`joker ${jokerKind(c)}`:((c.suit==='♥'||c.suit==='♦')?'red':'');
-const SUIT_ROW={'♠':0,'♥':1,'♦':2,'♣':3};
-const cardStyle=c=>c.rank===16?`--col:11;--row:${jokerKind(c)==='big'?0:1}`:`--col:${c.rank-5};--row:${SUIT_ROW[c.suit]??0}`;
-(function(){const im=new Image();im.onload=()=>document.documentElement.classList.add('cardsReady');im.src='/cards.webp?v=20261222';})();
 
 async function api(path,data){try{const ava=Object.keys(avaCache).join(',');if(ava)data={...data,_ava:ava};}catch(e){} // 已缓存头像只带hash，服务端不重发头像原文(原来每次出牌响应160KB+)
   const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
@@ -1911,7 +1905,7 @@ function render(v){fillAvatars(v);S.spectator=!!v.spectator;renderSpec(v);
         const score=cand*(1-.08*(r-1));
         if(score>best){best=score;pw=cand;}}
       z.style.setProperty('--pw',Math.max(10,Math.floor(pw))+'px');
-      z.innerHTML=`<span class="played">${pl.cards.map(c=>`<span class="mini ${cardCls(c)}" style="${cardStyle(c)}">${cardFace(c)}</span>`).join('')}</span>`;
+      z.innerHTML=`<span class="played">${pl.cards.map(c=>`<span class="mini ${cardCls(c)}">${cardFace(c)}</span>`).join('')}</span>`;
     }
     for(const seat of v.trick.passes||[]){
       const rel=relSeat(seat);const z=$('pz'+rel);
@@ -1943,7 +1937,7 @@ const TAGCOLOR={4:'#2563eb',5:'#16a34a',6:'#ec4899',7:'#f97316',8:'#dc2626',9:'#
 function renderHand(v){
   if(S.cutting&&v.phase==='cut')return; // 滑动切牌中不重渲染，免得打断手势
   if(Date.now()<S.cutAnimUntil&&v.ming){ // 翻明牌动画，播完才发牌显示手牌
-    $('hand').innerHTML=`<div id="cutWrap"><div class="mingflip"><div class="face back"></div><div class="face front ${cardCls(v.ming)}" style="${cardStyle(v.ming)}">${v.ming.rank===16?cardFace(v.ming):`<span>${label(v.ming.rank)}</span><span>${v.ming.suit}</span>`}</div></div><div id="cutHint">明牌 ${cardName(v.ming)}，发牌…</div></div>`;return;}
+    $('hand').innerHTML=`<div id="cutWrap"><div class="mingflip"><div class="face back"></div><div class="face front ${cardCls(v.ming)}">${v.ming.rank===16?cardFace(v.ming):`<span>${label(v.ming.rank)}</span><span>${v.ming.suit}</span>`}</div></div><div id="cutHint">明牌 ${cardName(v.ming)}，发牌…</div></div>`;return;}
   if(v.phase==='cut'){
     const mine=!v.spectator&&v.cutter===v.mySeat,N=cutDeckCount(v);
     const mingIdx=v.cutMing?v.cutMing.index:null;
@@ -1969,13 +1963,13 @@ function renderHand(v){
   const cw=Math.max(18,Math.min(Math.floor(tw*.07),Math.floor(th*.22/1.48),fitW));
   const cardH=cw*1.48;
   // 叠总高封顶:牌高+叠出<=屏高40%(含炸弹标签/选牌上抬/按钮顶栏后仍完整放下,不裁顶底)
-  const stackStep=n=>{if(n<=1)return cw*.48;
+  const stackStep=n=>{if(n<=1)return cw*.55;
     const want=n>=4?cw*.24:cw*.48;
-    return Math.max(5,Math.min(want,Math.max(5,(th*.40-cardH)/(n-1))));};
+    return Math.max(8,Math.min(want,Math.max(8,(th*.40-cardH)/(n-1))));};
   $('hand').style.setProperty('--cw',cw+'px');
   $('hand').style.setProperty('--step',stackStep(3)+'px');
   $('hand').innerHTML=[...groups.entries()].map(([rank,cs])=>{return `
-    <div class="stack" data-rank="${rank}" style="--step:${stackStep(cs.length).toFixed(1)}px"><div class="cards">${cs.slice().sort((a,b)=>(jokerKind(b)==='big')-(jokerKind(a)==='big')).map(c=>`<div class="pcard ${cardCls(c)} ${S.selected.has(c.id)?'sel':''}" data-id="${c.id}" style="${cardStyle(c)}">${cardFace(c)}</div>`).join('')}</div>
+    <div class="stack" data-rank="${rank}" style="--step:${stackStep(cs.length).toFixed(1)}px"><div class="cards">${cs.slice().sort((a,b)=>(jokerKind(b)==='big')-(jokerKind(a)==='big')).map(c=>`<div class="pcard ${cardCls(c)} ${S.selected.has(c.id)?'sel':''}" data-id="${c.id}">${cardFace(c)}</div>`).join('')}</div>
     ${cs.length>=4?`<div class="bombtag" style="background:linear-gradient(180deg,${TAGCOLOR[cs.length]||'#9333ea'}d9,${TAGCOLOR[cs.length]||'#9333ea'})" onclick="toggleStack(${rank})">${cs.length}张</div>`:''}</div>`;}).join('');
 }
 function toggleCard(id){if(S.spectator)return;S.selected.has(id)?S.selected.delete(id):S.selected.add(id);renderHand(S.view);}
@@ -2309,7 +2303,7 @@ function layoutPlaceholders(){
     $(k).innerHTML='<div class="avatar">玩</div><div class="nameplate"><span class="npName">玩家</span><span class="npCnt">33</span></div>';
   if(!$('scoreTable').innerHTML.trim())$('scoreTable').innerHTML='<div class="teamLine">我方 0 : 0 对方</div><table><tr><th>玩家</th><th>结算</th><th>抓</th><th>喜</th></tr><tr><td class="nm">玩家</td><td>0</td><td>0</td><td>0</td></tr></table>';
   for(const k of['pz0','pz1','pz2','pz3'])if(!$(k).innerHTML.trim())$(k).innerHTML='<span class="passTag">出牌区</span>';
-  if(!$('hand').innerHTML.trim())$('hand').innerHTML='<div class="stack"><div class="cards"><div class="pcard" style="--col:9;--row:0"><span class="cr">A</span><span class="cs">♠</span></div></div></div><div class="stack"><div class="cards"><div class="pcard red" style="--col:8;--row:1"><span class="cr">K</span><span class="cs">♥</span></div></div></div>';
+  if(!$('hand').innerHTML.trim())$('hand').innerHTML='<div class="stack"><div class="cards"><div class="pcard"><span class="cr">A</span><span class="cs">♠</span></div></div></div><div class="stack"><div class="cards"><div class="pcard red"><span class="cr">K</span><span class="cs">♥</span></div></div></div>';
   if(!$('wmRules').textContent)$('wmRules').textContent='3副 · 底分1 · 喜乘法';
   $('controls').classList.add('show');
 }
