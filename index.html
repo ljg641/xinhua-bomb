@@ -321,7 +321,7 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 </div>
 
 <script>
-let S={code:null,playerId:null,view:null,selected:new Set(),horizontal:false,auto:false,pollTimer:null,pendingSession:null,turnKey:null,turnSince:0,modalKind:null,cutPos:.5,cutting:false,cutSent:false,cutAnimUntil:0,cutAnimKey:null,prevPhase:null,lastActHtml:null,cutKey:null,cutIndex:null,sndKey:null,sndPhase:null};
+let S={code:null,playerId:null,view:null,selected:new Set(),horizontal:false,auto:false,pollTimer:null,pendingSession:null,turnKey:null,turnSince:0,modalKind:null,cutPos:.5,cutting:false,cutSent:false,cutAnimUntil:0,cutAnimKey:null,prevPhase:null,lastActHtml:null,cutKey:null,cutIndex:null,sndKey:null,sndPhase:null,evSeq:null};
 const SESSION_KEY='xh_session';
 function saveSession(){try{localStorage.setItem(SESSION_KEY,JSON.stringify({code:S.code,playerId:S.playerId,name:$('name').value}));}catch(e){}}
 function loadSession(){try{return JSON.parse(localStorage.getItem(SESSION_KEY)||'null');}catch(e){return null;}}
@@ -429,50 +429,100 @@ function turnText(v){const a=activeSeat(v);if(a==null||!v.players[a])return '';
   return '';}
 function turnTagText(v){return v.phase==='cut'?'切牌中':v.phase==='bao'?'选包庄':'出牌中';}
 
-/* ===== 音效：WebAudio合成，无外部文件，可静音（localStorage记住） ===== */
+/* ===== 音效+语音报牌：斗地主风格（出牌啪/炸弹爆炸/顺子飞机），中文TTS报牌，静音开关统一控制 ===== */
 let AC=null,muted=false;try{muted=localStorage.getItem('xhb_muted')==='1';}catch(e){}
 function showSoundBtn(){const b=$('soundBtn');if(b)b.innerHTML=muted?'<span class="ic">🔇</span>静音':'<span class="ic">🔊</span>音效';}
-function toggleSound(){muted=!muted;try{localStorage.setItem('xhb_muted',muted?'1':'0');}catch(e){}showSoundBtn();if(!muted)sfx('turn');}
+function toggleSound(){muted=!muted;try{localStorage.setItem('xhb_muted',muted?'1':'0');}catch(e){}
+  if(muted){try{speechSynthesis.cancel();}catch(e){}} showSoundBtn();if(!muted)sfx('turn');}
 function audio(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC;}catch(e){return null;}}
 document.addEventListener('pointerdown',()=>{if(!muted)audio();},{passive:true});
 function tone(f0,f1,t0,dur,type,vol){const ac=AC,o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';
   o.frequency.setValueAtTime(f0,ac.currentTime+t0);o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),ac.currentTime+t0+dur);
   g.gain.setValueAtTime(0,ac.currentTime+t0);g.gain.linearRampToValueAtTime(vol||.15,ac.currentTime+t0+.012);
   g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t0+dur);o.connect(g).connect(ac.destination);o.start(ac.currentTime+t0);o.stop(ac.currentTime+t0+dur+.05);}
-function noise(t0,dur,vol,freq){const ac=AC,len=Math.max(1,ac.sampleRate*dur),buf=ac.createBuffer(1,len,ac.sampleRate),d=buf.getChannelData(0);
+function noise(t0,dur,vol,freq,ftype,f1){const ac=AC,len=Math.max(1,ac.sampleRate*dur),buf=ac.createBuffer(1,len,ac.sampleRate),d=buf.getChannelData(0);
   for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
-  const src=ac.createBufferSource();src.buffer=buf;const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=freq||1200;
+  const src=ac.createBufferSource();src.buffer=buf;const f=ac.createBiquadFilter();f.type=ftype||'lowpass';
+  f.frequency.setValueAtTime(freq||1200,ac.currentTime+t0);
+  if(f1)f.frequency.exponentialRampToValueAtTime(f1,ac.currentTime+t0+dur);
   const g=ac.createGain();g.gain.setValueAtTime(vol,ac.currentTime+t0);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t0+dur);
   src.connect(f).connect(g).connect(ac.destination);src.start(ac.currentTime+t0);}
+function slap(t){noise(t,.07,.3,3200,'bandpass');noise(t+.015,.05,.18,1400,'bandpass');tone(210,95,t,.08,'sine',.22);} // 牌拍桌“啪”
 function sfx(kind,delay){if(muted||!audio())return;const t=delay||0;
-  if(kind==='play'){noise(t,.12,.12,2600);tone(560,420,t,.09,'triangle',.08);}
-  else if(kind==='bomb'){noise(t,.5,.35,500);tone(120,38,t,.5,'sine',.32);tone(240,60,t,.3,'square',.08);}
-  else if(kind==='pass'){tone(320,210,t,.16,'sine',.09);}
-  else if(kind==='turn'){tone(880,880,t,.12,'sine',.12);tone(1175,1175,t+.13,.16,'sine',.12);}
+  if(kind==='play')slap(t);
+  else if(kind==='pair'){slap(t);slap(t+.09);}
+  else if(kind==='straight'){slap(t);[440,523,587,659,784].forEach((f,i)=>tone(f,f,t+.05+i*.06,.12,'triangle',.1));noise(t,.3,.07,2400,'bandpass',5200);}
+  else if(kind==='pairchain'){slap(t);slap(t+.1);[523,659,784].forEach((f,i)=>tone(f,f,t+.08+i*.07,.12,'triangle',.09));}
+  else if(kind==='plane'){noise(t,.65,.22,700,'bandpass',3600);tone(392,784,t+.1,.45,'sawtooth',.05);slap(t+.05);} // 飞机呼啸
+  else if(kind==='bomb'){noise(t,.08,.4,3800,'bandpass');noise(t+.02,.7,.45,420);tone(130,34,t,.7,'sine',.4);tone(260,55,t,.35,'square',.1);noise(t+.15,.4,.16,900);}
+  else if(kind==='pass'){noise(t,.16,.08,1800,'bandpass',700);tone(330,220,t,.15,'sine',.07);}
+  else if(kind==='turn'){tone(880,880,t,.12,'sine',.12);tone(1175,1175,t+.13,.16,'sine',.12);} // 只叮咚，不报“轮到你”
   else if(kind==='win'){[523,659,784,1047].forEach((f,i)=>tone(f,f,t+i*.13,.22,'triangle',.14));}
   else if(kind==='lose'){[392,330,262].forEach((f,i)=>tone(f,f,t+i*.16,.24,'triangle',.12));}
-  else if(kind==='cut'){noise(t,.18,.16,4200);tone(740,1180,t+.05,.14,'triangle',.1);} // 切牌翻明牌
-  else if(kind==='deal'){for(let i=0;i<6;i++){noise(t+i*.09,.06,.1,3000);tone(500+i*40,380,t+i*.09,.05,'triangle',.04);}} // 发牌唰唰
-  else if(kind==='shuffle'){for(let i=0;i<8;i++)noise(t+i*.06,.05,.09,2400);} // 洗牌
-  else if(kind==='bao'){tone(196,196,t,.5,'sine',.26);tone(294,294,t,.45,'sine',.16);tone(392,392,t+.02,.4,'triangle',.1);noise(t,.25,.1,900);} // 包庄锣声
+  else if(kind==='cut'){noise(t,.18,.16,4200);tone(740,1180,t+.05,.14,'triangle',.1);}
+  else if(kind==='deal'){for(let i=0;i<6;i++){noise(t+i*.09,.06,.1,3000);tone(500+i*40,380,t+i*.09,.05,'triangle',.04);}}
+  else if(kind==='shuffle'){for(let i=0;i<8;i++)noise(t+i*.06,.05,.09,2400);}
+  else if(kind==='bao'){tone(196,196,t,.5,'sine',.26);tone(294,294,t,.45,'sine',.16);tone(392,392,t+.02,.4,'triangle',.1);noise(t,.25,.1,900);}
   else if(kind==='nobao'){tone(262,196,t,.18,'sine',.09);}}
+/* ---- 中文语音报牌（浏览器TTS） ---- */
+const RANK_CN={5:'五',6:'六',7:'七',8:'八',9:'九',10:'十',11:'勾',12:'圈',13:'K',14:'尖',15:'二',16:'王'};
+const NUM_CN={2:'两',3:'三',4:'四',5:'五',6:'六',7:'七',8:'八',9:'九',10:'十',11:'十一',12:'十二'};
+function rankCn(r){return RANK_CN[r]||String(r);}
+// VOICE-LOGIC-START（纯逻辑，可抽出单测）
+function voiceText(ev){
+  if(!ev)return '';
+  if(ev.kind==='pass')return '不要';
+  if(ev.kind==='bao')return '包庄';
+  if(ev.kind==='nobao')return '不包';
+  if(ev.kind==='cut')return '切牌';
+  if(ev.kind!=='play'||!ev.type)return '';
+  const t=ev.type,cs=ev.cards||[],n=t.count||cs.length;
+  const allJoker=cs.length&&cs.every(c=>c.rank===16);
+  if(allJoker){if(n===1)return cs[0].joker==='small'?'小王':'大王';
+    if(n===2)return '王炸';if(n===3)return '三王';return (NUM_CN[n]||n)+'王炸';}
+  switch(t.type){
+    case 'single':return rankCn(t.rank);
+    case 'pair':return '对'+rankCn(t.rank);
+    case 'triple':{
+      if(n<=3)return '三张'+rankCn(t.rank);
+      if(n===4)return '三带一';
+      const att=cs.filter(c=>c.rank!==t.rank);
+      const extraSame=cs.filter(c=>c.rank===t.rank).length-3; // 5个5拆三带一对：多出的2张同点就是那一对
+      return extraSame>=2||(att.length===2&&att[0].rank===att[1].rank)?'三带一对':'三带二';}
+    case 'straight':return '顺子';
+    case 'pairchain':return '连对';
+    case 'plane':return '飞机';
+    case 'bomb':return (NUM_CN[n]||n)+'个'+rankCn(t.rank)+'炸弹';
+    default:return '';
+  }
+}
+// VOICE-LOGIC-END
+let zhVoice=null;
+function pickVoice(){try{const vs=speechSynthesis.getVoices()||[];
+  zhVoice=vs.find(v=>/zh/i.test(v.lang)&&/male|男|yunxi|kangkang/i.test(v.name))
+        ||vs.find(v=>/zh[-_]CN/i.test(v.lang))||vs.find(v=>/^zh/i.test(v.lang))||null;}catch(e){}}
+try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice;}catch(e){}
+function speak(text){if(muted||!text)return;
+  try{if(!('speechSynthesis' in window))return;
+    if(speechSynthesis.pending>5)speechSynthesis.cancel(); // 电脑连出太快时丢旧报牌，不越拖越后
+    const u=new SpeechSynthesisUtterance(text);u.lang='zh-CN';u.rate=1.15;u.pitch=.9;u.volume=1;
+    if(zhVoice)u.voice=zhVoice;speechSynthesis.speak(u);}catch(e){}}
 function isBombCards(cs){if(!cs||cs.length<4)return false;const r=cs.filter(c=>c.rank!==16).map(c=>c.rank);return r.every(x=>x===r[0]);}
 function soundEvents(v){
-  const plays=(v.trick&&v.trick.plays)||[],la=v.trick&&v.trick.lastAction;
-  const key=v.round+'|'+plays.map(pl=>pl.seat+':'+pl.cards.map(c=>c.id).join(',')).join(';')+'|'+((v.trick&&v.trick.passes)||[]).join(',');
-  const first=S.sndKey===null,changed=key!==S.sndKey;S.sndKey=key;
-  if(first){S.sndPhase=v.phase;S.sndBanker=v.banker;return;}
-  if(v.phase==='cut'&&S.sndPhase!=='cut')sfx('shuffle');
-  if(S.sndPhase==='cut'&&v.phase!=='cut'){ // 切完翻明牌+发牌
-    if(!(S.cutSndAt&&Date.now()-S.cutSndAt<1600))sfx('cut');
-    sfx('deal',.45);}
-  if(v.banker!=null&&S.sndBanker==null)sfx('bao',.1);
-  S.sndBanker=v.banker;
+  const evs=v.events||[];
+  if(S.evCode!==v.code){S.evCode=v.code;S.evSeq=null;} // 换房间seq重新计，不漏报
+  if(S.evSeq==null){S.evSeq=evs.length?evs[evs.length-1].seq:0;S.sndPhase=v.phase;return;} // 首次/重进不重播旧事件
+  for(const ev of evs){if(ev.seq<=S.evSeq)continue;S.evSeq=ev.seq;
+    if(ev.kind==='play'){const ty=ev.type&&ev.type.type;
+      sfx(ty==='bomb'?'bomb':ty==='straight'?'straight':ty==='plane'?'plane':ty==='pairchain'?'pairchain':ty==='pair'?'pair':'play');}
+    else if(ev.kind==='pass')sfx('pass');
+    else if(ev.kind==='bao')sfx('bao');
+    else if(ev.kind==='nobao')sfx('nobao');
+    else if(ev.kind==='cut'){if(!(ev.seat===v.mySeat&&S.cutSndAt&&Date.now()-S.cutSndAt<1600))sfx('cut');sfx('deal',.45);}
+    speak(voiceText(ev));}
+  if(v.phase==='cut'&&S.sndPhase&&S.sndPhase!=='cut')sfx('shuffle');
   if(v.phase==='settled'&&S.sndPhase!=='settled'){
     const d=v.settlement&&v.settlement.deltas?v.settlement.deltas[v.mySeat]:0;sfx(d>=0?'win':'lose');}
-  else if(changed&&la&&v.phase==='play'){
-    if(la.kind==='pass')sfx('pass');
-    else{const pl=plays.filter(x=>x.seat===la.seat).pop();sfx(pl&&isBombCards(pl.cards)?'bomb':'play');}}
   S.sndPhase=v.phase;
 }
 function render(v){
@@ -706,7 +756,7 @@ function toggleStack(rank){const me=S.view.players[S.view.mySeat];const cs=me.ha
   const all=cs.every(c=>S.selected.has(c.id));cs.forEach(c=>all?S.selected.delete(c.id):S.selected.add(c.id));renderHand(S.view);}
 function toggleLayout(){S.horizontal=!S.horizontal;renderHand(S.view);}
 async function act(path,extra={}){const j=await api(path,{code:S.code,playerId:S.playerId,...extra});if(j.view)render(j.view);return j;}
-async function bao(want){if(!want)sfx('nobao');await act('/api/bao',{want});}
+async function bao(want){await act('/api/bao',{want});} // 包庄/不包音效+语音由服务端事件统一播，避免重复
 async function play(){if(!S.selected.size){$('msg').textContent='先选牌再出';return;}
   const j=await act('/api/play',{cardIds:[...S.selected]});if(!j.error){S.selected.clear();$('msg').textContent='';}}
 async function pass(){const j=await act('/api/pass');if(!j.error)$('msg').textContent='';}
