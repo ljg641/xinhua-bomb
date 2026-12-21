@@ -1,6 +1,6 @@
 'use strict';
 // 新化炸弹联网版：Node原生http，零依赖。Render免费版直接 node server.js
-const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
+const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto'),zlib=require('zlib');
 const E=require('./engine');
 const MJ=require('./mahjong');
 const PORT=process.env.PORT||3000;
@@ -418,7 +418,7 @@ function view(room,playerId){
       jokers:t.reduce((sum,seat)=>sum+room.players[seat].hand.filter(c=>c.rank===16).length,0),
       total:t.reduce((sum,seat)=>sum+historyOf(room.players[seat]),0),
       historyTotal:t.reduce((sum,seat)=>sum+historyOf(room.players[seat]),0)};}):null,
-    players:room.players.map(p=>({name:p.name,isBot:p.isBot,seat:p.seat,avatar:p.avatar||null,
+    players:room.players.map(p=>({name:p.name,isBot:p.isBot,seat:p.seat,avatar:p.avatar||null,avatarHash:p.avatar?crypto.createHash('md5').update(p.avatar).digest('hex').slice(0,10):null,
       handCount:(room.opts.showRemain||p.id===playerId)?p.hand.length:null,
       // 王明摆：发牌后每人当前手里王数+抓到的王数+已算王喜，所有人可见，不受余牌开关影响
       jokers:(room.phase==='lobby'||room.phase==='cut')?null:p.hand.filter(c=>c.rank===16).length,
@@ -431,8 +431,17 @@ function view(room,playerId){
       stats:room.opts.stats?room.stats[p.id]:undefined,
       hand:p.id===playerId?p.hand:undefined}))};
 }
-function send(res,obj,code=200){res.writeHead(code,{'Content-Type':'application/json'});res.end(JSON.stringify(obj));}
+function send(res,obj,code=200){const body=JSON.stringify(obj);
+  const ae=(res.req&&res.req.headers['accept-encoding'])||'';
+  if(body.length>1024&&/\bgzip\b/.test(ae)){const gz=zlib.gzipSync(body);
+    res.writeHead(code,{'Content-Type':'application/json','Content-Encoding':'gzip','Content-Length':gz.length,'Cache-Control':'no-store','Vary':'Accept-Encoding'});return res.end(gz);}
+  res.writeHead(code,{'Content-Type':'application/json','Content-Length':Buffer.byteLength(body),'Cache-Control':'no-store'});res.end(body);}
+// 状态版本号：view去掉头像原文(只留hash)后哈希；无变化长轮询不回全量
+function viewVersion(v){const c=JSON.parse(JSON.stringify(v));(c.players||[]).forEach(p=>{p.avatar=null;});
+  return crypto.createHash('md5').update(JSON.stringify(c)).digest('hex').slice(0,12);}
+function stripKnownAvatars(v,known){(v.players||[]).forEach(p=>{if(p.avatarHash&&known.has(p.avatarHash))p.avatar=null;});return v;}
 function body(req){return new Promise(r=>{let d='';req.on('data',c=>d+=c);req.on('end',()=>{try{r(JSON.parse(d||'{}'));}catch{r({});}});});}
+const gzipCache={};
 const MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png'};
 const server=http.createServer(async(req,res)=>{
   const url=new URL(req.url,'http://x');
@@ -461,8 +470,22 @@ const server=http.createServer(async(req,res)=>{
       return send(res,{code:room.code,playerId:p.id,view:view(room,p.id)});
     }
     const me=room.players.find(p=>p.id===b.playerId);
-    if(url.pathname==='/api/state'){if(me){me.connected=true;me.lastSeen=Date.now();}
-      return send(res,{view:view(room,url.searchParams.get('playerId'))});}
+    if(url.pathname==='/api/state'){const pid=url.searchParams.get('playerId');
+      const who=room.players.find(p=>p.id===pid);if(who){who.connected=true;who.lastSeen=Date.now();}
+      const known=new Set((url.searchParams.get('ava')||'').split(',').filter(Boolean));
+      const clientV=url.searchParams.get('v')||'';
+      const cur=()=>{const v=view(room,pid);return {v,ver:viewVersion(v)};};
+      let {v,ver}=cur();
+      if(clientV&&clientV===ver&&url.searchParams.get('wait')==='1'){
+        // 长轮询：状态没变就挂住(最多15秒)，一变立刻返回；避免900ms全量轮询堆积
+        const deadline=Date.now()+15000;
+        await new Promise(done=>{let iv=setInterval(()=>{const c=cur();
+          if(c.ver!==ver||Date.now()>=deadline){clearInterval(iv);v=c.v;ver=c.ver;done();}},200);
+          req.on('close',()=>{clearInterval(iv);done();});});
+        if(res.writableEnded||res.destroyed)return;
+        if(ver===clientV)return send(res,{same:true,v:ver});
+      }else if(clientV&&clientV===ver)return send(res,{same:true,v:ver});
+      return send(res,{view:stripKnownAvatars(v,known),v:ver});}
     if(!me)return send(res,{error:'不在房间里'},403);
     if(url.pathname==='/api/start'){if(room.hostId!==me.id)return send(res,{error:'只有房主能开局'},403);
       if(room.phase!=='lobby')return send(res,{error:'已开局，不能重复开局',view:view(room,me.id)},400);
@@ -514,8 +537,20 @@ const server=http.createServer(async(req,res)=>{
   let file=url.pathname==='/'?'/index.html':url.pathname;
   let fp=path.join(__dirname,'public',file); if(!fs.existsSync(fp)) fp=path.join(__dirname,file);
   if(!fp.startsWith(__dirname)||!fs.existsSync(fp)){res.writeHead(404);return res.end('not found');}
-  res.writeHead(200,{'Content-Type':MIME[path.extname(fp)]||'application/octet-stream'});
+  const st=fs.statSync(fp),etag='"'+st.size+'-'+Math.floor(st.mtimeMs)+'"';
+  const base=path.basename(fp);
+  const cache=(base==='index.html'||base==='sw.js'||base==='manifest.json')?'no-cache':'public, max-age=86400';
+  if(req.headers['if-none-match']===etag){res.writeHead(304,{'ETag':etag,'Cache-Control':cache});return res.end();}
+  const type=MIME[path.extname(fp)]||'application/octet-stream';
+  const ae=req.headers['accept-encoding']||'';
+  if(/\bgzip\b/.test(ae)&&/text|json|svg|javascript/.test(type)){
+    if(!gzipCache[fp]||gzipCache[fp].etag!==etag)gzipCache[fp]={etag,buf:zlib.gzipSync(fs.readFileSync(fp),{level:9})};
+    const gz=gzipCache[fp].buf;
+    res.writeHead(200,{'Content-Type':type,'Content-Encoding':'gzip','Content-Length':gz.length,'ETag':etag,'Cache-Control':cache,'Vary':'Accept-Encoding'});
+    return res.end(gz);}
+  res.writeHead(200,{'Content-Type':type,'Content-Length':st.size,'ETag':etag,'Cache-Control':cache});
   fs.createReadStream(fp).pipe(res);
 });
+server.keepAliveTimeout=65000;server.headersTimeout=66000;
 if(require.main===module)server.listen(PORT,()=>console.log('新化炸弹 listening on',PORT));
 module.exports={server,rooms,newRoom,addPlayer,fillBots,startRound,doCut,decideBao,playCards,pass,tickRoom,view,sanitizeOpts,aiCtx,settle,earlyEndInfo,earlyEnd};

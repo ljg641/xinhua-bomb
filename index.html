@@ -1188,9 +1188,23 @@ async function joinRoom(){if(hallBusy)return;syncCodeBoxes();
   if(j.error){alert(j.error);return;}closeBox('joinBox');S.code=j.code;S.playerId=j.playerId;saveSession();enter(j.view);}
   catch(e){alert('连接失败，检查网络后重试（免费服务器休眠唤醒约1分钟）');}finally{setHallBusy(false);}}
 function enter(view){$('lobby').style.display='none';const isMj=view.opts&&view.opts.game==='mahjong';$('table').style.display=isMj?'none':'flex';$('mjTable').style.display=isMj?'flex':'none';document.body.classList.add('ingame');window.scrollTo(0,0);render(view);
-  if(S.pollTimer)clearInterval(S.pollTimer);S.pollTimer=setInterval(poll,900);}
-async function poll(){try{const r=await fetch(`/api/state?code=${S.code}&playerId=${S.playerId}`);const j=await r.json();
-  if(j.view)render(j.view);else if(j.error){clearInterval(S.pollTimer);clearSession();alert('对局已结束');location.reload();}}catch(e){}}
+  S.pollOn=true;poll();}
+let avaCache={},viewVer='',pollAbort=null;
+// 头像增量：本地缓存头像原文，轮询只带hash，服务端不再每次全量重发头像
+function fillAvatars(v){(v.players||[]).forEach(p=>{if(p.avatar&&p.avatarHash)avaCache[p.avatarHash]=p.avatar;
+  else if(!p.avatar&&p.avatarHash&&avaCache[p.avatarHash])p.avatar=avaCache[p.avatarHash];});return v;}
+async function poll(){if(!S.pollOn||!S.code||S.polling)return;S.polling=true;
+  try{pollAbort=new AbortController();const to=setTimeout(()=>pollAbort.abort(),20000);
+    const ava=Object.keys(avaCache).join(',');
+    const r=await fetch(`/api/state?code=${S.code}&playerId=${S.playerId}&wait=1&v=${viewVer}&ava=${ava}`,{signal:pollAbort.signal});
+    clearTimeout(to);const j=await r.json();
+    if(j.v)viewVer=j.v;
+    if(j.view)render(fillAvatars(j.view));
+    else if(j.error){S.pollOn=false;S.polling=false;clearSession();alert('对局已结束');location.reload();return;}
+    S.polling=false;if(S.pollOn)setTimeout(poll,50); // 长轮询：有变化立刻返回，马上再挂下一轮
+  }catch(e){S.polling=false;if(S.pollOn)setTimeout(poll,document.hidden?1000:150);}} // 断网/超时稍后重试，不堆积请求
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.pollOn&&pollAbort)pollAbort.abort();});
+window.addEventListener('online',()=>{if(S.pollOn&&pollAbort)pollAbort.abort();});
 // 刷新/重进：有未结束对局先让用户选，不直接退出也不直接进
 async function checkSavedSession(){
   const sess=loadSession();if(!sess||!sess.code||!sess.playerId)return;
@@ -1209,7 +1223,7 @@ async function doLeaveSaved(){const sess=S.pendingSession;$('rejoinBox').style.d
   clearSession();S.pendingSession=null;}
 async function leaveRoom(){if(!confirm('确定退出牌局？退出后座位由电脑托管'))return;
   try{await api('/api/leave',{code:S.code,playerId:S.playerId});}catch(e){}
-  clearSession();if(S.pollTimer)clearInterval(S.pollTimer);location.reload();}
+  clearSession();S.pollOn=false;location.reload();}
 checkSavedSession();
 function relSeat(seat){const n=S.view.players.length;return n===2?(seat===S.view.mySeat?0:2):(seat-S.view.mySeat+4)%4;}
 function activeSeat(v){return v.phase==='cut'?(v.cutter??null):(v.phase==='bao'||v.phase==='play')?v.turn:null;}
@@ -1661,7 +1675,7 @@ function renderMj(v){
   }else st.style.display='none';
 }
 
-function render(v){
+function render(v){fillAvatars(v);
   if(v.opts&&v.opts.game==='mahjong'){$('lobby').style.display='none';$('table').style.display='none';$('mjTable').style.display='flex';renderMj(v);return;}
   // 切牌完成（自己切/电脑切都一样）：先播翻明牌动画，再显示发好的牌
   if(S.prevPhase==='cut'&&v.phase!=='cut'&&v.ming){
@@ -1796,10 +1810,10 @@ function renderHand(v){
   const cw=Math.max(18,Math.min(52,Math.floor((tw-120)/Math.max(1,gw))-7,Math.floor(th*.30/1.38)));
   const maxN=Math.max(1,...[...groups.values()].map(cs=>cs.length));
   const cardH=cw*1.38;
-  // 竖叠每张露出约6-8px明显层叠（同用户截图），堆叠总高最多占屏高约38%，不挡桌面
+  // 竖叠每张露出约6-8px；堆叠总高封顶约38%屏高
   const wantStep=Math.max(6,Math.min(8,cw*.14));
-  const maxExtra=Math.max(28,th*.38-cardH);
-  const step=maxN>1?Math.max(5,Math.min(wantStep,maxExtra/(maxN-1))):wantStep;
+  const maxExtra=Math.max(36,th*.38-cardH);
+  const step=maxN>1?Math.max(6,Math.min(wantStep,maxExtra/(maxN-1))):wantStep;
   $('hand').style.setProperty('--cw',cw+'px');
   $('hand').style.setProperty('--step',step+'px');
   $('hand').innerHTML=[...groups.entries()].map(([rank,cs])=>{const selN=cs.filter(c=>S.selected.has(c.id)).length;return `
