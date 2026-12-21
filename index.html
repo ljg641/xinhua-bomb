@@ -928,6 +928,14 @@ body.ingame{background:#06382a}
 #watermark #turnHint{height:20px;line-height:20px;font-size:14px;font-weight:700;color:rgba(205,238,218,.5);text-shadow:none;letter-spacing:1px;margin-top:2px}
 #watermark #turnHint.mine{color:rgba(255,231,115,.6);font-size:15px;text-shadow:none}
 #watermark #msg{position:static;max-width:none;min-height:16px;line-height:16px;text-align:center;font-size:12px;font-weight:600;color:rgba(255,231,115,.55);white-space:normal;overflow:visible}
+/* 大按钮照参考:不要紫/提示绿/出牌橙(字仍叫不要) */
+#controls{height:56px;gap:18px}
+#controls .actBtn{width:138px;height:48px;padding:0;border-radius:24px;font-size:21px;font-weight:900;letter-spacing:4px;color:#fff;border:1px solid rgba(255,255,255,.35);box-shadow:0 5px 14px rgba(0,0,0,.4),inset 0 2px 2px rgba(255,255,255,.45),inset 0 -3px 6px rgba(0,0,0,.25);text-shadow:0 1px 3px rgba(0,0,0,.45);cursor:pointer}
+#controls .actPass{background:linear-gradient(180deg,#7b6cf0,#4a3ecf)}
+#controls .actHint{background:linear-gradient(180deg,#2fbf71,#0e8a4c)}
+#controls .actPlay{background:linear-gradient(180deg,#f0a63c,#d97a16)}
+#controls .actBtn:active{transform:translateY(2px);box-shadow:0 2px 8px rgba(0,0,0,.4),inset 0 2px 2px rgba(255,255,255,.35)}
+#controls .actBtn:disabled{opacity:.55}
 .bombtag{line-height:18px;font-size:12px;font-weight:800;text-shadow:0 1px 2px rgba(0,0,0,.45);border-radius:0 0 6px 6px}
 /* 看分条真机点不到修复：原来只有约16px高。改成整条顶栏中部大按钮（宽230px+、高44px），
    层级压过牌桌/水印/座位/出牌区，横屏旋转时透明层也挡不住；弹窗层级同步抬高不被顶栏盖 */
@@ -1155,9 +1163,9 @@ body.ingame{background:#06382a}
   </div>
   <div id="handwrap">
     <div id="controls">
-      <button class="btn2" onclick="hint()">提示</button>
-      <button class="btn2" id="passBtn" onclick="pass()">不要</button>
-      <button class="btn" onclick="play()">出牌</button>
+      <button class="actBtn actPass" id="passBtn" onclick="pass()">不要</button>
+      <button class="actBtn actHint" onclick="hint()">提示</button>
+      <button class="actBtn actPlay" onclick="play()">出牌</button>
     </div>
     <div id="gestureHint"></div>
     <div id="hand"></div>
@@ -1782,9 +1790,10 @@ function renderHand(v){
   $('hand').className=S.horizontal?'horizontal':'';
   const gw=S.horizontal?[...groups.values()].reduce((a,cs)=>a+1+(cs.length-1)*.42,0):groups.size;
   const tw=$('table').clientWidth||innerWidth, th=$('table').clientHeight||innerHeight;
-  // 参考视频量测(1560x720):牌宽约110(7%屏宽)高约160,列距约3px;
-  // 非炸弹叠每张露出约48px(只露点数,花色被盖),炸弹叠露出约25px细条(点数露一半);牌宽上限52
-  const cw=Math.max(18,Math.min(52,Math.floor(tw*.80/Math.max(1,gw))-3,Math.floor(th*.34/1.48)));
+  // 参考图比例:牌宽=屏宽7%,牌高=屏高22%(高宽比1.48);间隔比例不改
+  // (列距2px、非炸弹叠露出48%牌宽、炸弹叠露出24%牌宽);46张最多12叠,按可用宽收口保证放得下
+  const fitW=S.horizontal?Math.floor(tw*.92/Math.max(1,gw)):Math.floor((tw-116)/Math.max(1,gw))-2;
+  const cw=Math.max(18,Math.min(Math.floor(tw*.07),Math.floor(th*.22/1.48),fitW));
   const cardH=cw*1.48;
   const stackStep=n=>{if(n<=1)return cw*.48;
     const want=n>=4?cw*.24:cw*.48;
