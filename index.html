@@ -5,7 +5,7 @@
 <link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#0b3d2e">
 <style>
 *{box-sizing:border-box;margin:0;font-family:-apple-system,"PingFang SC",sans-serif}
-body{background:#07271d;color:#fff;min-height:100vh}
+body{background:#07271d;color:#fff;min-height:100vh;overscroll-behavior:none}body.ingame{position:fixed;inset:0;overflow:hidden;width:100%}
 button{border:0;border-radius:10px;padding:10px 18px;font-size:16px;cursor:pointer}
 .btn{background:#c0392b;color:#fff}.btn2{background:#14532d;color:#fff;border:1px solid #2f7d4f}
 input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:16px;width:100%}
@@ -13,36 +13,45 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 #lobby h1{text-align:center;margin:16px 0 4px}.sub{text-align:center;color:#9fd8b4;margin-bottom:20px}
 .card{background:#0b3d2e;border:1px solid #1d6b4a;border-radius:14px;padding:16px;margin-bottom:14px}
 .card label{display:block;margin:10px 0 4px;color:#cdeeda}
-#table{display:none;height:100vh;height:100dvh;flex-direction:column;background:radial-gradient(ellipse at center,#116149,#07271d)}
-#topbar{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;font-size:14px}
-.seat{position:absolute;text-align:center;font-size:13px}
-.avatar{width:46px;height:46px;border-radius:50%;background:#14532d;border:2px solid #d4af37;display:flex;align-items:center;justify-content:center;font-size:18px;margin:0 auto}
+#table{display:none;height:100vh;height:100dvh;flex-direction:column;background:radial-gradient(ellipse at center,#116149,#07271d);overflow:hidden;touch-action:none;position:relative}
+#topbar{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:2px 8px;font-size:12px;height:30px;flex:none;white-space:nowrap}
+#topbar button{padding:3px 10px;font-size:12px;border-radius:12px}
+#roomInfo{overflow:hidden;text-overflow:ellipsis}
+#phaseInfo{color:#ffd700}
+#ruleInfo{font-size:10px;color:#9fd8b4;padding:0 8px;height:14px;line-height:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+.seat{position:absolute;text-align:center;font-size:11px;width:104px;line-height:1.25;z-index:2;text-shadow:0 1px 2px #000}
+.avatar{width:34px;height:34px;border-radius:50%;background:#14532d;border:2px solid #d4af37;display:flex;align-items:center;justify-content:center;font-size:15px;margin:0 auto}
 .seat.turn .avatar{box-shadow:0 0 0 3px #ffd700}
-#board{position:relative;flex:1}
-#seat2{top:4px;left:50%;transform:translateX(-50%)}
-#seat1{right:8px;top:38%}#seat3{left:8px;top:38%}
-#center{position:absolute;inset:18% 16% 8%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
-#log{font-size:13px;color:#cdeeda;text-align:center;min-height:20px}
-.played{display:flex;gap:2px;justify-content:center;flex-wrap:wrap}
-.mini{background:#fff;color:#111;border-radius:4px;padding:2px 4px;font-size:13px;min-width:24px;text-align:center}
+#board{position:relative;flex:1;min-height:0}
+#seat2{top:2px;left:50%;transform:translateX(-50%)}
+#seat1{right:4px;top:34%}#seat3{left:4px;top:34%}
+#center{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;z-index:3;width:min(46%,380px);text-align:center}
+#center button{padding:8px 22px;font-size:16px}
+#log{font-size:12px;color:#cdeeda;text-align:center;min-height:16px;text-shadow:0 1px 2px #000}
+.playzone{position:absolute;z-index:2;max-width:34%}
+.playzone .who{font-size:10px;color:#cdeeda;text-align:center}
+#pz2{top:64px;left:50%;transform:translateX(-50%)}
+#pz1{right:112px;top:36%}
+#pz3{left:112px;top:36%}
+#pz0{bottom:2px;left:50%;transform:translateX(-50%)}
+.played{display:flex;gap:1px;justify-content:center;flex-wrap:wrap}
+.mini{background:#fff;color:#111;border-radius:3px;padding:1px 3px;font-size:12px;min-width:20px;text-align:center;font-weight:700}
 .mini.red{color:#c0392b}
-#handwrap{background:rgba(0,0,0,.25);padding:6px 8px 10px}
-#controls{display:flex;gap:8px;justify-content:center;margin-bottom:6px;flex-wrap:wrap}
-#hand{touch-action:none;user-select:none;-webkit-user-select:none;display:flex;justify-content:center;align-items:flex-end;min-height:104px;overflow:hidden;padding-top:14px;width:100%}
-.stack{display:flex;flex-direction:column;align-items:center;margin:0 1px;cursor:pointer}
+#handwrap{background:rgba(0,0,0,.28);padding:2px 6px 4px;flex:none;position:relative}
+#msg{position:absolute;left:8px;top:6px;color:#ffd700;font-size:12px;max-width:32%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#controls{display:flex;gap:8px;justify-content:center;height:38px;align-items:center}
+#controls button{padding:6px 20px;font-size:15px;border-radius:16px}
+#hand{touch-action:none;user-select:none;-webkit-user-select:none;display:flex;justify-content:center;align-items:flex-end;overflow:hidden;padding-top:12px;width:100%}
+.stack{display:flex;flex-direction:column;align-items:center;margin:0 1px;cursor:pointer;flex:none}
 .stack .cards{display:flex;flex-direction:column}
-.pcard{background:#fff;color:#111;border:1px solid #bbb;border-radius:6px;width:var(--cw,42px);height:calc(var(--cw,42px)*1.38);
-  font-size:calc(var(--cw,42px)*.4);font-weight:700;padding:2px 3px;margin-top:calc(var(--cw,42px)*-1);position:relative;box-sizing:border-box;overflow:hidden}
-.pcard:first-child{margin-top:0}.pcard.red{color:#c0392b}.pcard.sel{transform:translateY(-12px);outline:2px solid #ffd700}
+.pcard{background:#fff;color:#111;border:1px solid #bbb;border-radius:5px;width:var(--cw,36px);height:calc(var(--cw,36px)*1.38);
+  font-size:calc(var(--cw,36px)*.42);line-height:1.05;font-weight:700;padding:1px 3px;margin-top:calc(var(--step,14px) - var(--cw,36px)*1.38);position:relative;box-sizing:border-box;overflow:hidden}
+.pcard:first-child{margin-top:0}.pcard.red{color:#c0392b}.pcard.sel{transform:translateY(-10px);outline:2px solid #ffd700;z-index:5}
 #hand.horizontal .stack .cards{flex-direction:row}
-#hand.horizontal .pcard{margin-top:0;margin-left:calc(var(--cw,42px)*-.57)}
+#hand.horizontal .pcard{margin-top:0;margin-left:calc(var(--cw,36px)*-.58)}
 #hand.horizontal .pcard:first-child{margin-left:0}
-.bombtag{font-size:12px;color:#fff;border-radius:4px;padding:1px 6px;margin-top:2px;font-weight:700}
-#msg{text-align:center;color:#ffd700;min-height:20px;font-size:14px}
-#modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);align-items:center;justify-content:center;z-index:9}
-#modal .box{background:#0b3d2e;border-radius:14px;padding:20px;max-width:92vw;max-height:88vh;overflow:auto}
-table{border-collapse:collapse;margin:10px 0}td,th{border:1px solid #1d6b4a;padding:5px 10px;text-align:center}
-@media(orientation:portrait){#rotate{display:none}
+.bombtag{font-size:11px;color:#fff;border-radius:4px;padding:0 6px;margin-top:1px;font-weight:700;line-height:16px}
+#rotate{display:none}
 #table{width:100dvh;height:100dvw;transform:rotate(90deg);transform-origin:top left;position:fixed;top:0;left:100dvw}}
 #rotate{display:none;text-align:center;background:#14532d;padding:4px;font-size:13px}
 .optrow{display:flex;align-items:center;gap:6px;margin:10px 0;flex-wrap:wrap}
@@ -76,7 +85,7 @@ table{border-collapse:collapse;margin:10px 0}td,th{border:1px solid #1d6b4a;padd
   <div id="ruleInfo"></div>
   <div id="board">
     <div class="seat" id="seat2"></div><div class="seat" id="seat1"></div><div class="seat" id="seat3"></div>
-    <div id="center"><div id="log"></div><div id="trickArea"></div><div id="actionArea"></div></div>
+    <div class="playzone" id="pz2"></div><div class="playzone" id="pz1"></div><div class="playzone" id="pz3"></div><div class="playzone" id="pz0"></div><div id="center"><div id="log"></div><div id="actionArea"></div></div>
   </div>
   <div id="handwrap">
     <div id="msg"></div>
@@ -125,7 +134,7 @@ async function createRoom(){const j=await api('/api/create',{name:$('name').valu
   S.code=j.code;S.playerId=j.playerId;enter(j.view);}
 async function joinRoom(){const j=await api('/api/join',{code:$('joinCode').value.trim(),name:$('name').value});
   if(j.error){alert(j.error);return;}S.code=j.code;S.playerId=j.playerId;enter(j.view);}
-function enter(view){$('lobby').style.display='none';$('table').style.display='flex';render(view);
+function enter(view){$('lobby').style.display='none';$('table').style.display='flex';document.body.classList.add('ingame');window.scrollTo(0,0);render(view);
   setInterval(poll,900);}
 async function poll(){const r=await fetch(`/api/state?code=${S.code}&playerId=${S.playerId}`);const j=await r.json();if(j.view)render(j.view);}
 function relSeat(seat){const n=S.view.players.length;return n===2?(seat===S.view.mySeat?0:2):(seat-S.view.mySeat+4)%4;}
@@ -143,8 +152,9 @@ function render(v){S.view=v;
       ${p.revealed?`<div class="played">${p.revealed.map(c=>`<span class="mini ${(c.suit==='♥'||c.suit==='♦')?'red':''}">${label(c.rank)}${c.suit}</span>`).join('')}</div>`:''}`;}
   $('log').textContent=v.log[v.log.length-1]||'';
   // 桌面出牌
-  $('trickArea').innerHTML=v.trick?v.trick.plays.map(pl=>`<div>${v.players[pl.seat].name}：
-    <span class="played">${pl.cards.map(c=>`<span class="mini ${(c.suit==='♥'||c.suit==='♦')?'red':''}">${label(c.rank)}${c.suit}</span>`).join('')}</span></div>`).join(''):'';
+  for(const rel of [0,1,2,3])$('pz'+rel).innerHTML='';
+  if(v.trick)for(const pl of v.trick.plays){const rel=relSeat(pl.seat);
+    $('pz'+rel).innerHTML=`<div class="who">${v.players[pl.seat].name}</div><span class="played">${pl.cards.map(c=>`<span class="mini ${(c.suit==='♥'||c.suit==='♦')?'red':''}">${label(c.rank)}${c.suit}</span>`).join('')}</span>`;}
   // 动作区
   let act='';
   if(v.phase==='lobby')act=v.isHost?`<button class="btn" onclick="act('/api/start')">开局（电脑补位）</button>`:'等房主开局，把房间号发给朋友';
@@ -162,9 +172,14 @@ function renderHand(v){
   const me=v.players[v.mySeat];const hand=me&&me.hand?me.hand:[];
   const groups=new Map();for(const c of hand){if(!groups.has(c.rank))groups.set(c.rank,[]);groups.get(c.rank).push(c);}
   $('hand').className=S.horizontal?'horizontal':'';
-  const gw=S.horizontal?[...groups.values()].reduce((a,cs)=>a+1+(cs.length-1)*.43,0):groups.size;
-  const cw=Math.max(20,Math.min(46,Math.floor((innerWidth-24)/Math.max(1,gw))-2));
+  const gw=S.horizontal?[...groups.values()].reduce((a,cs)=>a+1+(cs.length-1)*.42,0):groups.size;
+  const tw=$('table').clientWidth||innerWidth, th=$('table').clientHeight||innerHeight;
+  const cw=Math.max(18,Math.min(52,Math.floor((tw-16)/Math.max(1,gw))-2,Math.floor(th*.26/1.38)));
+  const maxN=Math.max(1,...[...groups.values()].map(cs=>cs.length));
+  const cardH=cw*1.38, stackMax=th*.34;
+  const step=maxN>1?Math.max(5,Math.min(cw*.40,(stackMax-cardH)/(maxN-1))):cw*.40;
   $('hand').style.setProperty('--cw',cw+'px');
+  $('hand').style.setProperty('--step',step+'px');
   $('hand').innerHTML=[...groups.entries()].map(([rank,cs])=>`
     <div class="stack"><div class="cards">${cs.map(c=>`<div class="pcard ${(c.suit==='♥'||c.suit==='♦')?'red':''} ${S.selected.has(c.id)?'sel':''}" data-id="${c.id}">${label(c.rank)}<br>${c.suit}</div>`).join('')}</div>
     ${cs.length>=4?`<div class="bombtag" style="background:${TAGCOLOR[cs.length]||'#9333ea'}" onclick="toggleStack(${rank})">${cs.length}张</div>`:''}</div>`).join('');
