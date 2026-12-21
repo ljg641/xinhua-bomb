@@ -344,6 +344,24 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 .panel .chip{background:#eef7fa;color:#173a4d;border:2px solid #bfe0ee;font-weight:800}
 .panel .chip.on{background:#f07818;border-color:#f07818;color:#fff}
 #optSummary{margin-top:10px;background:#14532d;color:#dff6e4;border-radius:12px;padding:9px 14px;font-size:13px;font-weight:700;text-align:center}
+/* 红中麻将规则页一屏锁定：开房按钮不被切（横屏矮屏也完整显示） */
+#mjScreen{overflow:hidden;padding:2px 2px 2px}
+#mjScreen .screenHead{margin-bottom:4px}
+#mjScreen .screenHead h2{font-size:min(21px,5.2svh)}
+#mjScreen .backBtn{padding:5px 14px}
+#mjScreen .mjRules{font-size:11.5px;line-height:1.45;color:#2c4a59;padding:6px 12px;border-radius:12px}
+#mjScreen .mjRuleGrid{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,.82fr);gap:12px;align-items:start}
+#mjScreen .stepLab{margin:6px 0 4px;font-size:13.5px}
+#mjScreen .deckCard{padding:6px 4px;border-radius:13px}
+#mjScreen .deckCard .dn{font-size:min(20px,5.2svh)}
+#mjScreen .deckCard .dd{font-size:11px;line-height:1.35}
+#mjScreen .deckCard .rec{font-size:10px;padding:0 7px;line-height:15px}
+#mjScreen .howRow{display:flex;gap:10px;margin-top:8px}
+#mjScreen .howBtn{min-width:0;padding:9px 6px;font-size:16px;border-radius:13px}
+#mjScreen .howBtn small{font-size:11px;margin-top:1px}
+#mjScreen .howBtn.mjCreate{background:linear-gradient(180deg,#3fbf5a,#1e9e42);border-color:#fff;color:#fff;box-shadow:0 4px 0 #146c2c,0 6px 14px rgba(20,108,44,.4)}
+#mjScreen .howBtn.mjCreate small{color:#eaffef}
+@media(orientation:portrait){#mjScreen .screenHead h2{font-size:min(21px,5.2dvw)}#mjScreen .deckCard .dn{font-size:min(19px,5dvw)}}
 #hallNav{flex:none;display:flex;gap:34px;justify-content:center;padding-top:1px}
 #hallNav button{background:transparent;color:#fff;font-weight:900;font-size:12px;border-radius:12px;padding:2px 10px;white-space:nowrap;text-shadow:0 1px 3px rgba(23,58,77,.4)}
 #hallNav button.grey{color:rgba(255,255,255,.72)}
@@ -500,35 +518,31 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 
 
   <section id="mjScreen" class="screen">
-    <div class="screenHead"><button class="backBtn" type="button" onclick="showScreen('hallScreen')">‹ 返回大厅</button><h2>🀄 红中麻将</h2></div>
-    <div class="panel" style="font-size:14px;line-height:1.75;color:#2c4a59">
-      <b>112张</b>：万/筒/条各36张 + 红中4张。<b>红中是赖子万能牌</b>，可替任意牌凑顺子/刻子/将/七对；
-      红中<b>不能碰、不能杠</b>，打出的红中别人不能碰杠胡；<b>4张红中直接胡</b>。<br>
-      不能吃，只能<b>碰、杠</b>（明杠/暗杠/补杠，可抢杠胡）；<b>只能自摸胡</b>，不接炮；逆时针出牌。<br>
-      计分：自摸三家各付2分；<b>白板胡就是无红中自摸</b>（牌里没有白板），下面可选多抓两鸟或翻倍（各付4分）；胡后抓鸟（下面可选只数），<b>1/5/9/红中中鸟</b>，每只每家多付2分；
-      明杠放杠者付3分，暗杠三家各付2分，补杠三家各付1分；荒庄杠分照算、庄家连庄，谁胡谁坐庄。
+    <div class="screenHead"><button class="backBtn" type="button" onclick="showScreen('hallScreen')">‹ 返回大厅</button><h2>🀄 红中麻将 · 规则选择</h2></div>
+    <div class="panel mjRules"><b>112张</b>：万/筒/条各36 + 红中4，<b>红中赖子万能</b>（不能碰/杠，4张红中直接胡）；不能吃，只能<b>碰、杠</b>，<b>只能自摸</b>不接炮，逆时针出牌。自摸每家付2分，<b>白板胡=无红中自摸</b>；<b>1/5/9/红中中鸟</b>，每只每家多付2分；明杠放杠者付3分、暗杠每家2分、补杠每家1分，荒庄杠分照算。</div>
+    <div class="mjRuleGrid">
+      <div>
+        <div class="stepLab">规则选择：抓几只鸟</div>
+        <div id="mjBirdRow" style="display:flex;gap:8px">
+          <button class="deckCard" type="button" data-birds="2" onclick="setMjBirds(2)"><span class="dn">2只鸟</span><div class="dd">分小一点</div></button>
+          <button class="deckCard" type="button" data-birds="4" onclick="setMjBirds(4)"><span class="dn">4只鸟</span><div class="dd">经典</div></button>
+          <button class="deckCard on" type="button" data-birds="6" onclick="setMjBirds(6)"><span class="rec">默认</span><br><span class="dn">6只鸟</span><div class="dd">多抓两个</div></button>
+          <button class="deckCard" type="button" data-birds="8" onclick="setMjBirds(8)"><span class="dn">8只鸟</span><div class="dd">分大刺激</div></button>
+        </div>
+      </div>
+      <div>
+        <div class="stepLab">白板胡（无红中自摸）</div>
+        <div id="mjBaiRow" style="display:flex;gap:8px">
+          <button class="deckCard on" type="button" data-bai="extra" onclick="setMjBai('extra')"><span class="rec">默认</span><br><span class="dn">多抓两鸟</span><div class="dd">额外再抓2只<br>底分不翻倍</div></button>
+          <button class="deckCard" type="button" data-bai="double" onclick="setMjBai('double')"><span class="dn">白板胡翻倍</span><div class="dd">底分翻倍<br>每家付4分</div></button>
+        </div>
+      </div>
     </div>
-    <div class="stepLab">规则选择：抓几只鸟</div>
-    <div id="mjBirdRow" style="display:flex;gap:10px">
-      <button class="deckCard" type="button" data-birds="2" onclick="setMjBirds(2)"><span class="dn">2只鸟</span><div class="dd">分小一点</div></button>
-      <button class="deckCard" type="button" data-birds="4" onclick="setMjBirds(4)"><span class="dn">4只鸟</span><div class="dd">经典</div></button>
-      <button class="deckCard on" type="button" data-birds="6" onclick="setMjBirds(6)"><span class="rec">默认</span><br><span class="dn">6只鸟</span><div class="dd">多抓两个</div></button>
-      <button class="deckCard" type="button" data-birds="8" onclick="setMjBirds(8)"><span class="dn">8只鸟</span><div class="dd">分大刺激</div></button>
-    </div>
-    <div class="stepLab">规则选择：白板胡（无红中自摸）</div>
-    <div id="mjBaiRow" style="display:flex;gap:10px">
-      <button class="deckCard on" type="button" data-bai="extra" onclick="setMjBai('extra')"><span class="rec">默认</span><br><span class="dn">白板胡多抓两鸟</span><div class="dd">无红中自摸时<br>额外再抓2只鸟，底分不翻倍</div></button>
-      <button class="deckCard" type="button" data-bai="double" onclick="setMjBai('double')"><span class="dn">白板胡翻倍</span><div class="dd">无红中自摸时<br>底分翻倍，每家付4分</div></button>
-    </div></button>
-    </div>
-    <p class="note" style="text-align:center;color:#2c4a59;font-size:12px;margin-top:6px">白板胡不是一张牌，就是手里没有红中自摸胡牌</p>
-    <div class="stepLab">选怎么打</div>
-    <div id="howRow">
-      <button class="howBtn" type="button" onclick="createMjRoom()">好友开房<small>开房把房间号发给朋友，电脑自动补位</small></button>
+    <div class="howRow" id="mjHowRow">
+      <button class="howBtn mjCreate" type="button" onclick="createMjRoom()">好友开房<small>开房把房间号发给朋友，电脑自动补位</small></button>
       <button class="howBtn" type="button" onclick="openJoin()">加入房间<small>输入朋友给的6位房间号</small></button>
       <button class="howBtn" type="button" onclick="createMjRoom(true)">直接开打<small>和3个电脑打一局</small></button>
     </div>
-    <button class="bigCreate createBtn" type="button" onclick="createMjRoom()">创建房间 · 开始打</button>
   </section>
   <nav id="hallNav">
     <button type="button" onclick="showScreen('hallScreen')">🏠 大厅</button>
