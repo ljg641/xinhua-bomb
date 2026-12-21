@@ -59,6 +59,55 @@ function classify(cards,opts={}){
   if(n===1) return {type:'single',rank:cards[0].rank,len:1,count:1};
   return null;
 }
+// 同点4/5张的双重牌型：既是炸弹，也可当三带一（4张）/三带一对（5张）出。
+// 所有点数都适用（5个5、5个K、5个2……），王同理。classify默认取炸弹，
+// 跟三张时/从更大炸弹里拆出5张领出时由choosePlayType改判三张。
+function classifyVariants(cards,opts={}){
+  const primary=classify(cards,opts); if(!primary)return [];
+  const out=[primary],n=cards.length;
+  if((n===4||n===5)&&cards.every(c=>c.rank===cards[0].rank))
+    out.push({type:'triple',rank:cards[0].rank,len:n,count:n,splitTriple:true});
+  return out;
+}
+// 拆了哪些炸弹组（手里>=4张同点、只选一部分）；王赖子组不算拆炸，
+// 王本来就是赖子，单张配牌不因手里有4王被禁。
+function splitBombRanks(hand,cards){
+  const sel=new Set(cards.map(c=>c.id)),out=[];
+  for(const [r,cs] of groupByRank(hand)){
+    if(r===16)continue;
+    if(cs.length>=4){const k=cs.filter(c=>sel.has(c.id)).length;
+      if(k>0&&k<cs.length)out.push(r);}
+  }
+  return out;
+}
+// 拆炸规则：炸弹不能随心所欲拆。中间只许两种拆法——
+//   ①拆成三张带牌（三带一/三带一对/三带二，含5个K当KKK+KK）；
+//   ②拆进飞机（炸弹可拆飞机）。
+// 其他拆法（拆单张/对子/顺子/连对/小炸弹）只有最后一手（选的牌=全部手牌）
+// 且“最后一手可拆”开关开时才行；开关关则最后一手也不能随心拆。
+function splitAllowed(hand,cards,type,opts={}){
+  if(type&&(type.type==='triple'||type.type==='plane'))return true;
+  if(cards.length===hand.length){
+    // 最后一手整手出完：内部把炸弹拆进其他牌型，开关开才行（关则不行，三带/飞机除外）
+    const hasBomb=[...groupByRank(hand)].some(([r,cs])=>r!==16&&cs.length>=4);
+    return !hasBomb||!type||type.type==='bomb'||opts.lastSplit!==false;
+  }
+  return !splitBombRanks(hand,cards).length;
+}
+// 按局面选牌型：跟三张且三带版管得上就按三张出（不算炸弹、不算喜）；
+// 三带版管不上但炸弹版管得上则按炸弹出；领出时从更大炸弹拆出的4/5张按三张出，
+// 整组炸弹领出仍按炸弹出。
+function choosePlayType(hand,cards,target,opts={}){
+  const variants=classifyVariants(cards,opts); if(!variants.length)return null;
+  const triple=variants.find(v=>v.type==='triple'&&v.splitTriple);
+  if(target){
+    if(triple&&target.type==='triple'&&beats(triple,target))return triple;
+    const ok=variants.filter(v=>beats(v,target)&&splitAllowed(hand,cards,v,opts));
+    return ok.find(v=>v.type!=='bomb')||ok[0]||variants[0];
+  }
+  if(triple&&splitBombRanks(hand,cards).length)return triple;
+  return variants[0];
+}
 function beats(a,b){ // a能否管b
   if(!b)return true;
   if(a.type==='bomb'&&b.type!=='bomb')return true;
@@ -120,10 +169,13 @@ function candidates(hand,opts={}){
       if(attPool.length>=2)out.push([...cs.slice(0,3),...attPool.slice(0,2)]);
       const smallPair=RANKS.find(x=>x!==r&&(g.get(x)||[]).length===2);
       if(smallPair)out.push([...cs.slice(0,3),...g.get(smallPair)]);
+      const bombPair=RANKS.find(x=>x!==r&&(g.get(x)||[]).length>=4);
+      if(bombPair)out.push([...cs.slice(0,3),...(g.get(bombPair)||[]).slice(0,2)]); // 拆炸作对子带牌
     }
-    if(cs.length>=4){out.push(cs.slice()); // 炸弹整组
-      if(cs.length>=5)out.push(cs.slice(0,4)); // 拆小炸留余牌
-      out.push(cs.slice(0,2));} // 拆炸出对（管牌兜底，评分会重罚）
+    if(cs.length>=4){out.push(cs.slice()); // 炸弹整组（4/5张同时生成三带一/三带一对版）
+      if(cs.length>=5)out.push(cs.slice(0,4)); // 拆出三带一（4张同点）
+      if(cs.length>=6)out.push(cs.slice(0,5)); // 从大炸拆出三带一对（5张同点）
+      out.push(cs.slice(0,2));} // 拆炸出对（最后一手/兜底，评分会重罚）
     if(cs.length>=3&&jokers.length&&cs.length<8)out.push([...cs,...jokers.slice(0,Math.min(jokers.length,4))]);
   }
   if(jokers.length>=4)out.push(jokers.slice());
@@ -144,8 +196,9 @@ function candidates(hand,opts={}){
     }}}
   // 去重并判定
   const seen=new Set(),res=[];
-  for(const cs of out){const key=cs.map(c=>c.id).sort((a,b)=>a-b).join(',');if(seen.has(key))continue;seen.add(key);
-    const t=classify(cs,opts); if(t)res.push({cards:cs,...t});}
+  for(const cs of out){const base=cs.map(c=>c.id).sort((a,b)=>a-b).join(',');
+    for(const t of classifyVariants(cs,opts)){const key=base+'|'+t.type;if(seen.has(key))continue;seen.add(key);
+      res.push({cards:cs,...t});}}
   return res;
 }
 // 选中牌是否拆了手里的炸弹（某点数手里>=4张，只选了其中一部分）
@@ -185,6 +238,7 @@ function playCost(hand,cand,ctx={}){
   cost+=cand.rank*0.6;                       // 用越大的牌越贵
   if(cand.type==='bomb')cost+=60+cand.count*6; // 炸弹很贵
   if(splitsBomb(hand,cand.cards))cost+=45;   // 拆炸重罚
+  if(cand.splitTriple)cost+=50;              // 整组炸弹当三带出=浪费炸弹，AI不主动这样领出
   const g=groupByRank(hand),used=new Map();
   for(const c of cand.cards)used.set(c.rank,(used.get(c.rank)||0)+1);
   for(const [r,k] of used){const total=(g.get(r)||[]).length;
@@ -219,7 +273,7 @@ function shouldBao(hand,decks,opts={}){
 // ctx {teammateWinning, trickPoints, oppMinCards, mateCards, nextOppCards, straight, lastSplit}
 function aiChoose(hand,target,ctx={}){
   let cands=candidates(hand,ctx);
-  if(ctx.lastSplit===false)cands=cands.filter(c=>!splitsBomb(hand,c.cards)||c.count===hand.length);
+  cands=cands.filter(c=>splitAllowed(hand,c.cards,c,ctx)); // 拆炸规则：中间只许三带/飞机，其余只限最后一手
   if(!cands.length)return hand.length?[hand.slice().sort((a,b)=>a.rank-b.rank)[0]]:null;
   // 硬规则：队友是当前最大出牌人时绝不炸、不压——哪怕自己一手能走完也不要
   // （旧版走完例外排在这条之前，残局只剩炸弹/一手牌时电脑会炸队友）
@@ -258,4 +312,4 @@ function aiChoose(hand,target,ctx={}){
   if(mustBomb)return beat.slice().sort((a,b)=>a.count-b.count||a.rank-b.rank)[0].cards;
   return null;
 }
-module.exports={RANKS,SUITS,buildDeck,shuffle,sortHand,classify,beats,xiThreshold,xiPoints,dealtJokerXi,bombXi,pointValue,candidates,aiChoose,groupByRank,splitsBomb,estimateMoves,baoScore,shouldBao};
+module.exports={RANKS,SUITS,buildDeck,shuffle,sortHand,classify,classifyVariants,choosePlayType,splitAllowed,splitBombRanks,beats,xiThreshold,xiPoints,dealtJokerXi,bombXi,pointValue,candidates,aiChoose,groupByRank,splitsBomb,estimateMoves,baoScore,shouldBao};

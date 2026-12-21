@@ -130,8 +130,9 @@ function beginPlay(room){
 }
 function teamOf(room,seat){return room.teams.findIndex(t=>t.includes(seat));}
 function nextActive(room,seat){let s=seat;const n=room.players.length;for(let i=0;i<n;i++){s=(s+1)%n;if(!room.players[s].finished)return s;}return seat;}
-function recordXi(room,seat,cards,played){
+function recordXi(room,seat,cards,played,type){
   if(!room.opts.xi)return; // 喜分关
+  if(type&&type.type!=='bomb')return; // 5个K当三带一对出不是炸弹，不算喜
   // 匹赖子的不算喜：bombXi只按真实同点张数算，赖子补的张数不计入
   const x=E.bombXi(room.opts.decks,cards,room.opts.xiMode,room.opts);if(!x)return;
   if(x.pts>0){room.xiEvents.push({seat,rank:x.rank,count:x.count,total:x.total,jokers:x.jokers,pts:x.pts,played});
@@ -142,14 +143,16 @@ function playCards(room,seat,cardIds){
   const p=room.players[seat];
   const cards=p.hand.filter(c=>cardIds.includes(c.id));
   if(cards.length!==cardIds.length)return {error:'牌不存在'};
-  const t=E.classify(cards,room.opts);
-  if(!t)return {error:'这手牌不成型'};
-  if(!room.opts.lastSplit&&cards.length<p.hand.length&&E.splitsBomb(p.hand,cards))
-    return {error:'最后一手可拆已关：不能拆炸弹组牌'};
   const target=room.trick.top&&room.trick.winner!==seat?room.trick.top:null;
+  const t=E.choosePlayType(p.hand,cards,target,room.opts);
+  if(!t)return {error:'这手牌不成型'};
+  // 拆炸规则：中间只许拆成三带一/三带一对等三张带牌或飞机，
+  // 其他拆法只有最后一手且开关开时才行
+  if(!E.splitAllowed(p.hand,cards,t,room.opts))
+    return {error:'炸弹不能随心拆：中间只能拆三带一/三带一对或飞机，其他拆法只有最后一手'};
   if(target&&!E.beats(t,target))return {error:'管不上上家'};
   p.hand=p.hand.filter(c=>!cardIds.includes(c.id));
-  recordXi(room,seat,cards,true);
+  recordXi(room,seat,cards,true,t);
   room.trick.plays.push({seat,cards,type:t});room.trick.lastAction={seat,kind:'play'};room.trick.passSeats=(room.trick.passSeats||[]).filter(x=>x!==seat);
   room.trick.top=t;room.trick.winner=seat;room.trick.passes=0;
   room.trick.points+=cards.reduce((s,c)=>s+E.pointValue(c.rank),0);
@@ -321,7 +324,7 @@ function botAct(room){
   // 领出必须出牌，选最小合法一手（炸弹排最后），保证电脑永不卡死
   if(target){const pr=pass(room,seat);if(!pr.error)return;}
   const legal=E.candidates(p.hand,room.opts)
-    .filter(c=>(!target||E.beats(c,target))&&(room.opts.lastSplit||!E.splitsBomb(p.hand,c.cards)||c.count===p.hand.length))
+    .filter(c=>(!target||E.beats(c,target))&&E.splitAllowed(p.hand,c.cards,c,room.opts))
     .sort((a,b)=>((a.type==='bomb')-(b.type==='bomb'))||a.rank-b.rank||a.count-b.count);
   if(legal.length){const r=playCards(room,seat,legal[0].cards.map(c=>c.id));if(!r.error)return;}
   const smallest=p.hand.slice().sort((a,b)=>a.rank-b.rank)[0];
