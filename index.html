@@ -283,32 +283,34 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
  background:linear-gradient(180deg,#7ec8ee 0%,#bfe6f7 42%,#e8f7ee 78%,#cdeeda 100%);
  padding:calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
 #lobby>*{max-width:none;margin:0}
-#hallTop{display:flex;align-items:center;gap:10px;flex:none;flex-wrap:wrap}
+#hallTop{display:flex;align-items:center;gap:7px;flex:none;flex-wrap:nowrap}
 #hallAvatarBtn{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.85);border:2px solid #fff;border-radius:999px;padding:3px 12px 3px 3px;box-shadow:0 3px 10px rgba(23,58,77,.25);color:#173a4d;text-align:left}
-#hallAvatarBtn .ava{position:relative;width:42px;height:42px;border-radius:50%;background:linear-gradient(160deg,#ffb03a,#f07818);border:2px solid #ffd94d;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:900;color:#fff;overflow:visible;flex:none}
+#hallAvatarBtn .ava{position:relative;width:34px;height:34px;border-radius:50%;background:linear-gradient(160deg,#ffb03a,#f07818);border:2px solid #ffd94d;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:900;color:#fff;overflow:visible;flex:none}
 #hallAvatarImg{width:100%;height:100%;object-fit:cover;border-radius:50%;display:none}
 #hallAvatarBtn .editTag{position:absolute;right:-5px;bottom:-3px;background:#c0392b;color:#fff;font-size:10px;font-weight:800;border-radius:8px;padding:0 5px;line-height:15px;border:1px solid #fff}
 #hallName{font-size:16px;font-weight:900;line-height:1.15;max-width:32vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hallSub{font-size:11px;color:#2f7d4f;font-weight:700}
-#joinShortcut{background:linear-gradient(180deg,#3fbf5a,#1e9e42);color:#fff;font-weight:900;font-size:15px;border-radius:999px;padding:10px 18px;box-shadow:0 4px 0 #146c2c,0 6px 14px rgba(20,108,44,.4)}
-.hallTool{background:rgba(255,255,255,.85);color:#173a4d;font-weight:800;font-size:13px;border-radius:999px;padding:8px 14px;box-shadow:0 3px 8px rgba(23,58,77,.2)}
+#joinShortcut{background:linear-gradient(180deg,#3fbf5a,#1e9e42);color:#fff;font-weight:900;font-size:13px;border-radius:999px;padding:7px 14px;white-space:nowrap;box-shadow:0 4px 0 #146c2c,0 6px 14px rgba(20,108,44,.4)}
+.hallTool{background:rgba(255,255,255,.85);color:#173a4d;font-weight:800;font-size:12px;border-radius:999px;padding:6px 11px;white-space:nowrap;box-shadow:0 3px 8px rgba(23,58,77,.2)}
 .hallTool.mutedBtn{background:#c0392b;color:#fff}
 #rejoinBox{display:none;align-items:center;gap:10px;flex-wrap:wrap;background:#fff3cd;border:2px solid #f0b429;color:#6b4e00;border-radius:12px;padding:7px 12px;margin-top:8px;font-size:14px;font-weight:700;box-shadow:0 3px 10px rgba(107,78,0,.25)}
 #rejoinBox button{padding:6px 16px;font-size:14px}
-.screen{display:none;flex:1;min-height:0;overflow:auto;padding:12px 2px}
+.screen{display:none;flex:1;min-height:0;overflow:auto;padding:7px 2px 4px}
 .screen.on{display:block}
-#modules{display:flex;gap:14px;height:100%;min-height:220px}
-.module{flex:1;border-radius:20px;border:3px solid rgba(255,255,255,.9);box-shadow:0 8px 20px rgba(23,58,77,.3);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:14px 8px;position:relative;overflow:hidden;text-align:center}
-.module .icon{font-size:min(76px,13vh);line-height:1;text-shadow:0 4px 10px rgba(0,0,0,.3)}
-.module .mname{font-size:min(30px,5.2vh);font-weight:900;letter-spacing:2px;text-shadow:0 2px 5px rgba(0,0,0,.35)}
-.module .mdesc{font-size:13px;font-weight:700;background:rgba(0,0,0,.22);border-radius:999px;padding:3px 12px}
-.module .mtitle{position:absolute;left:0;right:0;bottom:0;background:rgba(255,255,255,.92);color:#173a4d;font-weight:900;font-size:15px;padding:7px 4px}
-.module.bomb{flex:1.5;background:linear-gradient(165deg,#ff9a3d,#f0512e 55%,#c0392b)}
-.module.majiang{background:linear-gradient(165deg,#35b57a,#12805c)}
-.module.zipai{background:linear-gradient(165deg,#5b8def,#2f56c4)}
-.module.poker{background:linear-gradient(165deg,#9b59d0,#63309e)}
+#modules{display:grid;gap:10px;height:100%;min-height:0;grid-template-columns:.92fr 1fr 1fr;grid-template-rows:1fr 1fr;grid-template-areas:'bomb majiang zipai' 'bomb poker poker'}
+.module{min-width:0;min-height:0;border-radius:16px;border:3px solid rgba(255,255,255,.9);box-shadow:0 8px 20px rgba(23,58,77,.3);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 6px 34px;position:relative;overflow:hidden;text-align:center}
+.module .icon{font-size:min(52px,11vh);line-height:1;text-shadow:0 4px 10px rgba(0,0,0,.3)}
+.module .mname{font-size:min(24px,4.6vh);font-weight:900;letter-spacing:2px;text-shadow:0 2px 5px rgba(0,0,0,.35)}
+.module .mdesc{font-size:11px;white-space:nowrap;font-weight:700;background:rgba(0,0,0,.22);border-radius:999px;padding:3px 12px}
+.module .mtitle{position:absolute;left:0;right:0;bottom:0;background:rgba(255,255,255,.94);color:#173a4d;font-weight:900;font-size:13px;padding:5px 4px;white-space:nowrap}
+.module.bomb{grid-area:bomb;background:linear-gradient(165deg,#ff9a3d,#f0512e 55%,#c0392b)}
+.module.bomb .icon{font-size:min(84px,17vh)}
+.module.bomb .mname{font-size:min(30px,5.6vh)}
+.module.majiang{grid-area:majiang;background:linear-gradient(165deg,#35b57a,#12805c)}
+.module.zipai{grid-area:zipai;background:linear-gradient(165deg,#5b8def,#2f56c4)}
+.module.poker{grid-area:poker;background:linear-gradient(165deg,#7db9ec,#3f7fd0)}
 .module.locked{filter:saturate(.45) brightness(.92)}
-.module .lock{position:absolute;top:10px;right:12px;font-size:24px;background:rgba(0,0,0,.3);border-radius:50%;width:42px;height:42px;display:flex;align-items:center;justify-content:center}
+.module .lock{position:absolute;top:6px;right:8px;font-size:16px;background:rgba(0,0,0,.3);border-radius:50%;width:30px;height:30px;display:flex;align-items:center;justify-content:center}
 .screenHead{display:flex;align-items:center;gap:12px;margin-bottom:10px}
 .backBtn{background:rgba(255,255,255,.9);color:#173a4d;font-weight:900;border-radius:999px;padding:8px 16px;box-shadow:0 3px 8px rgba(23,58,77,.2)}
 .screenHead h2{font-size:min(26px,4.6vh);letter-spacing:1px;text-shadow:0 1px 0 rgba(255,255,255,.7)}
@@ -329,8 +331,8 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 .panel .chip{background:#eef7fa;color:#173a4d;border:2px solid #bfe0ee;font-weight:800}
 .panel .chip.on{background:#f07818;border-color:#f07818;color:#fff}
 #optSummary{margin-top:10px;background:#14532d;color:#dff6e4;border-radius:12px;padding:9px 14px;font-size:13px;font-weight:700;text-align:center}
-#hallNav{flex:none;display:flex;gap:8px;justify-content:center;padding-top:8px}
-#hallNav button{background:rgba(255,255,255,.85);color:#173a4d;font-weight:900;font-size:14px;border-radius:14px;padding:8px 22px;box-shadow:0 3px 8px rgba(23,58,77,.18)}
+#hallNav{flex:none;display:flex;gap:8px;justify-content:center;padding-top:4px}
+#hallNav button{background:rgba(255,255,255,.85);color:#173a4d;font-weight:900;font-size:13px;border-radius:12px;padding:5px 18px;white-space:nowrap;box-shadow:0 3px 8px rgba(23,58,77,.18)}
 #hallNav button.grey{color:#8aa0ab}
 .hallOverlay{display:none;position:fixed;inset:0;background:rgba(10,35,48,.62);z-index:40;align-items:center;justify-content:center;padding:14px}
 .hallOverlay .box{background:#fff;color:#173a4d;border-radius:18px;padding:18px;width:min(440px,94vw);max-height:88dvh;overflow:auto;box-shadow:0 14px 40px rgba(0,0,0,.4);position:relative}
@@ -349,14 +351,16 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
  html,body{overflow:hidden}
  #lobby{width:100dvh;height:100dvw;min-height:0;transform:rotate(90deg);transform-origin:top left;position:fixed;top:0;left:100dvw;padding:8px 12px}
  #hallName{max-width:32dvh}
- .module .icon{font-size:min(76px,13dvw)}
- .module .mname{font-size:min(30px,5.2dvw)}
+ .module .icon{font-size:min(52px,11dvw)}
+ .module.bomb .icon{font-size:min(84px,17dvw)}
+ .module .mname{font-size:min(24px,4.6dvw)}
+ .module.bomb .mname{font-size:min(30px,5.6dvw)}
  .screenHead h2{font-size:min(26px,4.6dvw)}
  .deckCard .dn{font-size:min(28px,5dvw)}
  .hallOverlay .box{width:min(440px,94dvh);max-height:88dvw}
  .bigCreate{width:min(460px,92dvh)}
 }
-@media(max-height:430px){.module .icon{font-size:48px}.module .mname{font-size:22px}.screen{padding:8px 2px}}
+@media(max-height:430px){.module .icon{font-size:38px}.module.bomb .icon{font-size:64px}.module .mname{font-size:19px}.module.bomb .mname{font-size:25px}.screen{padding:6px 2px 3px}}
 </style></head><body>
 <div id="lobby">
   <div id="hallTop">
