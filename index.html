@@ -5,13 +5,14 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>新化炸弹 · 免费版</title>
 <link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="theme-color" content="#3fa9e0"><link rel="apple-touch-startup-image" media="(device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="/splash-1290x2796.png"><link rel="apple-touch-startup-image" media="(device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3) and (orientation:landscape)" href="/splash-2796x1290.png"><link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="/splash-1179x2556.png"><link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:landscape)" href="/splash-2556x1179.png">
-<script>/* 白边根治:大厅/牌桌高度=实际可见视口(inner/visualViewport取小),不用100lvh(lvh比iOS实际webview高,内容被切+底部露白);背景层单独用100lvh铺满,任何可绘制区域都是蓝的 */
-function fitApp(){var r=document.documentElement.style;var vv=window.visualViewport;var w=innerWidth,h=innerHeight;if(vv){w=Math.min(w,Math.round(vv.width));h=Math.min(h,Math.round(vv.height));}r.setProperty('--appW',w+'px');r.setProperty('--appH',h+'px');}
-fitApp();addEventListener('resize',fitApp);addEventListener('orientationchange',function(){setTimeout(fitApp,50);setTimeout(fitApp,350);});
+<script>/* 铺满:大厅/牌桌尺寸=实际窗口(inner与client取大)。不能跟visualViewport取小——iOS竖屏PWA的visualViewport比窗口矮约65pt(状态栏那截),取小会把旋转后的横屏大厅压短、底部露白边、卡片比例变形;也不用100lvh(lvh在部分iOS上比webview高,内容被切)。背景层铺满整个窗口,任何可绘制区域都是蓝的 */
+function fitApp(){var r=document.documentElement.style,de=document.documentElement;var w=Math.max(innerWidth,de.clientWidth||0),h=Math.max(innerHeight,de.clientHeight||0);r.setProperty('--appW',w+'px');r.setProperty('--appH',h+'px');}
+fitApp();addEventListener('resize',fitApp);addEventListener('pageshow',fitApp);
+addEventListener('orientationchange',function(){setTimeout(fitApp,50);setTimeout(fitApp,350);setTimeout(fitApp,800);});
 if(window.visualViewport)visualViewport.addEventListener('resize',fitApp);</script>
 <style>
 *{box-sizing:border-box;margin:0;font-family:-apple-system,"PingFang SC",sans-serif}
-html{background:#5fb6e6}html,body{width:100%;height:100%;background:linear-gradient(180deg,#3fa9e0 0%,#6fc3ec 45%,#8fd0f0 78%,#5fb6e6 100%)}body::before{content:'';position:fixed;left:0;top:0;width:100lvw;height:100lvh;background:linear-gradient(180deg,#3fa9e0 0%,#6fc3ec 45%,#8fd0f0 78%,#5fb6e6 100%);z-index:-1;pointer-events:none}body{color:#fff;min-height:100dvh;height:var(--appH,100dvh);overscroll-behavior:none;overflow:hidden;position:fixed;inset:0;width:100%}body.ingame{position:fixed;inset:0;overflow:hidden;width:var(--appW,100dvw);height:var(--appH,100dvh)}
+html{background:#5fb6e6}html,body{width:100%;height:100%;background:linear-gradient(180deg,#3fa9e0 0%,#6fc3ec 45%,#8fd0f0 78%,#5fb6e6 100%)}body::before{content:'';position:fixed;left:0;top:0;width:100%;height:100%;background:linear-gradient(180deg,#3fa9e0 0%,#6fc3ec 45%,#8fd0f0 78%,#5fb6e6 100%);z-index:-1;pointer-events:none}body{color:#fff;min-height:100dvh;height:var(--appH,100dvh);overscroll-behavior:none;overflow:hidden;position:fixed;inset:0;width:100%}body.ingame{position:fixed;inset:0;overflow:hidden;width:var(--appW,100dvw);height:var(--appH,100dvh)}
 button{touch-action:manipulation;border:0;border-radius:10px;padding:10px 18px;font-size:16px;cursor:pointer}
 .btn{background:#c0392b;color:#fff}.btn2{background:#14532d;color:#fff;border:1px solid #2f7d4f}
 input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:16px;width:100%}
@@ -351,7 +352,7 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 /* 红中麻将内页：照截图地方玩法风——蓝底、左栏、大卡网格留白；规则选择单独一页宽松排 */
 #mjScreen{overflow:hidden;padding:0}
 #mjScreen.on{display:flex;flex-direction:column}
-.mjInner{flex:1;min-height:0;display:flex;flex-direction:column;border-radius:14px;padding:min(10px,2.6svh) 16px;color:#fff;
+.mjInner{flex:1;min-height:0;display:flex;flex-direction:column;border-radius:14px;padding:min(8px,2.1svh) 16px;color:#fff;
  background:radial-gradient(ellipse 60% 45% at 85% 0%,rgba(255,255,255,.35),rgba(255,255,255,0) 60%),radial-gradient(ellipse 55% 40% at 0% 100%,rgba(255,255,255,.22),rgba(255,255,255,0) 60%),linear-gradient(160deg,#5db9f2 0%,#2f8fe0 48%,#1a68bd 100%);
  box-shadow:inset 0 0 70px rgba(255,255,255,.22),0 8px 20px rgba(23,58,77,.3)}
 .mjTop{flex:none;display:flex;align-items:center;gap:10px}
@@ -383,27 +384,27 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 .mjHomeFoot .mjCur{flex:1;min-width:0;font-size:min(13.5px,3.6svh);font-weight:800;color:rgba(255,255,255,.92);text-shadow:0 1px 3px rgba(10,60,110,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #mjScreen .howBtn.mjQuick{flex:none;width:min(250px,34%);padding:min(9px,2.4svh) 10px;font-size:min(19px,5svh);font-weight:900;letter-spacing:2px;border-radius:10px;border:none;background:linear-gradient(180deg,#ffe066,#ffb03a);color:#7a4a00;box-shadow:0 4px 0 #d98a12,0 7px 16px rgba(180,110,0,.45)}
 #mjScreen .howBtn.mjQuick small{display:block;font-size:11.5px;font-weight:800;margin-top:1px;color:#9a6200;letter-spacing:0}
-#mjRulePage{flex:1;min-height:0;display:none;flex-direction:column}
-.mjRuleHead{flex:none;display:flex;align-items:baseline;gap:12px}
-.mjRuleHead .rt{font-size:min(22px,5.6svh);font-weight:900;letter-spacing:2px;text-shadow:0 2px 4px rgba(10,60,110,.45)}
+#mjRulePage{flex:1;min-height:0;min-width:0;display:none;flex-direction:column;container-type:inline-size}
+.mjRuleHead{flex:none;display:flex;align-items:center;gap:10px;min-width:0}
+.mjRuleHead .rt{flex:none;white-space:nowrap;line-height:1.1;font-size:min(19px,5svh);font-size:min(19px,3.2cqw);font-weight:900;letter-spacing:1px;text-shadow:0 2px 4px rgba(10,60,110,.45)}
 .mjRuleHead .rt b{color:#ffe9a8}
-.mjRuleHead .rs{font-size:min(12.5px,3.3svh);font-weight:700;color:rgba(255,255,255,.88);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#mjScreen .mjRuleGrid{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,.82fr);grid-template-rows:1fr 1fr;gap:min(12px,3svh) 18px;margin-top:min(10px,2.6svh)}
-.mjOptGroup{min-width:0;min-height:0;display:flex;flex-direction:column;background:linear-gradient(150deg,rgba(255,255,255,.96),rgba(214,238,255,.9));border-radius:12px;padding:min(10px,2.6svh) 14px;box-shadow:0 5px 14px rgba(10,60,110,.3)}
-#mjScreen .stepLab{margin:0 0 min(8px,2svh);font-size:min(15px,3.9svh);font-weight:900;color:#144a7d;letter-spacing:1px}
-#mjScreen .mjOptRow{flex:1;min-height:0;display:flex;gap:9px}
-#mjScreen .mjOptRow .deckCard{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 3px;border-radius:10px;border:2px solid #c4e2f4;background:#fff;color:#144a7d}
+.mjRuleHead .rs{flex:1;min-width:0;white-space:nowrap;line-height:1.15;font-size:min(12px,3.1svh);font-size:min(12px,2.1cqw);font-weight:700;color:rgba(255,255,255,.88)}
+#mjScreen .mjRuleGrid{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);grid-template-rows:1fr 1fr;gap:min(10px,2.6svh) 18px;margin-top:min(7px,1.8svh)}
+.mjOptGroup{min-width:0;min-height:0;display:flex;flex-direction:column;background:linear-gradient(150deg,rgba(255,255,255,.96),rgba(214,238,255,.9));border-radius:12px;padding:min(7px,1.8svh) 12px;box-shadow:0 5px 14px rgba(10,60,110,.3)}
+#mjScreen .stepLab{margin:0 0 3px;white-space:nowrap;line-height:1.1;font-size:min(14px,3.9svh);font-size:min(14px,2.7cqw);font-weight:900;color:#144a7d;letter-spacing:1px}
+#mjScreen .mjOptRow{flex:1;min-height:0;display:flex;gap:7px}
+#mjScreen .mjOptRow .deckCard{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:3px 2px;border-radius:10px;border:2px solid #c4e2f4;background:#fff;color:#144a7d}
 #mjScreen .deckCard.on{border-color:#f5b301;background:linear-gradient(150deg,#fff6d8,#ffe0a0);color:#6b3d00;box-shadow:0 0 0 2px rgba(245,179,1,.55)}
-#mjScreen .deckCard .dn{font-size:min(18px,4.7svh);font-weight:900;white-space:nowrap}
-#mjScreen .deckCard .dd{font-size:11px;line-height:1.3;color:#5b84a6;white-space:nowrap}
+#mjScreen .deckCard .dn{max-width:100%;line-height:1.1;font-size:min(17px,4.7svh);font-size:min(17px,3cqw);font-weight:900;white-space:nowrap}
+#mjScreen .deckCard .dd{max-width:100%;font-size:10.5px;font-size:min(10.5px,2.05cqw);line-height:1.2;color:#5b84a6;white-space:nowrap}
 #mjScreen .deckCard.on .dd{color:#8a6a2a}
-#mjScreen .deckCard .rec{font-size:10px;padding:0 7px;line-height:15px;background:#8b5cf6}
-.mjRuleFoot{flex:none;display:flex;align-items:center;gap:12px;margin-top:min(12px,3svh)}
-#mjOptSummary{flex:1;min-width:0;background:rgba(8,52,96,.5);border:1px solid rgba(255,255,255,.45);color:#eaf6ff;border-radius:10px;padding:min(9px,2.4svh) 14px;font-size:min(13.5px,3.6svh);font-weight:800;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mjRuleFoot .howBtn{flex:none;padding:min(10px,2.6svh) 22px;font-size:min(17px,4.5svh);font-weight:900;letter-spacing:1px;border-radius:10px;border:none;white-space:nowrap}
+#mjScreen .deckCard .rec{position:absolute;top:-7px;left:50%;transform:translateX(-50%);z-index:1;font-size:10px;padding:0 7px;line-height:14px;background:#8b5cf6;white-space:nowrap;box-shadow:0 2px 5px rgba(80,40,160,.35)}
+.mjRuleFoot{flex:none;display:flex;align-items:center;gap:10px;margin-top:min(9px,2.4svh)}
+#mjOptSummary{flex:1;min-width:0;background:rgba(8,52,96,.5);border:1px solid rgba(255,255,255,.45);color:#eaf6ff;border-radius:10px;padding:min(7px,2svh) 10px;line-height:1.2;font-size:min(13px,3.4svh);font-size:min(13px,2.6cqw);font-weight:800;text-align:center;white-space:nowrap}
+.mjRuleFoot .howBtn{flex:none;min-width:0;display:inline-flex;align-items:center;justify-content:center;line-height:1.15;padding:min(8px,2.2svh) 18px;font-size:min(16px,4.5svh);font-size:min(16px,3.2cqw);font-weight:900;letter-spacing:1px;border-radius:10px;border:none;white-space:nowrap}
 .mjRuleFoot .howBtn.mjCreate{background:linear-gradient(180deg,#3fbf5a,#1e9e42);color:#fff;box-shadow:0 4px 0 #146c2c,0 6px 14px rgba(20,108,44,.4)}
-.mjRuleFoot .howBtn.mjBack{background:linear-gradient(150deg,#ffffff,#dcefff);color:#144a7d;box-shadow:0 4px 0 #9fc6e4}
-@media(orientation:portrait){.mjTop h2{font-size:min(24px,6dvw)}.mjCardBtn .ct{font-size:min(36px,9dvw)}.mjRail button{font-size:min(17px,4.4dvw)}#mjScreen .deckCard .dn{font-size:min(18px,4.7dvw)}}
+.mjRuleFoot .howBtn.mjBackBtn{background:linear-gradient(150deg,#ffffff,#dcefff);color:#144a7d;box-shadow:0 4px 0 #9fc6e4}
+@media(orientation:portrait){.mjTop h2{font-size:min(24px,6dvw)}.mjCardBtn .ct{font-size:min(36px,9dvw)}.mjRail button{font-size:min(17px,4.4dvw)}}
 #hallNav{flex:none;display:flex;gap:34px;justify-content:center;padding-top:1px}
 #hallNav button{background:transparent;color:#fff;font-weight:900;font-size:12px;border-radius:12px;padding:2px 10px;white-space:nowrap;text-shadow:0 1px 3px rgba(23,58,77,.4)}
 #hallNav button.grey{color:rgba(255,255,255,.72)}
@@ -445,6 +446,297 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
  .bigCreate{width:min(460px,92dvh)}
 }
 @media(max-height:430px){.screen{padding:6px 2px 4px}}
+
+/* ===== 美化上线：大厅+选副牌照设计图（质感版）；麻将内页/规则/牌桌不动 ===== */
+#lobby{--u:1svh;background:radial-gradient(ellipse 460px 90px at 18% 6%,rgba(255,255,255,.5),transparent 70%),radial-gradient(ellipse 560px 110px at 82% 96%,rgba(255,255,255,.35),transparent 70%),radial-gradient(ellipse 300px 60px at 62% 18%,rgba(255,255,255,.35),transparent 70%),linear-gradient(180deg,#7cc7f2 0%,#4aa8e8 42%,#2b8bd8 78%,#1a74c4 100%)}
+@media(orientation:portrait){#lobby{--u:1dvw}}
+#hallTop{gap:min(14px,calc(2.6*var(--u)));padding:min(6px,calc(1*var(--u))) 2px}
+#hallAvatarBtn .ava{width:min(56px,calc(9*var(--u)));height:min(56px,calc(9*var(--u)));font-size:min(26px,calc(4.4*var(--u)));border-width:3px;box-shadow:0 4px 10px rgba(23,58,77,.35)}
+#hallName{font-size:min(26px,calc(4.6*var(--u)))}
+.hallSub{font-size:min(15px,calc(2.7*var(--u)))}
+#joinShortcut{font-size:min(21px,calc(3.8*var(--u)));padding:min(11px,calc(1.9*var(--u))) min(30px,calc(5*var(--u)));background:linear-gradient(180deg,#4ed06a,#22a848 55%,#1a9440);box-shadow:inset 0 2px 0 rgba(255,255,255,.55),0 4px 0 #146c2c,0 7px 16px rgba(20,108,44,.45)}
+.hallTool{font-size:min(20px,calc(3.6*var(--u)));padding:min(10px,calc(1.8*var(--u))) min(26px,calc(4.4*var(--u)));background:rgba(255,255,255,.18);box-shadow:inset 0 2px 0 rgba(255,255,255,.5),0 4px 10px rgba(23,58,77,.25)}
+.hallTool.orange{background:linear-gradient(180deg,#ffb03a,#f07818);box-shadow:inset 0 2px 0 rgba(255,255,255,.6),0 4px 0 #c25e0e,0 7px 16px rgba(194,94,14,.45)}
+#hallScreen{padding:min(10px,calc(1.6*var(--u))) 2px}
+#modules{gap:min(22px,calc(3.4*var(--u)))}
+.module{border-radius:min(26px,calc(4.4*var(--u)));box-shadow:0 12px 26px rgba(10,60,110,.4),inset 0 2px 0 rgba(255,255,255,.55)}
+.module .art{padding:min(14px,calc(2.2*var(--u)))}
+.module .art:before{content:"";position:absolute;left:-30%;right:-30%;top:52%;height:60%;background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0));transform:rotate(-7deg);pointer-events:none}
+.module.bomb{background:linear-gradient(165deg,#ffb03a 0%,#f68b1f 52%,#ef7d12 100%)}
+.module.majiang{background:linear-gradient(165deg,#4cc98a 0%,#27a866 58%,#1d9455 100%)}
+.module.zipai{background:linear-gradient(165deg,#b79ced 0%,#9a7fe0 58%,#8668d4 100%)}
+.module.poker{background:linear-gradient(165deg,#6db3ec 0%,#3f8fd8 58%,#2b7ac4 100%)}
+.module .mtitle{display:flex;align-items:center;gap:10px;text-align:left;padding:min(12px,calc(2*var(--u))) min(22px,calc(3.6*var(--u)))}
+.module .mtxt{flex:1;min-width:0}
+.module .mname{font-size:min(38px,calc(6.4*var(--u)));letter-spacing:2px;color:#144a7d}
+.module.bomb .mname{font-size:min(42px,calc(7*var(--u)))}
+.module .msub{font-size:min(17px,calc(3*var(--u)));color:#7a94a6;margin-top:2px}
+.module .enterPill{font-size:min(21px,calc(3.7*var(--u)));padding:min(10px,calc(1.8*var(--u))) min(28px,calc(4.6*var(--u)));background:linear-gradient(180deg,#ffe066,#ffb03a);color:#7a4a00;box-shadow:inset 0 2px 0 rgba(255,255,255,.7),0 4px 0 #d98a12,0 7px 14px rgba(180,110,0,.4)}
+.module .lockPill{position:absolute;top:min(16px,calc(2.6*var(--u)));right:min(18px,calc(3*var(--u)));z-index:3;background:linear-gradient(180deg,#1d4e89,#143a68);color:#fff;font-size:min(18px,calc(3.2*var(--u)));padding:min(7px,calc(1.2*var(--u))) min(24px,calc(4*var(--u)));box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 4px 10px rgba(10,40,80,.4)}
+.module .tiles{gap:min(16px,calc(2.8*var(--u)))}
+.module.majiang .tile,.module.zipai .tile{width:min(104px,calc(17*var(--u)));height:min(138px,calc(22.5*var(--u)));border-radius:min(14px,calc(2.4*var(--u)));font-size:min(66px,calc(11*var(--u)));box-shadow:0 7px 0 rgba(23,58,77,.25),0 12px 20px rgba(23,58,77,.3),inset 0 2px 0 #fff}
+.module.majiang .tile:nth-child(1){transform:rotate(-4deg)}
+.module.majiang .tile:nth-child(3){transform:rotate(4deg)}
+.module .tile.zhong{color:#d92b2b;font-family:serif}
+.module .tile.dots{display:grid;grid-template-columns:1fr 1fr;align-content:center;justify-items:center;gap:min(10px,calc(1.8*var(--u))) 4px;padding:min(16px,calc(2.6*var(--u))) 8px}
+.module .tile.dots i{width:min(30px,calc(5*var(--u)));height:min(30px,calc(5*var(--u)));border-radius:50%;border:min(6px,calc(1*var(--u))) solid #1e9e57;background:radial-gradient(circle,#1e9e57 0 26%,#fff 30%)}
+.module .tile.dots i.rd{border-color:#d92b2b;background:radial-gradient(circle,#d92b2b 0 26%,#fff 30%)}
+.module .tile.wan{flex-direction:column;line-height:1.05}
+.module .tile.wan b{font-size:min(40px,calc(6.6*var(--u)));color:#22303c}
+.module .tile.wan i{font-style:normal;font-size:min(52px,calc(8.6*var(--u)));color:#d92b2b;font-weight:900}
+.module .tile.cream{background:linear-gradient(180deg,#fff8e2,#ffeec2);border:min(4px,calc(.7*var(--u))) solid #e8c15a;font-family:serif}
+.module.bomb .bombBall{width:min(420px,calc(46*var(--u)));height:min(420px,calc(46*var(--u)));background:radial-gradient(circle at 34% 26%,#5b6d8c,#26334d 58%,#131c2e 100%);border:min(3px,calc(.5*var(--u))) solid rgba(255,217,77,.65);box-shadow:0 18px 34px rgba(120,55,0,.45),inset -18px -22px 44px rgba(0,0,0,.45)}
+.module.bomb .bombBall:before,.module.bomb .bombBall:after{content:none}
+.module.bomb .bombBall span{position:static;font-size:min(150px,calc(24*var(--u)));color:#ffc93d;font-family:serif;text-shadow:0 4px 10px rgba(0,0,0,.5)}
+.module.bomb .fuse{position:absolute;z-index:2;left:53%;top:calc(50% - min(218px,calc(23.8*var(--u))));width:min(120px,calc(19*var(--u)));height:min(16px,calc(2.6*var(--u)));background:linear-gradient(90deg,#6b4a1f,#3d2a10);border-radius:999px;transform:rotate(-32deg);transform-origin:left center}
+.module.bomb .fuse:before{content:"";position:absolute;left:-8px;top:50%;transform:translateY(-50%);width:min(54px,calc(8.6*var(--u)));height:min(30px,calc(4.8*var(--u)));background:linear-gradient(180deg,#9a6a2e,#6b4a1f);border-radius:6px}
+.module.bomb .fuse i{position:absolute;right:-24px;top:50%;transform:translateY(-54%);font-style:normal;color:#ffe873;font-size:min(58px,calc(9.4*var(--u)));text-shadow:0 0 18px #ffb03a,0 0 34px #ff8a00}
+.module.bomb .miniCard{top:min(34px,calc(5.4*var(--u)));width:min(150px,calc(24*var(--u)));height:min(208px,calc(33*var(--u)));border-radius:min(16px,calc(2.6*var(--u)));padding:min(12px,calc(2*var(--u))) min(14px,calc(2.3*var(--u)));box-shadow:0 12px 24px rgba(120,55,0,.35)}
+.module.bomb .miniCard.l{left:min(26px,calc(4*var(--u)));transform:rotate(-11deg)}
+.module.bomb .miniCard.r{right:min(26px,calc(4*var(--u)));transform:rotate(11deg)}
+.miniCard b,.fanCard b{display:block;font-size:min(44px,calc(7.2*var(--u)));line-height:1}
+.miniCard i,.fanCard i{display:block;font-style:normal;font-size:min(34px,calc(5.6*var(--u)));line-height:1.15}
+.miniCard em,.fanCard em{display:block;font-style:normal;text-align:center;font-size:min(96px,calc(15.5*var(--u)));line-height:1.05}
+.chip{position:absolute;z-index:2;width:min(104px,calc(17*var(--u)));height:min(104px,calc(17*var(--u)));border-radius:50%;box-shadow:0 10px 20px rgba(10,40,80,.4),inset 0 3px 0 rgba(255,255,255,.6)}
+.chip:before{content:"";position:absolute;inset:24%;border-radius:50%;border:min(4px,calc(.7*var(--u))) solid rgba(255,255,255,.85)}
+.chip.red{background:repeating-conic-gradient(#fff 0 14deg,#d92b2b 14deg 45deg)}
+.chip.red:before{background:#d92b2b}
+.chip.blue{background:repeating-conic-gradient(#fff 0 14deg,#2456c8 14deg 45deg)}
+.chip.blue:before{background:#2456c8}
+.chip.orange{background:repeating-conic-gradient(#fff 0 14deg,#f59a12 14deg 45deg)}
+.chip.orange:before{background:#f59a12}
+.module.bomb .chip.bl{left:min(34px,calc(5.4*var(--u)));bottom:min(26px,calc(4.2*var(--u)))}
+.module.bomb .chip.br{right:min(34px,calc(5.4*var(--u)));bottom:min(26px,calc(4.2*var(--u)))}
+.module.poker .fan{display:flex;align-items:center;justify-content:center}
+.fanCard{flex:none;width:min(150px,calc(24*var(--u)));height:min(208px,calc(33*var(--u)));background:linear-gradient(180deg,#fff,#eef3f6);border-radius:min(16px,calc(2.6*var(--u)));padding:min(12px,calc(2*var(--u))) min(14px,calc(2.3*var(--u)));text-align:left;box-shadow:0 12px 24px rgba(10,40,80,.35);transform:rotate(var(--r,0deg))}
+.fanCard+.fanCard{margin-left:min(-34px,calc(-5.4*var(--u)))}
+.fanCard.k{color:#22303c}.fanCard.r{color:#d92b2b}
+.module.poker .fanCard{width:min(168px,calc(27*var(--u)));height:min(232px,calc(37*var(--u)))}
+.module.poker .chip.pchip{width:min(84px,calc(13.6*var(--u)));height:min(84px,calc(13.6*var(--u)));left:min(120px,calc(19*var(--u)));bottom:min(18px,calc(3*var(--u)))}
+.module.poker .chip.pchip2{right:min(44px,calc(7*var(--u)));top:38%}
+#hallNav{gap:min(10px,calc(1.8*var(--u)));width:max-content;max-width:96%;margin:min(8px,calc(1.4*var(--u))) auto 2px;background:linear-gradient(180deg,#1d5fa8,#144a86);border:2px solid rgba(255,255,255,.55);border-radius:999px;padding:min(7px,calc(1.2*var(--u))) min(14px,calc(2.4*var(--u)));box-shadow:0 8px 20px rgba(10,50,100,.45),inset 0 2px 0 rgba(255,255,255,.4)}
+#hallNav button{font-size:min(22px,calc(3.8*var(--u)));padding:min(9px,calc(1.6*var(--u))) min(30px,calc(4.8*var(--u)));border-radius:999px}
+#hallNav button.on{background:linear-gradient(180deg,#ffe066,#ffb03a);color:#7a4a00;text-shadow:none;box-shadow:inset 0 2px 0 rgba(255,255,255,.7),0 3px 0 #d98a12}
+#hallNav button.grey{color:rgba(255,255,255,.85)}
+/* 选副牌页 */
+#bombScreen{overflow:hidden;padding:min(14px,calc(2.4*var(--u))) min(22px,calc(3.6*var(--u)))}
+#bombScreen.on{display:flex;flex-direction:column;background:radial-gradient(ellipse 55% 42% at 88% 0%,rgba(255,255,255,.4),transparent 60%),linear-gradient(165deg,#5db9f2 0%,#2f8fe0 52%,#1a68bd 100%);border:2px solid rgba(255,255,255,.6);border-radius:min(26px,calc(4.4*var(--u)));box-shadow:inset 0 0 70px rgba(255,255,255,.22),0 12px 28px rgba(10,60,110,.4);margin:min(6px,calc(1*var(--u))) 2px}
+#bombScreen .screenHead{margin-bottom:min(4px,calc(.8*var(--u)));gap:min(18px,calc(3*var(--u)))}
+#bombScreen .backBtn{background:linear-gradient(180deg,#1d4e89,#143a68);color:#fff;font-size:min(22px,calc(3.8*var(--u)));padding:min(10px,calc(1.8*var(--u))) min(28px,calc(4.6*var(--u)));box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 4px 0 #0d2a4d,0 7px 14px rgba(10,40,80,.4)}
+#bombScreen .screenHead h2{color:#fff;font-size:min(34px,calc(5.8*var(--u)));text-shadow:0 2px 5px rgba(10,60,110,.55)}
+#bombScreen .stepHint{margin-left:auto;color:rgba(255,255,255,.85);font-weight:800;font-size:min(19px,calc(3.3*var(--u)))}
+#bombScreen .stepLab{color:#fff;font-size:min(34px,calc(5.8*var(--u)));margin:min(12px,calc(2*var(--u))) 0 min(12px,calc(2*var(--u)));text-shadow:0 2px 5px rgba(10,60,110,.5);letter-spacing:1px}
+#deckCards{flex:1 1 auto;min-height:0;gap:min(26px,calc(4.2*var(--u)))}
+#bombScreen .deckCard{position:relative;display:flex;flex-direction:column;padding:0;overflow:hidden;border:min(4px,calc(.7*var(--u))) solid rgba(255,255,255,.85);border-radius:min(24px,calc(4*var(--u)));background:#fff;box-shadow:0 12px 26px rgba(10,60,110,.4)}
+#bombScreen .deckCard.on{border-color:#ffc93d;background:#fff;box-shadow:0 0 0 min(4px,calc(.7*var(--u))) #ffb03a,0 14px 30px rgba(180,110,0,.5)}
+#bombScreen .deckCard.on:before{content:"✓";position:absolute;z-index:4;top:min(14px,calc(2.4*var(--u)));left:min(16px,calc(2.6*var(--u)));width:min(52px,calc(8.8*var(--u)));height:min(52px,calc(8.8*var(--u)));border-radius:50%;background:linear-gradient(180deg,#ffe066,#ffb03a);color:#7a4a00;font-size:min(32px,calc(5.4*var(--u)));font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 2px 0 rgba(255,255,255,.8),0 4px 10px rgba(180,110,0,.5)}
+#bombScreen .deckArt{flex:1 1 auto;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#bombScreen .deckArt:before{content:"";position:absolute;left:-30%;right:-30%;top:56%;height:60%;background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,0));transform:rotate(-7deg)}
+#bombScreen .d2 .deckArt{background:linear-gradient(165deg,#4cc98a,#1d9455)}
+#bombScreen .d3 .deckArt{background:linear-gradient(165deg,#ffb03a,#ef7d12)}
+#bombScreen .d4 .deckArt{background:linear-gradient(165deg,#b79ced,#8668d4)}
+#bombScreen .deckArt .fanCard{width:min(156px,calc(25*var(--u)));height:min(216px,calc(34.5*var(--u)))}
+#bombScreen .deckInfo{flex:none;background:#fff;padding:min(12px,calc(2*var(--u))) 8px min(14px,calc(2.4*var(--u)))}
+#bombScreen .deckCard .dn{display:block;font-size:min(44px,calc(7.4*var(--u)));color:#144a7d;line-height:1.15}
+#bombScreen .deckCard .dd{display:block;font-size:min(20px,calc(3.5*var(--u)));color:#7a94a6;margin-top:2px;white-space:nowrap}
+#bombScreen .deckCard .rec{position:absolute;z-index:4;top:min(16px,calc(2.6*var(--u)));right:min(18px,calc(3*var(--u)));background:linear-gradient(180deg,#ffe066,#ffb03a);color:#7a4a00;font-size:min(21px,calc(3.7*var(--u)));padding:min(7px,calc(1.2*var(--u))) min(26px,calc(4.4*var(--u)));box-shadow:inset 0 2px 0 rgba(255,255,255,.8),0 4px 10px rgba(180,110,0,.45)}
+.jokerCard{flex:none;width:min(150px,calc(24*var(--u)));height:min(216px,calc(34.5*var(--u)));background:linear-gradient(180deg,#fff8e2,#ffeec2);border:min(4px,calc(.7*var(--u))) solid #e8c15a;border-radius:min(16px,calc(2.6*var(--u)));display:flex;align-items:center;justify-content:center;text-align:center;font-family:serif;font-size:min(64px,calc(10.6*var(--u)));font-weight:900;line-height:1.25;box-shadow:0 12px 24px rgba(60,30,110,.4);transform:rotate(var(--r,0deg))}
+.jokerCard+.jokerCard{margin-left:min(-16px,calc(-2.6*var(--u)))}
+.jokerCard.r{color:#d92b2b}.jokerCard.k{color:#22303c}
+#howRow{flex:none;flex-wrap:nowrap;gap:min(26px,calc(4.2*var(--u)))}
+#bombScreen .howBtn{min-width:0;border:none;border-radius:min(22px,calc(3.8*var(--u)));font-size:min(40px,calc(6.8*var(--u)));letter-spacing:2px;padding:min(22px,calc(3.8*var(--u))) 8px}
+#bombScreen .howBtn small{font-size:min(20px,calc(3.5*var(--u)));margin-top:min(6px,calc(1*var(--u)))}
+#bombScreen .howCreate{background:linear-gradient(180deg,#4ed06a,#1a9440);color:#fff;box-shadow:inset 0 2px 0 rgba(255,255,255,.55),0 5px 0 #146c2c,0 10px 20px rgba(20,108,44,.45)}
+#bombScreen .howCreate small{color:rgba(255,255,255,.9)}
+#bombScreen .howJoin{background:linear-gradient(180deg,#ffffff,#dcefff);color:#144a7d;box-shadow:inset 0 2px 0 #fff,0 5px 0 #9fc6e4,0 10px 20px rgba(10,60,110,.35)}
+#bombScreen .howJoin small{color:#7a94a6}
+#bombScreen .howCustom{background:linear-gradient(180deg,#ffb03a,#f07818);color:#fff;box-shadow:inset 0 2px 0 rgba(255,255,255,.6),0 5px 0 #c25e0e,0 10px 20px rgba(194,94,14,.45)}
+#bombScreen .howCustom small{color:rgba(255,255,255,.92)}
+
+/* ===== 麻将规则页美化（设计图2）：四色大卡2x2+金色选中胶囊 ===== */
+#mjScreen.rulesOpen .mjRail,#mjScreen.rulesOpen .mjTop{display:none}
+#mjScreen.rulesOpen .mjBody{margin-top:0}
+#mjScreen.rulesOpen .mjInner{background:radial-gradient(ellipse 55% 42% at 88% 0%,rgba(255,255,255,.45),transparent 60%),radial-gradient(ellipse 50% 38% at 0% 100%,rgba(255,255,255,.25),transparent 60%),linear-gradient(170deg,#6fc3f0 0%,#3593e2 48%,#1a68bd 100%)}
+.mjRuleHead{align-items:flex-start}
+.mjRuleTitle{display:flex;flex-direction:column;align-items:flex-start;gap:min(5px,calc(.9*var(--u)));min-width:0}
+.mjRuleHead .rt{font-size:min(40px,calc(6.8*var(--u)));color:#fff;letter-spacing:1px}
+.mjRuleHead .rs{flex:none;font-size:min(21px,calc(3.7*var(--u)));color:rgba(255,255,255,.92)}
+.mjGoldPill{background:linear-gradient(180deg,#ffe066,#ffb03a);color:#7a4a00;font-weight:900;font-size:min(19px,calc(3.3*var(--u)));border-radius:999px;padding:min(6px,calc(1.1*var(--u))) min(22px,calc(3.8*var(--u)));box-shadow:inset 0 2px 0 rgba(255,255,255,.8),0 4px 10px rgba(180,110,0,.45);white-space:nowrap}
+.mjDeco{margin-left:auto;display:flex;align-items:center;gap:min(12px,calc(2*var(--u)));position:relative;padding-right:min(6px,calc(1*var(--u)))}
+.mjDeco .tile{width:min(84px,calc(14*var(--u)));height:min(112px,calc(18.6*var(--u)));flex:none;background:linear-gradient(180deg,#fff,#eef3f6);border-radius:min(12px,calc(2*var(--u)));box-shadow:0 6px 0 #1d9455,0 12px 20px rgba(10,60,110,.35);display:flex;align-items:center;justify-content:center;font-size:min(56px,calc(9.4*var(--u)));font-weight:900;line-height:1;transform:rotate(4deg)}
+.mjDeco .tile.zhong{color:#d92b2b;font-family:serif;transform:rotate(-3deg)}
+.mjDeco .tile.wan{flex-direction:column;line-height:1.05}
+.mjDeco .tile.wan b{font-size:min(34px,calc(5.8*var(--u)));color:#22303c}
+.mjDeco .tile.wan i{font-style:normal;font-size:min(44px,calc(7.4*var(--u)));color:#d92b2b}
+.mjDeco .tile.dots{display:grid;grid-template-columns:1fr 1fr;align-content:center;justify-items:center;gap:min(8px,calc(1.4*var(--u))) 3px;padding:min(12px,calc(2*var(--u))) 6px}
+.mjDeco .tile.dots i,.mjIcon.dots i{border-radius:50%;border:min(5px,calc(.9*var(--u))) solid #1e9e57;background:radial-gradient(circle,#1e9e57 0 26%,#fff 30%)}
+.mjDeco .tile.dots i{width:min(24px,calc(4*var(--u)));height:min(24px,calc(4*var(--u)))}
+.mjDeco .tile.dots i.rd,.mjIcon.dots i.rd{border-color:#d92b2b;background:radial-gradient(circle,#d92b2b 0 26%,#fff 30%)}
+.mjDeco .chip{position:relative;width:min(76px,calc(12.6*var(--u)));height:min(76px,calc(12.6*var(--u)))}
+.mjDeco .chip.dchip2{width:min(58px,calc(9.6*var(--u)));height:min(58px,calc(9.6*var(--u)));margin-left:min(-30px,calc(-5*var(--u)));margin-top:min(44px,calc(7.4*var(--u)));z-index:2}
+#mjScreen .mjRuleGrid{gap:min(20px,calc(3.4*var(--u))) min(28px,calc(4.6*var(--u)));margin-top:min(14px,calc(2.4*var(--u)))}
+.mjOptGroup{padding:0;overflow:visible;border-radius:min(24px,calc(4*var(--u)));background:linear-gradient(180deg,#ffffff,#e8f3fc);box-shadow:0 12px 26px rgba(10,60,110,.4)}
+.mjGroupHead{flex:none;display:flex;align-items:center;gap:min(14px,calc(2.4*var(--u)));border-radius:min(24px,calc(4*var(--u))) min(24px,calc(4*var(--u))) 0 0;padding:min(10px,calc(1.8*var(--u))) min(24px,calc(4*var(--u)));position:relative;overflow:hidden}
+.mjGroupHead:before{content:"";position:absolute;left:-20%;right:-20%;top:55%;height:80%;background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0));transform:rotate(-4deg)}
+.gBird .mjGroupHead{background:linear-gradient(165deg,#4cc98a,#1d9455)}
+.gBai .mjGroupHead{background:linear-gradient(165deg,#ffb03a,#ef7d12)}
+.gRound .mjGroupHead{background:linear-gradient(165deg,#b79ced,#8668d4)}
+.gBase .mjGroupHead{background:linear-gradient(165deg,#6db3ec,#2b7ac4)}
+#mjScreen .mjGroupHead .stepLab{position:relative;margin:0;color:#fff;font-size:min(36px,calc(6.2*var(--u)));text-shadow:0 2px 4px rgba(10,60,110,.45)}
+.mjHint{position:relative;margin-left:auto;color:rgba(255,255,255,.95);font-weight:800;font-size:min(20px,calc(3.5*var(--u)));white-space:nowrap;text-shadow:0 1px 3px rgba(10,60,110,.4)}
+.mjIcon{position:relative;flex:none;width:min(58px,calc(9.8*var(--u)));height:min(74px,calc(12.4*var(--u)));background:linear-gradient(180deg,#fff,#eef3f6);border-radius:min(10px,calc(1.8*var(--u)));box-shadow:0 5px 0 #1d9455,0 8px 14px rgba(10,60,110,.35);display:flex;align-items:center;justify-content:center;font-size:min(40px,calc(6.8*var(--u)));font-weight:900;transform:rotate(-4deg)}
+.mjIcon.g{color:#1e9e57}.mjIcon.r{color:#d92b2b;font-family:serif}
+.mjIcon.wan{flex-direction:column;line-height:1.05}
+.mjIcon.wan b{font-size:min(24px,calc(4.2*var(--u)));color:#22303c}
+.mjIcon.wan i{font-style:normal;font-size:min(32px,calc(5.4*var(--u)));color:#d92b2b}
+.mjIcon.dots{display:grid;grid-template-columns:1fr 1fr;align-content:center;justify-items:center;gap:min(6px,calc(1*var(--u))) 2px;padding:min(9px,calc(1.6*var(--u))) 5px}
+.mjIcon.dots i{width:min(17px,calc(3*var(--u)));height:min(17px,calc(3*var(--u)));border-width:min(4px,calc(.7*var(--u)))}
+#mjScreen .mjOptRow{gap:min(18px,calc(3*var(--u)));padding:min(20px,calc(3.4*var(--u))) min(26px,calc(4.4*var(--u))) min(24px,calc(4*var(--u)))}
+#mjScreen .mjOptRow .deckCard{border-radius:min(20px,calc(3.4*var(--u)));border:min(3px,calc(.5*var(--u))) solid #d7e8f5;background:linear-gradient(180deg,#ffffff,#e3f0fb);box-shadow:0 6px 14px rgba(10,60,110,.18),inset 0 2px 0 #fff;padding:4px 2px;overflow:visible}
+#mjScreen .deckCard.on{border-color:#ffb03a;background:linear-gradient(180deg,#ffe066,#ffb03a);color:#6b3d00;box-shadow:0 8px 18px rgba(180,110,0,.45),inset 0 2px 0 rgba(255,255,255,.8)}
+#mjScreen .deckCard.on:after{content:"✓";position:absolute;z-index:3;top:min(-16px,calc(-2.8*var(--u)));right:min(-10px,calc(-1.8*var(--u)));width:min(44px,calc(7.6*var(--u)));height:min(44px,calc(7.6*var(--u)));border-radius:50%;background:linear-gradient(180deg,#4ed06a,#1a9440);color:#fff;font-size:min(27px,calc(4.7*var(--u)));font-weight:900;display:flex;align-items:center;justify-content:center;border:min(3px,calc(.5*var(--u))) solid #fff;box-shadow:0 5px 12px rgba(20,108,44,.5)}
+#mjScreen .deckCard .dn{font-size:min(40px,calc(6.8*var(--u)));color:#144a7d}
+#mjScreen .deckCard.on .dn{color:#6b3d00}
+.mjRuleFoot{gap:min(24px,calc(4*var(--u)));margin-top:min(18px,calc(3*var(--u)))}
+#mjOptSummary{background:linear-gradient(180deg,#1d5fa8,#144a86);border:2px solid rgba(255,255,255,.55);border-radius:999px;padding:min(16px,calc(2.8*var(--u))) 12px;font-size:min(26px,calc(4.5*var(--u)));box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 8px 18px rgba(10,50,100,.45)}
+.mjRuleFoot .howBtn{border-radius:999px;padding:min(16px,calc(2.8*var(--u))) min(52px,calc(8.6*var(--u)));font-size:min(30px,calc(5.2*var(--u)))}
+.mjRuleFoot .howBtn.mjBackBtn{background:linear-gradient(180deg,#ffffff,#dcefff);color:#144a7d;box-shadow:inset 0 2px 0 #fff,0 5px 0 #9fc6e4,0 9px 18px rgba(10,60,110,.35)}
+.mjRuleFoot .howBtn.mjCreate{background:linear-gradient(180deg,#4ed06a,#1a9440);box-shadow:inset 0 2px 0 rgba(255,255,255,.55),0 5px 0 #146c2c,0 10px 20px rgba(20,108,44,.45)}
+
+
+/* 小屏横屏（手机390高/竖屏旋转）：紧凑版式防挤爆，桌面大图不变 */
+@media(max-height:500px),(orientation:portrait) and (max-width:500px){
+#hallTop{padding:2px}
+#hallAvatarBtn .ava{width:36px;height:36px;font-size:17px}
+#hallName{font-size:16px}.hallSub{font-size:10px}
+#joinShortcut{font-size:13px;padding:7px 16px}
+.hallTool{font-size:12px;padding:6px 14px}
+#hallScreen{padding:6px 2px}
+#modules{gap:10px}
+.module{border-radius:16px}
+.module .art{padding:6px}
+.module .mtitle{padding:6px 14px}
+.module .mname{font-size:20px}
+.module.bomb .mname{font-size:22px}
+.module .msub{font-size:11px}
+.module .enterPill{font-size:13px;padding:6px 16px}
+.module .lockPill{font-size:11px;padding:3px 12px;top:8px;right:10px}
+.module.majiang .tile,.module.zipai .tile{width:calc(13*var(--u));height:calc(17*var(--u));font-size:calc(8*var(--u));border-radius:9px}
+.module .tile.dots i{width:calc(3.6*var(--u));height:calc(3.6*var(--u))}
+.module .tile.wan b{font-size:calc(5*var(--u))}
+.module .tile.wan i{font-size:calc(6.4*var(--u))}
+.module.bomb .bombBall{width:calc(34*var(--u));height:calc(34*var(--u))}
+.module.bomb .bombBall span{font-size:calc(17*var(--u))}
+.module.bomb .fuse{top:calc(50% - calc(17.6*var(--u)));width:calc(13*var(--u))}
+.module.bomb .fuse i{font-size:calc(7*var(--u));right:-16px}
+.module.bomb .miniCard{top:12px;width:calc(16*var(--u));height:calc(22*var(--u));padding:6px 8px}
+.module.bomb .miniCard.l{left:12px}.module.bomb .miniCard.r{right:12px}
+.miniCard b,.fanCard b{font-size:calc(5.4*var(--u))}
+.miniCard i,.fanCard i{font-size:calc(4.2*var(--u))}
+.miniCard em,.fanCard em{font-size:calc(11*var(--u))}
+.chip{width:calc(11*var(--u));height:calc(11*var(--u))}
+.module.bomb .chip.bl{left:14px;bottom:12px}
+.module.bomb .chip.br{right:14px;bottom:12px}
+.module.poker .fanCard{width:calc(18*var(--u));height:calc(25*var(--u));padding:7px 9px}
+.module.poker .chip.pchip{width:calc(9*var(--u));height:calc(9*var(--u));left:calc(13*var(--u));bottom:10px}
+.module.poker .chip.pchip2{right:16px}
+#hallNav{margin-top:5px;padding:4px 10px;gap:6px}
+#hallNav button{font-size:13px;padding:5px 18px}
+#bombScreen{padding:10px 16px;border-radius:18px}
+#bombScreen .backBtn{font-size:13px;padding:6px 16px}
+#bombScreen .screenHead h2{font-size:20px}
+#bombScreen .stepHint{font-size:12px}
+#bombScreen .stepLab{font-size:19px;margin:6px 0}
+#deckCards{gap:14px}
+#bombScreen .deckCard{border-radius:16px}
+#bombScreen .deckArt .fanCard{width:calc(15*var(--u));height:calc(20.5*var(--u));padding:6px 8px}
+.jokerCard{width:calc(14.5*var(--u));height:calc(20.5*var(--u));font-size:calc(7.6*var(--u))}
+#bombScreen .deckInfo{padding:6px 6px 8px}
+#bombScreen .deckCard .dn{font-size:22px}
+#bombScreen .deckCard .dd{font-size:11px}
+#bombScreen .deckCard .rec{font-size:12px;padding:3px 14px;top:8px;right:10px}
+#bombScreen .deckCard.on:before{width:30px;height:30px;font-size:19px;top:8px;left:10px}
+#howRow{gap:14px}
+#bombScreen .howBtn{font-size:22px;padding:11px 6px;border-radius:16px}
+#bombScreen .howBtn small{font-size:12px;margin-top:3px}
+#mjScreen.rulesOpen .mjInner{padding:8px 14px}
+.mjRuleTitle{flex-direction:row;align-items:center;gap:12px}
+.mjRuleHead .rt{font-size:23px}
+.mjRuleHead .rs{font-size:12.5px}
+.mjGoldPill{font-size:12px;padding:4px 14px}
+.mjDeco{gap:7px}
+.mjDeco .tile{width:calc(9.6*var(--u));height:calc(12.8*var(--u));font-size:calc(6.6*var(--u));border-radius:8px}
+.mjDeco .tile.wan b{font-size:calc(4*var(--u))}
+.mjDeco .tile.wan i{font-size:calc(5.2*var(--u))}
+.mjDeco .tile.dots i{width:calc(2.8*var(--u));height:calc(2.8*var(--u))}
+.mjDeco .chip{width:calc(8.6*var(--u));height:calc(8.6*var(--u))}
+.mjDeco .chip.dchip2{width:calc(6.6*var(--u));height:calc(6.6*var(--u));margin-left:calc(-3.4*var(--u));margin-top:calc(5*var(--u))}
+#mjScreen .mjRuleGrid{gap:11px 16px;margin-top:8px}
+.mjOptGroup{border-radius:16px}
+.mjGroupHead{padding:4px 14px;border-radius:16px 16px 0 0;gap:9px}
+#mjScreen .mjGroupHead .stepLab{font-size:21px}
+.mjHint{font-size:12.5px}
+.mjIcon{width:calc(6.8*var(--u));height:calc(8.6*var(--u));font-size:calc(5*var(--u));border-radius:7px}
+.mjIcon.wan b{font-size:calc(3.2*var(--u))}
+.mjIcon.wan i{font-size:calc(4*var(--u))}
+.mjIcon.dots i{width:calc(2.2*var(--u));height:calc(2.2*var(--u))}
+#mjScreen .mjOptRow{gap:10px;padding:9px 14px 11px}
+#mjScreen .mjOptRow .deckCard{border-radius:13px}
+#mjScreen .deckCard .dn{font-size:20px}
+#mjScreen .deckCard.on:after{width:27px;height:27px;font-size:16px;top:-11px;right:-7px}
+.mjRuleFoot{gap:14px;margin-top:10px}
+#mjOptSummary{font-size:14.5px;padding:9px 8px}
+.mjRuleFoot .howBtn{font-size:17px;padding:9px 30px}
+}
+
+
+@media(max-height:500px),(orientation:portrait) and (max-width:500px){
+.module.poker .fanCard{width:calc(15.5*var(--u));height:calc(21*var(--u))}
+#bombScreen{padding:8px 14px}
+#bombScreen .screenHead h2{font-size:18px}
+#bombScreen .backBtn{padding:5px 14px}
+#bombScreen .stepLab{font-size:16px;margin:4px 0}
+#bombScreen .deckArt .fanCard{width:calc(13.5*var(--u));height:calc(18.5*var(--u))}
+.jokerCard{width:calc(13*var(--u));height:calc(18.5*var(--u));font-size:calc(6.8*var(--u))}
+#bombScreen .deckInfo{padding:4px 6px 6px}
+#bombScreen .deckCard .dn{font-size:20px}
+#bombScreen .howBtn{font-size:19px;padding:8px 6px}
+#bombScreen .howBtn small{font-size:11px}
+.mjDeco .tile{width:calc(8.4*var(--u));height:calc(11.2*var(--u))}
+.mjDeco .chip{width:calc(7.4*var(--u));height:calc(7.4*var(--u))}
+#mjScreen .mjRuleGrid{gap:9px 14px;margin-top:6px}
+.mjGroupHead{padding:3px 12px}
+.mjIcon{width:calc(6*var(--u));height:calc(7.6*var(--u));font-size:calc(4.4*var(--u))}
+#mjScreen .mjGroupHead .stepLab{font-size:19px}
+#mjScreen .mjOptRow{padding:7px 12px 9px;gap:9px}
+#mjScreen .deckCard .dn{font-size:18px}
+.mjRuleFoot{margin-top:8px}
+#mjOptSummary{padding:8px 6px;font-size:13.5px}
+.mjRuleFoot .howBtn{padding:8px 26px;font-size:16px}
+}
+
+
+@media(max-height:500px),(orientation:portrait) and (max-width:500px){
+#hallAvatarBtn .ava{width:32px;height:32px;font-size:15px}
+#hallName{font-size:15px;line-height:1.1}.hallSub{font-size:9px}
+#hallNav button{font-size:12px;padding:4px 16px}
+.module .msub{font-size:10px}
+#bombScreen .stepLab{font-size:15px;margin:3px 0}
+#bombScreen .deckInfo{padding:3px 6px 5px}
+#bombScreen .deckCard .dn{font-size:18px;line-height:1.15}
+#bombScreen .deckCard .dd{font-size:10px}
+#bombScreen .howBtn{font-size:18px;padding:7px 6px}
+#bombScreen .deckArt .fanCard{width:calc(12.6*var(--u));height:calc(17.2*var(--u))}
+.jokerCard{width:calc(12.2*var(--u));height:calc(17.2*var(--u))}
+}
+
+
+@media(max-height:500px),(orientation:portrait) and (max-width:500px){
+#hallTop{height:42px;padding:0 2px}
+#hallNav{height:34px;align-items:center;padding:3px 10px}
+#bombScreen .deckCard .dd{line-height:1.2}
+#bombScreen .deckInfo{padding:2px 6px 4px}
+}
 
 /* ===== 红中麻将桌 ===== */
 body.ingame{background:#06382a}
@@ -540,40 +832,38 @@ body.ingame{background:#06382a}
   <section id="hallScreen" class="screen on">
     <div id="modules">
       <button class="module bomb" type="button" onclick="showScreen('bombScreen')">
-        <span class="art"><span class="miniCard l">A<br>♥</span><span class="miniCard r">A<br>♠</span><span class="bombBall"><span>炸</span></span><span class="enterPill">点击进入 ›</span></span>
-        <span class="mtitle"><span class="mname">新化炸弹</span><span class="msub">2副 / 3副 / 4副牌 · 点进去选怎么打</span></span>
+        <span class="art"><span class="miniCard l"><b>A</b><i>♥</i><em>♥</em></span><span class="miniCard r"><b>A</b><i>♠</i><em>♠</em></span><span class="fuse"><i>✦</i></span><span class="bombBall"><span>炸</span></span><span class="chip red bl"></span><span class="chip blue br"></span></span>
+        <span class="mtitle"><span class="mtxt"><span class="mname">新化炸弹</span><span class="msub">2副 / 3副 / 4副 · 选怎么打</span></span><span class="enterPill">点击进入 ›</span></span>
       </button>
       <button class="module majiang" type="button" onclick="showScreen('mjScreen')">
-        <span class="art"><span class="tiles"><span class="tile g">發</span><span class="tile r">中</span><span class="tile b">筒</span></span><span class="enterPill">点击进入 ›</span></span>
-        <span class="mtitle"><span class="mname">麻将</span><span class="msub">红中麻将 · 赖子万能</span></span>
+        <span class="art"><span class="tiles"><span class="tile r zhong">中</span><span class="tile dots"><i class="rd"></i><i class="rd"></i><i class="gd"></i><i class="gd"></i><i class="gd"></i><i class="gd"></i></span><span class="tile wan"><b>九</b><i>萬</i></span></span></span>
+        <span class="mtitle"><span class="mtxt"><span class="mname">麻将</span><span class="msub">红中麻将 · 赖子万能</span></span><span class="enterPill">点击进入 ›</span></span>
       </button>
       <button class="module zipai locked" type="button" onclick="locked('字牌')">
-        <span class="art"><span class="tiles"><span class="tile k">上</span><span class="tile r">大</span><span class="tile b">人</span></span><span class="lockPill">🔒 暂时不开放</span></span>
-        <span class="mtitle"><span class="mname">字牌</span></span>
+        <span class="art"><span class="lockPill">暂时不开放</span><span class="tiles"><span class="tile k cream">上</span><span class="tile r cream">大</span><span class="tile b cream">人</span></span></span>
+        <span class="mtitle"><span class="mtxt"><span class="mname">字牌</span></span></span>
       </button>
       <button class="module poker locked" type="button" onclick="locked('扑克')">
-        <span class="art"><span class="tiles"><span class="tile k">A</span><span class="tile r">K</span><span class="tile r">Q</span></span><span class="lockPill">🔒 暂时不开放</span></span>
-        <span class="mtitle"><span class="mname">扑克</span></span>
+        <span class="art"><span class="lockPill">暂时不开放</span><span class="fan"><span class="fanCard k" style="--r:-8deg"><b>A</b><i>♠</i><em>♠</em></span><span class="fanCard r" style="--r:-3deg"><b>K</b><i>♥</i><em>♥</em></span><span class="fanCard r" style="--r:3deg"><b>Q</b><i>♦</i><em>♦</em></span><span class="fanCard k" style="--r:9deg"><b>J</b><i>♣</i><em>♣</em></span></span><span class="chip orange pchip"></span><span class="chip red pchip2"></span></span>
+        <span class="mtitle"><span class="mtxt"><span class="mname">扑克</span></span></span>
       </button>
     </div>
   </section>
 
   <section id="bombScreen" class="screen">
-    <div class="screenHead"><button class="backBtn" type="button" onclick="showScreen('hallScreen')">‹ 返回大厅</button><h2>💣 新化炸弹 · 选玩法</h2></div>
-    <div class="stepLab">第一步：选几副牌</div>
+    <div class="screenHead"><button class="backBtn" type="button" onclick="showScreen('hallScreen')">‹ 返回大厅</button><h2>新化炸弹 · 选副牌</h2><span class="stepHint">选好再开房</span></div>
+    <div class="stepLab">第一步 · 选几副牌</div>
     <div id="deckCards">
-      <button class="deckCard" type="button" data-decks="2" onclick="setOpt('decks',2)"><span class="dn">2副牌</span><div class="dd">快局 · 每人22张<br>不带王 · 可包庄</div></button>
-      <button class="deckCard" type="button" data-decks="3" onclick="setOpt('decks',3)"><span class="rec">推荐</span><br><span class="dn">3副牌</span><div class="dd">经典玩法 · 每人33张<br>不带王 · 可包庄找队友</div></button>
-      <button class="deckCard" type="button" data-decks="4" onclick="setOpt('decks',4)"><span class="dn">4副牌</span><div class="dd">赖子玩法 · 每人46张<br>八王赖子 · 不能包庄</div></button>
+      <button class="deckCard d2" type="button" data-decks="2" onclick="setOpt('decks',2)"><span class="deckArt"><span class="fanCard k" style="--r:-8deg"><b>A</b><i>♠</i><em>♠</em></span><span class="fanCard r" style="--r:8deg"><b>K</b><i>♥</i><em>♥</em></span></span><span class="deckInfo"><span class="dn">2副牌</span><span class="dd">22张 · 无王 · 可包庄 · 节奏快</span></span></button>
+      <button class="deckCard d3" type="button" data-decks="3" onclick="setOpt('decks',3)"><span class="rec">推荐</span><span class="deckArt"><span class="fanCard r" style="--r:-10deg"><b>A</b><i>♥</i><em>♥</em></span><span class="fanCard k" style="--r:0deg"><b>2</b><i>♠</i><em>♠</em></span><span class="fanCard r" style="--r:10deg"><b>K</b><i>♦</i><em>♦</em></span></span><span class="deckInfo"><span class="dn">3副牌</span><span class="dd">33张 · 无王 · 经典玩法 · 喜分够劲</span></span></button>
+      <button class="deckCard d4" type="button" data-decks="4" onclick="setOpt('decks',4)"><span class="rec laizi">赖子</span><span class="deckArt"><span class="jokerCard r" style="--r:-7deg">大<br>王</span><span class="jokerCard k" style="--r:7deg">小<br>王</span></span><span class="deckInfo"><span class="dn">4副牌</span><span class="dd">46张 · 八王赖子 · 不能包庄 · 最刺激</span></span></button>
     </div>
-    <div class="stepLab">第二步：选怎么打</div>
+    <div class="stepLab">第二步 · 开房方式</div>
     <div id="howRow">
-      <button class="howBtn" type="button" onclick="showScreen('ruleScreen')">好友开房<small>选好规则开房，把房间号发给朋友</small></button>
-      <button class="howBtn" type="button" onclick="openJoin()">加入房间<small>输入朋友给的6位房间号</small></button>
-      <button class="howBtn" type="button" onclick="showScreen('ruleScreen')">自定义选项<small>局数 / 人数 / 底分 / 喜分等</small></button>
+      <button class="howBtn howCreate" type="button" onclick="showScreen('ruleScreen')">好友开房<small>创建房间 · 发房号邀朋友</small></button>
+      <button class="howBtn howJoin" type="button" onclick="openJoin()">加入房间<small>输6位房间号进朋友房</small></button>
+      <button class="howBtn howCustom" type="button" onclick="showScreen('ruleScreen')">自定义选项<small>局数 · 底分 · 喜分自己定</small></button>
     </div>
-    <p class="note" style="text-align:center;color:#2c4a59;font-size:12px;margin-top:8px">电脑补位在等待房间里点「加电脑 / 开局（电脑补位）」</p>
-    <button class="bigCreate createBtn" type="button" onclick="createRoom()">创建房间 · 开始打</button>
   </section>
 
   <section id="ruleScreen" class="screen">
@@ -609,46 +899,46 @@ body.ingame{background:#06382a}
           </div>
         </div>
         <div id="mjRulePage">
-          <div class="mjRuleHead"><span class="rt"><b>红中</b>麻将 · 规则选择</span><span class="rs">112张红中赖子万能（不能碰/杠，4张直接胡）· 不能吃 · 只能自摸 · 1/5/9/红中中鸟</span></div>
+          <div class="mjRuleHead"><div class="mjRuleTitle"><span class="rt">红中麻将 · 规则选择</span><span class="rs">112张 · 红中万能 · 不能吃 · 只能自摸</span><span class="mjGoldPill">红中麻将 · 112张</span></div><div class="mjDeco"><span class="chip red dchip1"></span><span class="chip orange dchip2"></span><span class="tile r zhong">中</span><span class="tile wan"><b>九</b><i>萬</i></span><span class="tile dots"><i class="rd"></i><i class="gd"></i><i class="gd"></i><i class="rd"></i><i class="gd"></i><i class="rd"></i></span></div></div>
           <div class="mjRuleGrid">
-            <div class="mjOptGroup">
-              <div class="stepLab">抓几只鸟</div>
+            <div class="mjOptGroup gBird">
+              <div class="mjGroupHead"><span class="mjIcon g">鸟</span><span class="stepLab">抓鸟</span><span class="mjHint">中几只鸟 · 每只每家多付2分</span></div>
               <div id="mjBirdRow" class="mjOptRow">
-                <button class="deckCard" type="button" data-birds="2" onclick="setMjBirds(2)"><span class="dn">2只鸟</span><div class="dd">分小一点</div></button>
-                <button class="deckCard" type="button" data-birds="4" onclick="setMjBirds(4)"><span class="dn">4只鸟</span><div class="dd">经典</div></button>
-                <button class="deckCard on" type="button" data-birds="6" onclick="setMjBirds(6)"><span class="rec">默认</span><span class="dn">6只鸟</span><div class="dd">多抓两个</div></button>
-                <button class="deckCard" type="button" data-birds="8" onclick="setMjBirds(8)"><span class="dn">8只鸟</span><div class="dd">分大刺激</div></button>
+                <button class="deckCard" type="button" data-birds="2" onclick="setMjBirds(2)"><span class="dn">2只</span></button>
+                <button class="deckCard" type="button" data-birds="4" onclick="setMjBirds(4)"><span class="dn">4只</span></button>
+                <button class="deckCard on" type="button" data-birds="6" onclick="setMjBirds(6)"><span class="dn">6只</span></button>
+                <button class="deckCard" type="button" data-birds="8" onclick="setMjBirds(8)"><span class="dn">8只</span></button>
               </div>
             </div>
-            <div class="mjOptGroup">
-              <div class="stepLab">白板胡（无红中自摸）</div>
+            <div class="mjOptGroup gBai">
+              <div class="mjGroupHead"><span class="mjIcon r">中</span><span class="stepLab">白板胡</span><span class="mjHint">无红中自摸时怎么算</span></div>
               <div id="mjBaiRow" class="mjOptRow">
-                <button class="deckCard on" type="button" data-bai="extra" onclick="setMjBai('extra')"><span class="rec">默认</span><span class="dn">多抓两鸟</span><div class="dd">底分不翻倍</div></button>
-                <button class="deckCard" type="button" data-bai="double" onclick="setMjBai('double')"><span class="dn">白板胡翻倍</span><div class="dd">每家付4分</div></button>
+                <button class="deckCard on" type="button" data-bai="extra" onclick="setMjBai('extra')"><span class="dn">多抓两鸟</span></button>
+                <button class="deckCard" type="button" data-bai="double" onclick="setMjBai('double')"><span class="dn">翻倍</span></button>
               </div>
             </div>
-            <div class="mjOptGroup">
-              <div class="stepLab">局数</div>
+            <div class="mjOptGroup gRound">
+              <div class="mjGroupHead"><span class="mjIcon wan"><b>九</b><i>萬</i></span><span class="stepLab">局数</span><span class="mjHint">打多少局</span></div>
               <div id="mjRoundRow" class="mjOptRow">
-                <button class="deckCard on" type="button" data-rounds="8" onclick="setMjRounds(8)"><span class="dn">8局</span><div class="dd">默认</div></button>
-                <button class="deckCard" type="button" data-rounds="16" onclick="setMjRounds(16)"><span class="dn">16局</span><div class="dd">打久点</div></button>
-                <button class="deckCard" type="button" data-rounds="24" onclick="setMjRounds(24)"><span class="dn">24局</span><div class="dd">长局</div></button>
-                <button class="deckCard" type="button" data-rounds="0" onclick="setMjRounds(0)"><span class="dn">不限</span><div class="dd">一直打</div></button>
+                <button class="deckCard on" type="button" data-rounds="8" onclick="setMjRounds(8)"><span class="dn">8局</span></button>
+                <button class="deckCard" type="button" data-rounds="16" onclick="setMjRounds(16)"><span class="dn">16局</span></button>
+                <button class="deckCard" type="button" data-rounds="24" onclick="setMjRounds(24)"><span class="dn">24局</span></button>
+                <button class="deckCard" type="button" data-rounds="0" onclick="setMjRounds(0)"><span class="dn">不限</span></button>
               </div>
             </div>
-            <div class="mjOptGroup">
-              <div class="stepLab">底分（胡分/鸟分/杠分全乘）</div>
+            <div class="mjOptGroup gBase">
+              <div class="mjGroupHead"><span class="mjIcon dots"><i class="rd"></i><i class="gd"></i><i class="gd"></i><i class="rd"></i><i class="gd"></i><i class="rd"></i></span><span class="stepLab">底分</span><span class="mjHint">胡分 / 鸟分 / 杠分全乘</span></div>
               <div id="mjBaseRow" class="mjOptRow">
-                <button class="deckCard on" type="button" data-base="1" onclick="setMjBase(1)"><span class="dn">底分1</span><div class="dd">默认</div></button>
-                <button class="deckCard" type="button" data-base="2" onclick="setMjBase(2)"><span class="dn">底分2</span><div class="dd">翻一倍</div></button>
-                <button class="deckCard" type="button" data-base="5" onclick="setMjBase(5)"><span class="dn">底分5</span><div class="dd">分大</div></button>
-                <button class="deckCard" type="button" data-base="10" onclick="setMjBase(10)"><span class="dn">底分10</span><div class="dd">刺激</div></button>
+                <button class="deckCard on" type="button" data-base="1" onclick="setMjBase(1)"><span class="dn">1</span></button>
+                <button class="deckCard" type="button" data-base="2" onclick="setMjBase(2)"><span class="dn">2</span></button>
+                <button class="deckCard" type="button" data-base="5" onclick="setMjBase(5)"><span class="dn">5</span></button>
+                <button class="deckCard" type="button" data-base="10" onclick="setMjBase(10)"><span class="dn">10</span></button>
               </div>
             </div>
           </div>
           <div class="mjRuleFoot" id="mjHowRow">
-            <button class="howBtn mjBack" type="button" onclick="showMjHome()">‹ 返回</button>
-            <div id="mjOptSummary">当前选择：8局 · 底分1 · 抓6只鸟 · 白板胡多抓两鸟 · 4人 · 无房费</div>
+            <button class="howBtn mjBackBtn" type="button" onclick="showMjHome()">‹ 返回</button>
+            <div id="mjOptSummary">当前：8局 · 底分1 · 抓6鸟 · 白板胡多抓两鸟</div>
             <button class="howBtn mjCreate" type="button" onclick="createMjRoom()">好友开房</button>
           </div>
         </div>
@@ -657,10 +947,10 @@ body.ingame{background:#06382a}
     </div>
   </section>
   <nav id="hallNav">
-    <button type="button" onclick="showScreen('hallScreen')">🏠 大厅</button>
-    <button type="button" class="grey" onclick="locked('好友')">👥 好友 · 暂未开放</button>
-    <button type="button" onclick="openBox('rulesBox')">📜 规则</button>
-    <button type="button" onclick="openBox('settingsBox')">⚙️ 设置</button>
+    <button type="button" class="on" onclick="showScreen('hallScreen')">大厅</button>
+    <button type="button" class="grey" onclick="locked('好友')">好友 · 暂未开放</button>
+    <button type="button" onclick="openBox('rulesBox')">规则</button>
+    <button type="button" onclick="openBox('settingsBox')">设置</button>
   </nav>
 
   <div class="hallOverlay" id="profileBox" onclick="if(event.target===this)closeBox('profileBox')"><div class="box">
@@ -792,7 +1082,7 @@ function xiLab(k,decks){const n=decks===2?4:decks===3?5:7;return k==='four5'?`${
 function renderOpts(){$('optBox').innerHTML=OPTDEF.map(([k,lab,vals])=>
  `<div class="optrow"><span class="lab">${xiLab(k,OPTS.decks)||lab}</span>${vals.map(([v,t])=>
   `<button type="button" class="chip${OPTS[k]===v?' on':''}" onclick="setOpt('${k}',${typeof v==='string'?"'"+v+"'":v})">${t}</button>`).join('')}</div>`).join('');
- document.querySelectorAll('.deckCard').forEach(c=>c.classList.toggle('on',+c.dataset.decks===OPTS.decks));
+ document.querySelectorAll('#deckCards .deckCard').forEach(c=>c.classList.toggle('on',+c.dataset.decks===OPTS.decks));
  const sm=$('optSummary');if(sm)sm.textContent='当前选择：'+OPTS.decks+'副牌 · '+(OPTS.rounds?OPTS.rounds+'局':'不限局')+' · '+OPTS.players+'人 · 底分'+OPTS.base+' · '+ruleText(OPTS)+' · 无房费';}
 function setOpt(k,v){OPTS[k]=v;renderOpts();}
 renderOpts();
@@ -1208,9 +1498,9 @@ function soundEvents(v){
 
 /* ===== 红中麻将前端 ===== */
 let mjSel=null,mjEvSeq=null,mjBirds=6,mjBai='extra',mjRounds=8,mjBase=1;
-function mjSummary(){const t=(mjRounds?mjRounds+'局':'不限局')+' · 底分'+mjBase+' · 抓'+mjBirds+'只鸟 · 白板胡'+(mjBai==='extra'?'多抓两鸟':'翻倍');const el=$('mjOptSummary');if(el)el.textContent='当前选择：'+t+' · 4人 · 无房费';const cur=$('mjCurSummary');if(cur)cur.textContent='当前：'+t;}
-function showMjRules(){$('mjHome').style.display='none';$('mjRulePage').style.display='flex';}
-function showMjHome(){$('mjRulePage').style.display='none';$('mjHome').style.display='flex';}
+function mjSummary(){const t=(mjRounds?mjRounds+'局':'不限局')+' · 底分'+mjBase+' · 抓'+mjBirds+'只鸟 · 白板胡'+(mjBai==='extra'?'多抓两鸟':'翻倍');const el=$('mjOptSummary');if(el)el.textContent='当前：'+(mjRounds?mjRounds+'局':'不限局')+' · 底分'+mjBase+' · 抓'+mjBirds+'鸟 · 白板胡'+(mjBai==='extra'?'多抓两鸟':'翻倍');const cur=$('mjCurSummary');if(cur)cur.textContent='当前：'+t;}
+function showMjRules(){$('mjHome').style.display='none';$('mjRulePage').style.display='flex';$('mjScreen').classList.add('rulesOpen');}
+function showMjHome(){$('mjRulePage').style.display='none';$('mjHome').style.display='flex';$('mjScreen').classList.remove('rulesOpen');}
 function setMjRounds(n){mjRounds=n;document.querySelectorAll('#mjRoundRow .deckCard').forEach(x=>x.classList.toggle('on',+x.dataset.rounds===n));mjSummary();}
 function setMjBase(n){mjBase=n;document.querySelectorAll('#mjBaseRow .deckCard').forEach(x=>x.classList.toggle('on',+x.dataset.base===n));mjSummary();}
 function setMjBai(m){mjBai=m;document.querySelectorAll('#mjBaiRow .deckCard').forEach(x=>x.classList.toggle('on',x.dataset.bai===m));mjSummary();}
