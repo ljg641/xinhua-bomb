@@ -125,7 +125,7 @@ const OPTDEF=[
 ];
 function renderOpts(){$('optBox').innerHTML=OPTDEF.map(([k,lab,vals])=>
  `<div class="optrow"><span class="lab">${lab}</span>${vals.map(([v,t])=>
-  `<button type="button" class="chip${OPTS[k]===v?' on':''}" onclick="setOpt('${k}',${JSON.stringify(v)})">${t}</button>`).join('')}</div>`).join('');}
+  `<button type="button" class="chip${OPTS[k]===v?' on':''}" onclick="setOpt('${k}',${typeof v==='string'?"'"+v+"'":v})">${t}</button>`).join('')}</div>`).join('');}
 function setOpt(k,v){OPTS[k]=v;renderOpts();}
 renderOpts();
 function ruleText(o){const on=b=>b?'开':'关';
