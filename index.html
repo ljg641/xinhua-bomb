@@ -184,7 +184,7 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
   <div class="card" id="installCard"><b>装到手机上</b>
     <p style="font-size:14px;color:#cdeeda;margin:6px 0">苹果：Safari分享→添加到主屏幕；安卓：浏览器菜单→安装应用。像App一样全屏打开。</p>
     <button class="btn2" id="installBtn" style="display:none">安装到主屏幕</button></div>
-  <div class="card" style="font-size:13px;color:#cdeeda">规则：切牌翻明牌，逆时针问包庄1打3，没人包按明牌找盟友调座；5/10/K捡分，上游奖40，半干全干（全干都是输家捡0分；半干下限5分不变、上限每加一副加20（2副5-40、3副5-60、4副5-80）），4副不包庄，队友不打直接结算。喜分取消特殊喜：2副普通5起/2和5四起，3副普通6起/2和5五起，4副普通8起/2和5七起/王4起，多一张一喜，乘法翻倍不封顶、加法多一张多一喜。选项说明：洗牌关=按牌序发牌；最后一手可拆关=不能拆炸弹组牌；八王赖子关=4副不带王每人44张。免费版无房主付/AA/钻石，无IP限制/道具/防作弊。</div>
+  <div class="card" style="font-size:13px;color:#cdeeda">规则：切牌翻明牌，逆时针问包庄1打3，没人包按明牌找盟友调座；5/10/K捡分，上游奖40，半干全干（全干都是输家捡0分；半干下限5分不变、上限每加一副加20（2副5-40、3副5-60、4副5-80）），4副不包庄，队友不打直接结算。喜分取消特殊喜：2副普通5起/2和5四起，3副普通6起/2和5五起，4副普通8起/2和5七起/王4起，多一张一喜，乘法翻倍不封顶、加法多一张多一喜；匹赖子的不算喜，只按真实同点张数算（如7个K+1王凑8不算喜）。选项说明：洗牌关=按牌序发牌；最后一手可拆关=不能拆炸弹组牌；八王赖子关=4副不带王每人44张。免费版无房主付/AA/钻石，无IP限制/道具/防作弊。</div>
 </div>
 
 <div id="table">
@@ -560,7 +560,7 @@ function showSettle(){const s=S.view.settlement;if(!s)return;S.modalKind='settle
   <table><tr><th>玩家</th><th>名次</th><th>捡分</th><th>本局</th><th>总分</th></tr>
   ${s.players.map((p,i)=>`<tr><td>${p.name}${p.stats?`（胜${p.stats.win}负${p.stats.lose}）`:''}</td><td>${p.finished}</td><td>${p.captured}</td><td>${s.deltas[i]>0?'+':''}${s.deltas[i]}</td><td>${p.total}</td></tr>`).join('')}</table>
   <p>${s.notes.join('；')}；两队捡分 ${s.teamCaptured.join(' : ')}（含上游奖40后 ${s.teamScore.join(' : ')}）</p>
-  <p>喜分：${s.xiEvents.length?s.xiEvents.map(e=>`${S.view.players[e.seat].name} ${e.count}个${label(e.rank)} ${e.pts}喜`).join('；'):'无'}</p>
+  <p>喜分：${s.xiEvents.length?s.xiEvents.map(e=>`${S.view.players[e.seat].name} ${e.count}个${label(e.rank)}${e.jokers&&e.rank!==16?`（另配${e.jokers}王赖子不算喜）`:''} ${e.pts}喜`).join('；'):'无'}</p>
   <p style="margin-top:12px"><button class="btn" onclick="closeModal()">关闭</button></p>`;
   $('modal').style.display='flex';}
 $('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal();});

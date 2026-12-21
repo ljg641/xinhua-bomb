@@ -113,9 +113,9 @@ function teamOf(room,seat){return room.teams.findIndex(t=>t.includes(seat));}
 function nextActive(room,seat){let s=seat;const n=room.players.length;for(let i=0;i<n;i++){s=(s+1)%n;if(!room.players[s].finished)return s;}return seat;}
 function recordXi(room,seat,cards,played){
   if(!room.opts.xi)return; // 喜分关
-  const t=E.classify(cards,room.opts);if(!t||t.type!=='bomb')return;
-  const pts=E.xiPoints(room.opts.decks,t.rank,t.count,room.opts.xiMode,room.opts);
-  if(pts>0)room.xiEvents.push({seat,rank:t.rank,count:t.count,pts,played});
+  // 匹赖子的不算喜：bombXi只按真实同点张数算，赖子补的张数不计入
+  const x=E.bombXi(room.opts.decks,cards,room.opts.xiMode,room.opts);if(!x)return;
+  if(x.pts>0)room.xiEvents.push({seat,rank:x.rank,count:x.count,total:x.total,jokers:x.jokers,pts:x.pts,played});
 }
 function playCards(room,seat,cardIds){
   if(room.phase!=='play'||room.turn!==seat)return {error:'还没轮到你'};
@@ -167,7 +167,7 @@ function settle(room){
   if(room.trick&&room.trick.points)room.players[room.trick.winner].captured+=room.trick.points;
   const remain=room.players.filter(p=>!p.finished).sort((a,b)=>a.hand.length-b.hand.length);
   remain.forEach(p=>{p.finished=room.finishOrder.length+1;room.finishOrder.push(p.seat);});
-  // 剩余手牌喜炸展示算喜
+  // 剩余手牌喜炸展示算喜：按真实同点分组算，王不配给其他点数凑喜（王组本身4起算王喜）
   for(const p of room.players){const g=E.groupByRank(p.hand);
     for(const [r,cs] of g)if(cs.length>=4)recordXi(room,p.seat,cs,false);}
   const upstream=room.finishOrder[0];room.lastUpstreamSeat=upstream;
