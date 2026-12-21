@@ -295,8 +295,10 @@ function view(room,playerId){
     ming:room.ming,cutPos:(room.cutPos??null),banker:room.banker,teams:room.teams,log:room.log.slice(-8),
     trick:room.trick?{winner:room.trick.winner,points:room.trick.points,lastAction:room.trick.lastAction||null,
       passes:(room.trick.passSeats||[]).slice(),
-      // 本轮内每家最近一手都保留显示（下家不要也不盖掉上家的牌），本轮结束新一轮领出时随trick重置清掉，不跨轮
-      plays:(()=>{const m=new Map();for(const pl of room.trick.plays||[])m.set(pl.seat,{seat:pl.seat,cards:pl.cards});
+      // 本轮内没不要的人最近一手保留显示；谁点了不要，他自己之前那手隐藏、只留“不要”标记。
+      // 本轮结束新一轮领出时随trick重置清掉，不跨轮
+      plays:(()=>{const passed=new Set(room.trick.passSeats||[]);const m=new Map();
+        for(const pl of room.trick.plays||[])if(!passed.has(pl.seat))m.set(pl.seat,{seat:pl.seat,cards:pl.cards});
         return [...m.values()].sort((a,b)=>a.seat-b.seat);})()}:null,
     settlement:room.settlement,mySeat:me?me.seat:-1,isHost:room.hostId===playerId,
     pull:40+(room.opts.decks-2)*20,

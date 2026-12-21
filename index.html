@@ -410,12 +410,14 @@ function render(v){
     el.innerHTML=`<div class="avatar">${p.avatar?`<img src="${p.avatar}" alt="">`:esc(p.name[0]||'?')}${cnt!==''?`<span class="countbadge">${cnt}</span>`:''}</div>${aSeat===p.seat?`<div><span class="turntag">${turnTagText(v)}</span></div>`:''}<div class="pname"><span class="nameplate"><span class="npName">${esc(p.name)}${rel===0?'(我)':''}${team>=0&&rel!==0?(team===myTeam?'·队友':'·对手'):''}</span><br><span class="npStat">捡分 <b class="capNum">${p.captured}</b>${jk}</span></span></div>`;}
   $('board').className='phase-'+v.phase;
   $('log').textContent=v.log[v.log.length-1]||'';
-  // 桌面出牌：本轮内每家最近一手都保留在各自位置，下家不要只加“不要”标、不盖掉上家的牌；
+  // 桌面出牌：本轮内没不要的人最近一手保留在各自位置；谁点了不要，他自己之前那手隐藏、只留“不要”标；
   // 本轮结束（新一轮领出）服务端重置trick，桌面随之清掉，不跨轮一直留着
   for(const rel of [0,1,2,3]){const z=$('pz'+rel);z.innerHTML='';z.className='playzone';z.style.removeProperty('--pw');}
   if(v.trick){
-    const latestSeat=v.trick.plays&&v.trick.plays.length?v.trick.winner:null;
-    for(const pl of v.trick.plays||[]){
+    const passed=new Set(v.trick.passes||[]);
+    const shownPlays=(v.trick.plays||[]).filter(pl=>!passed.has(pl.seat));
+    const latestSeat=shownPlays.length?v.trick.winner:null;
+    for(const pl of shownPlays){
       const rel=relSeat(pl.seat);const z=$('pz'+rel);
       z.className='playzone'+(pl.seat===latestSeat?' latest':'');
       const tw=$('table').clientWidth||innerWidth,th=$('table').clientHeight||innerHeight;
@@ -427,7 +429,7 @@ function render(v){
     }
     for(const seat of v.trick.passes||[]){
       const rel=relSeat(seat);const z=$('pz'+rel);
-      z.innerHTML+=(z.innerHTML?'<div><span class="passTag small">不要</span></div>':'<span class="passTag">不要</span>');
+      z.className='playzone';z.innerHTML='<span class="passTag">不要</span>';
     }
   }
   // 动作区
