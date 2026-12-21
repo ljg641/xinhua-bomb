@@ -1413,9 +1413,9 @@ function voiceText(ev){
   }
 }
 // VOICE-LOGIC-END
-/* ---- 有感情御姐报牌音频（预生成嵌入，key与voiceText输出一致；13个以上炸弹等罕见词走下面TTS兜底） ---- */
+/* ---- 活泼女声报牌音频（预生成嵌入，key与voiceText输出一致；13个以上炸弹等罕见词走下面TTS兜底） ---- */
 let VOICE_AUDIO={};let voiceLoadStarted=false;
-function loadVoice(){if(voiceLoadStarted)return;voiceLoadStarted=true;const sc=document.createElement('script');sc.src='/voice.js';sc.async=true;sc.onload=()=>{if(window.VOICE_AUDIO)VOICE_AUDIO=window.VOICE_AUDIO;};sc.onerror=()=>{voiceLoadStarted=false;};document.head.appendChild(sc);}
+function loadVoice(){if(voiceLoadStarted)return;voiceLoadStarted=true;const sc=document.createElement('script');sc.src='/voice.js?v=20261222-female2';sc.async=true;sc.onload=()=>{if(window.VOICE_AUDIO)VOICE_AUDIO=window.VOICE_AUDIO;};sc.onerror=()=>{voiceLoadStarted=false;};document.head.appendChild(sc);}
 // 流畅:报牌语音约1MB拆出首屏,大厅空闲时后台预加载,进牌局前大概率已到;没到时先TTS兜底,不阻塞出牌
 if('requestIdleCallback' in window)requestIdleCallback(()=>setTimeout(loadVoice,600),{timeout:4000});else setTimeout(loadVoice,2000);
 document.addEventListener('pointerdown',loadVoice,{once:true,passive:true});
@@ -1829,6 +1829,28 @@ function endGesture(e,cancelled){
 document.addEventListener('pointerup',e=>endGesture(e,false));
 document.addEventListener('pointercancel',e=>endGesture(e,true));
 document.addEventListener('click',e=>{if(Date.now()<suppressClickUntil&&e.target.closest&&e.target.closest('#hand')){e.stopPropagation();e.preventDefault();}},true);
+// ===== 点牌桌空地取消全部选牌：按钮/头像座位/记分牌/看分条/手牌不误取消，滑动不取消 =====
+// EMPTY-TAP-LOGIC-START（纯逻辑，可抽出单测）
+function isTableEmptyTarget(t){if(!t||!t.closest)return false;
+  if(!t.closest('#board,#handwrap'))return false;
+  return !t.closest('button,input,textarea,select,a,.seat,#scoreTable,#deskScore,#hand,#controls,#sideBtns,#modal,#specPick,#cutDeck,.bombtag,.pcard,#topbar,#rotate');}
+function isEmptyTap(start,end){return !!start&&!!end&&start.pid===end.pid&&Math.hypot(end.x-start.x,end.y-start.y)<12;}
+// EMPTY-TAP-LOGIC-END
+let emptyTapStart=null;
+document.addEventListener('pointerdown',e=>{
+  emptyTapStart=null;
+  if(S.spectator||!S.selected.size)return;
+  if(S.view&&S.view.phase==='cut')return;
+  if(!isTableEmptyTarget(e.target))return;
+  emptyTapStart={pid:e.pointerId,x:e.clientX,y:e.clientY};
+});
+document.addEventListener('pointerup',e=>{
+  const start=emptyTapStart;emptyTapStart=null;
+  if(!isEmptyTap(start,{pid:e.pointerId,x:e.clientX,y:e.clientY}))return;
+  if(S.spectator||!S.selected.size||!isTableEmptyTarget(e.target))return;
+  S.selected.clear();renderHand(S.view);
+});
+document.addEventListener('pointercancel',()=>{emptyTapStart=null;});
 // ===== 切牌：两排牌背滑动选位置，点确定切牌才切 =====
 // CUT-LOGIC-START（纯逻辑，可抽出单测）
 function cutDeckCount(v){const o=v.opts;const total=o.decks*44+(o.decks===4&&o.jokers?8:0);return total/4*o.players;}
