@@ -54,13 +54,18 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 #board.phase-cut #seat2 .seatinfo,#board.phase-bao #seat2 .seatinfo{display:none}
 #board.phase-cut #seat2 .turntag,#board.phase-bao #seat2 .turntag{display:none}
 .cardback{width:36px;height:50px;border-radius:5px;background:repeating-linear-gradient(45deg,#14532d,#14532d 4px,#0b3d2e 4px,#0b3d2e 8px);border:2px solid #d4af37;margin:0 -8px;flex:none}
-/* 切牌牌堆：点/滑选切的位置，松手切牌翻明牌 */
-#cutWrap{display:flex;flex-direction:column;align-items:center;gap:4px;padding:2px 0 2px;width:100%}
-#cutDeck{position:relative;z-index:15;display:grid;width:min(820px,98%);touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;pointer-events:auto}
+/* 切牌牌堆（参考图）：整副牌背两排横排，滑动/点选位置，选中后一段高亮，点确定才切 */
+#cutWrap{display:flex;flex-direction:column;align-items:center;gap:5px;padding:2px 0 2px;width:100%}
+#cutDeck{position:relative;z-index:15;display:grid;gap:2px 0;width:min(820px,98%);touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;pointer-events:auto}
 #cutDeck.disabled{cursor:default;opacity:.85}
-.cutback{position:relative;height:var(--cutH,30px);margin:1px;border-radius:3px;background:repeating-linear-gradient(45deg,#14532d,#14532d 4px,#0b3d2e 4px,#0b3d2e 8px);border:1px solid #d4af37;box-shadow:0 1px 3px rgba(0,0,0,.45);pointer-events:auto;box-sizing:border-box}
-.cutback.sel{outline:2px solid #ffd700;outline-offset:-1px;transform:translateY(-3px);z-index:3;background:repeating-linear-gradient(45deg,#7a5b00,#7a5b00 4px,#5c4400 4px,#5c4400 8px)}
-#cutHint{font-size:13px;color:#ffe9a8;text-shadow:0 1px 2px #000}
+.cutback{position:relative;height:var(--cutH,54px);border-radius:2px;background:linear-gradient(180deg,#2b3a4a,#1c2836);border:1px solid #5a6b7d;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);pointer-events:auto;box-sizing:border-box}
+.cutback.sel{background:linear-gradient(180deg,#dbe9f5,#a9c6de);border-color:#e8f2fa}
+.cutback.mark{outline:2px solid #ffd700;outline-offset:-1px;z-index:3}
+#cutHint{font-size:13px;color:#ffe9a8;text-shadow:0 1px 2px #000;min-height:18px}
+#cutBtns{display:flex;gap:10px;align-items:center}
+#cutConfirm{background:linear-gradient(180deg,#ffd94d,#f5a623);color:#7a3b00;font-size:18px;font-weight:800;border:2px solid #fff2b0;border-radius:22px;padding:8px 38px;box-shadow:0 3px 10px rgba(0,0,0,.5);cursor:pointer}
+#cutConfirm:active{transform:scale(.97)}
+#cutConfirm:disabled{opacity:.55;cursor:default}
 .mingflip{width:64px;height:90px;position:relative;transform-style:preserve-3d;animation:mingFlip .9s ease-in-out}
 .mingflip .face{position:absolute;inset:0;border-radius:7px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .mingflip .back{background:repeating-linear-gradient(45deg,#14532d,#14532d 5px,#0b3d2e 5px,#0b3d2e 10px);border:2px solid #d4af37}
@@ -1700,13 +1705,13 @@ function renderHand(v){
     const mine=v.cutter===v.mySeat,N=cutDeckCount(v);
     const key=v.round+'|'+v.cutter+'|'+N+'|'+(mine?1:0);
     if(S.cutKey===key&&$('cutDeck'))return; // 轮询不重建切牌区，免得点按中途DOM被换掉
-    S.cutKey=key;S.cutIndex=null;
-    const rows=N<=44?2:N<=66?3:N<=132?4:5,cols=Math.ceil(N/rows);
+    S.cutKey=key;S.cutIndex=mine?Math.floor(N/2):null;
+    const rows=2,cols=Math.ceil(N/rows); // 参考图：整副牌背两排横排
     const th=$('table').clientHeight||innerHeight;
-    const cutH=Math.max(20,Math.min(34,Math.floor((th*.34)/rows)-2));
-    const backs=Array.from({length:N},(_,i)=>`<div class="cutback" data-i="${i}"></div>`).join('');
+    const cutH=Math.max(38,Math.min(62,Math.floor(th*.17)));
+    const backs=Array.from({length:N},(_,i)=>`<div class="cutback${mine&&i>=S.cutIndex?' sel':''}${mine&&i===S.cutIndex?' mark':''}" data-i="${i}"></div>`).join('');
     $('hand').className='';
-    $('hand').innerHTML=`<div id="cutWrap"><div id="cutDeck" class="${mine?'':'disabled'}" data-n="${N}" data-cols="${cols}" data-rows="${rows}" style="grid-template-columns:repeat(${cols},1fr);--cutH:${cutH}px">${backs}</div><div id="cutHint">${mine?`👆 整副${N}张全在这，点哪张就从哪切、翻那张明牌`:'等 '+esc(v.players[v.cutter]?v.players[v.cutter].name:'')+' 切牌…'}${mine?' <button class="btn2" style="padding:2px 12px;font-size:12px" onclick="randomCut()">随机切</button>':''}</div></div>`;
+    $('hand').innerHTML=`<div id="cutWrap"><div id="cutDeck" class="${mine?'':'disabled'}" data-n="${N}" data-cols="${cols}" data-rows="${rows}" style="grid-template-columns:repeat(${cols},1fr);--cutH:${cutH}px">${backs}</div><div id="cutHint">${mine?`滑动选切牌位置 · 第${S.cutIndex+1}张 / 共${N}张`:'等 '+esc(v.players[v.cutter]?v.players[v.cutter].name:'')+' 切牌…'}</div>${mine?'<div id="cutBtns"><button class="btn2" style="padding:6px 16px;font-size:13px;border-radius:18px" onclick="randomCut()">随机切</button><button id="cutConfirm" onclick="confirmCut()">确定切牌</button></div>':''}</div>`;
     return;}
   const me=v.players[v.mySeat];const hand=me&&me.hand?me.hand:[];
   const groups=new Map();for(const c of hand){if(!groups.has(c.rank))groups.set(c.rank,[]);groups.get(c.rank).push(c);}
@@ -1787,7 +1792,7 @@ function endGesture(e,cancelled){
 document.addEventListener('pointerup',e=>endGesture(e,false));
 document.addEventListener('pointercancel',e=>endGesture(e,true));
 document.addEventListener('click',e=>{if(Date.now()<suppressClickUntil&&e.target.closest&&e.target.closest('#hand')){e.stopPropagation();e.preventDefault();}},true);
-// ===== 切牌：整副牌全部铺开，点哪张切哪张（点下即切，不等松手）=====
+// ===== 切牌：两排牌背滑动选位置，点确定切牌才切 =====
 // CUT-LOGIC-START（纯逻辑，可抽出单测）
 function cutDeckCount(v){const o=v.opts;const total=o.decks*44+(o.decks===4&&o.jokers?8:0);return total/4*o.players;}
 function cutPosForIndex(i,N){return (i+.5)/N;} // 服务端 idx=floor(pos*N)，这样正好翻第i张
@@ -1808,23 +1813,40 @@ function cutIndexFromEvent(e){
   if(fx<0||fx>1||fy<0||fy>1)return null;
   return cutIndexFromFrac(fx,fy,cols,rows,N);
 }
-async function doCutAt(i){
+function selectCut(i){ // 滑动/点选只选位置：显示第N张，选中位置之后一段高亮，不切
+  const deck=$('cutDeck');if(!deck||i==null||S.cutSent)return;
+  const N=+deck.dataset.n;i=Math.max(0,Math.min(N-1,i));S.cutIndex=i;
+  deck.querySelectorAll('.cutback').forEach(el=>{const k=+el.dataset.i;
+    el.classList.toggle('sel',k>=i);el.classList.toggle('mark',k===i);});
+  const h=$('cutHint');if(h)h.textContent=`滑动选切牌位置 · 第${i+1}张 / 共${N}张`;}
+async function confirmCut(){ // 点确定才切并翻明牌
+  const i=S.cutIndex;if(S.cutSent||i==null)return;
   sfx('cut');S.cutSndAt=Date.now();
-  if(S.cutSent||i==null)return;
   const deck=$('cutDeck'),N=deck?+deck.dataset.n:cutDeckCount(S.view);
-  S.cutSent=true;S.cutIndex=i;S.cutPos=cutPosForIndex(i,N);
-  if(deck){const el=deck.querySelector(`.cutback[data-i="${i}"]`);if(el)el.classList.add('sel');}
+  S.cutSent=true;S.cutPos=cutPosForIndex(i,N);
+  const btn=$('cutConfirm');if(btn)btn.disabled=true;
   const j=await act('/api/cut',{pos:S.cutPos}); // 服务端按位置翻明牌，然后发牌
-  if(j&&j.error){S.cutSent=false;const h=$('cutHint');if(h)h.textContent='切牌失败：'+j.error+'，再点一次';}
+  if(j&&j.error){S.cutSent=false;if(btn)btn.disabled=false;
+    const h=$('cutHint');if(h)h.textContent='切牌失败：'+j.error+'，重新选位置再点确定';}
 }
-function randomCut(){const deck=$('cutDeck');if(deck)doCutAt(Math.floor(Math.random()*(+deck.dataset.n)));}
+function randomCut(){const deck=$('cutDeck');if(deck)selectCut(Math.floor(Math.random()*(+deck.dataset.n)));}
+let cutDragPid=null;
 document.addEventListener('pointerdown',e=>{
   const deck=e.target.closest&&e.target.closest('#cutDeck');
   if(!deck||deck.classList.contains('disabled')||S.cutSent)return;
   if(!S.view||S.view.phase!=='cut'||S.view.cutter!==S.view.mySeat)return;
   e.preventDefault();e.stopPropagation();
-  doCutAt(cutIndexFromEvent(e)); // 点下立刻切，不等pointerup，轮询/抑制click都拦不住
+  cutDragPid=e.pointerId;S.cutting=true;
+  try{deck.setPointerCapture(e.pointerId);}catch(err){}
+  selectCut(cutIndexFromEvent(e));
 },true);
+document.addEventListener('pointermove',e=>{
+  if(cutDragPid==null||e.pointerId!==cutDragPid||S.cutSent)return;
+  e.preventDefault();selectCut(cutIndexFromEvent(e));
+},true);
+function endCutDrag(e){if(cutDragPid==null||e.pointerId!==cutDragPid)return;cutDragPid=null;S.cutting=false;}
+document.addEventListener('pointerup',endCutDrag,true);
+document.addEventListener('pointercancel',endCutDrag,true);
 function toggleStack(rank){const me=S.view.players[S.view.mySeat];const cs=me.hand.filter(c=>c.rank===rank);
   const all=cs.every(c=>S.selected.has(c.id));cs.forEach(c=>all?S.selected.delete(c.id):S.selected.add(c.id));renderHand(S.view);}
 function toggleLayout(){S.horizontal=!S.horizontal;renderHand(S.view);}
