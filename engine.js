@@ -96,9 +96,17 @@ function candidates(hand,opts={}){
     if(cs.length>=2)out.push(cs.slice(0,2));
     if(cs.length>=3){out.push(cs.slice(0,3));
       const rest=hand.filter(c=>c.rank!==r&&c.rank!==16).sort((a,b)=>a.rank-b.rank);
-      if(rest.length>=2)out.push([...cs.slice(0,3),...rest.slice(0,2)]);
+      // 带牌优先用散单（不成对的点数），不拆对子/炸弹
+      const loose=rest.filter(c=>(g.get(c.rank)||[]).length===1);
+      const attPool=[...loose,...rest.filter(c=>!loose.includes(c))];
+      if(attPool.length>=1)out.push([...cs.slice(0,3),attPool[0]]);
+      if(attPool.length>=2)out.push([...cs.slice(0,3),...attPool.slice(0,2)]);
+      const smallPair=RANKS.find(x=>x!==r&&(g.get(x)||[]).length===2);
+      if(smallPair)out.push([...cs.slice(0,3),...g.get(smallPair)]);
     }
-    if(cs.length>=4)out.push(cs.slice()); // 炸弹整组
+    if(cs.length>=4){out.push(cs.slice()); // 炸弹整组
+      if(cs.length>=5)out.push(cs.slice(0,4)); // 拆小炸留余牌
+      out.push(cs.slice(0,2));} // 拆炸出对（管牌兜底，评分会重罚）
     if(cs.length>=3&&jokers.length&&cs.length<8)out.push([...cs,...jokers.slice(0,Math.min(jokers.length,4))]);
   }
   if(jokers.length>=4)out.push(jokers.slice());
@@ -110,8 +118,12 @@ function candidates(hand,opts={}){
     if(L>=2){out.push(core.slice());
       const used=new Set(core.map(c=>c.id));
       const rest=hand.filter(c=>!used.has(c.id)&&c.rank!==16).sort((a,b)=>a.rank-b.rank);
-      const att=Math.min(rest.length,2*L);
-      if(att>0)out.push([...core,...rest.slice(0,att)]);
+      // 带牌优先散单和拆炸余牌，其次小牌；给满带/半带两种
+      const loose=rest.filter(c=>(g.get(c.rank)||[]).length===1||(g.get(c.rank)||[]).length>=4);
+      const attPool=[...loose,...rest.filter(c=>!loose.includes(c))];
+      const att=Math.min(attPool.length,2*L);
+      if(att>0)out.push([...core,...attPool.slice(0,att)]);
+      if(att>2)out.push([...core,...attPool.slice(0,Math.ceil(att/2))]);
     }}}
   // 去重并判定
   const seen=new Set(),res=[];
@@ -128,31 +140,102 @@ function splitsBomb(hand,cards){
   }
   return 0;
 }
-// AI选牌：target为要管的牌型或null(领出)；ctx {teammateWinning, trickPoints, handCount, straight, lastSplit}
+// 估算剩余手牌大概还要几手出完（越少越好），快速启发式不递归生成候选
+function estimateMoves(hand,opts={}){
+  const g=groupByRank(hand);let moves=0;
+  const cnt=r=>(g.get(r)||[]).length;
+  // 长顺子/连对/飞机各算一手并扣掉对应牌
+  const used=new Map();const take=(r,k)=>used.set(r,(used.get(r)||0)+k);
+  const left=r=>cnt(r)-(used.get(r)||0);
+  for(let start=5;start<=10;start++){let len=0;for(let r=start;r<=14;r++){if(left(r)>=1)len++;else break;}
+    if(opts.straight!==false&&len>=5){moves++;for(let r=start;r<start+len;r++)take(r,1);}}
+  for(let start=5;start<=14;start++){let len=0;for(let r=start;r<=15;r++){if(left(r)>=2)len++;else break;}
+    if(len>=2){moves++;for(let r=start;r<start+len;r++)take(r,2);}}
+  for(let start=5;start<=14;start++){let len=0;for(let r=start;r<=15;r++){if(left(r)>=3)len++;else break;}
+    if(len>=2){moves++;for(let r=start;r<start+len;r++)take(r,3);}}
+  for(const r of [...RANKS,16]){const k=left(r);if(k<=0)continue;
+    if(k>=4)moves+=1;            // 炸弹一手
+    else if(k===3)moves+=1;      // 三张可带牌
+    else moves+=1;               // 对子/单张
+  }
+  return moves;
+}
+// 出这手牌的代价：拆结构/拆炸/浪费大牌罚分，走掉长牌型/减少手数奖励
+function playCost(hand,cand,ctx={}){
+  const ids=new Set(cand.cards.map(c=>c.id));
+  const remain=hand.filter(c=>!ids.has(c.id));
+  let cost=estimateMoves(remain,ctx)*14;
+  cost+=cand.rank*0.6;                       // 用越大的牌越贵
+  if(cand.type==='bomb')cost+=60+cand.count*6; // 炸弹很贵
+  if(splitsBomb(hand,cand.cards))cost+=45;   // 拆炸重罚
+  const g=groupByRank(hand),used=new Map();
+  for(const c of cand.cards)used.set(c.rank,(used.get(c.rank)||0)+1);
+  for(const [r,k] of used){const total=(g.get(r)||[]).length;
+    if(total>=3&&k<total&&cand.type!=='plane')cost+=10; // 拆三张/对子结构
+    if(total===2&&k===1)cost+=6;}
+  cost-=cand.count*2.2;                      // 一次走掉越多越好
+  if(['plane','straight','pairchain'].includes(cand.type))cost-=8;
+  // 领出时别白送分牌单张（5/10/K）
+  if(!ctx.target&&cand.count===1)cost+=pointValue(cand.rank)*0.8;
+  return cost;
+}
+// 包庄评估：炸弹/2/王/长牌型加分，散小单扣分
+function baoScore(hand,opts={}){
+  const g=groupByRank(hand);let s=0;
+  for(const [r,cs] of g){
+    if(cs.length>=4)s+=6+(cs.length-4)*3;
+    if(r===15)s+=cs.length*1.2;
+    if(r===16)s+=cs.length*2;
+    if(cs.length===1&&r<=9)s-=1.2;
+    if(cs.length===3)s+=1;
+  }
+  const long=candidates(hand,opts).filter(c=>['plane','straight','pairchain'].includes(c.type));
+  if(long.length)s+=Math.min(6,Math.max(...long.map(c=>c.count))*0.4);
+  s-=estimateMoves(hand,opts)*0.7;
+  return s;
+}
+function shouldBao(hand,decks,opts={}){
+  const th=decks===2?16:decks===3?40:66; // 约前10%牌力才包庄
+  return baoScore(hand,opts)>=th;
+}
+// AI选牌：target为要管的牌型或null(领出)
+// ctx {teammateWinning, trickPoints, oppMinCards, mateCards, nextOppCards, straight, lastSplit}
 function aiChoose(hand,target,ctx={}){
   let cands=candidates(hand,ctx);
   if(ctx.lastSplit===false)cands=cands.filter(c=>!splitsBomb(hand,c.cards)||c.count===hand.length);
-  if(!cands.length)cands=candidates(hand,ctx).filter(c=>c.count===1);
-  const finish=cands.filter(c=>c.count===hand.length);
-  if(finish.length)return finish[0].cards;
+  if(!cands.length)return hand.length?[hand.slice().sort((a,b)=>a.rank-b.rank)[0]]:null;
+  const finish=cands.filter(c=>c.count===hand.length)
+    .sort((a,b)=>(a.type==='bomb')-(b.type==='bomb'));
+  if(finish.length&&(!target||beats(finish[0],target)))return finish[0].cards;
+  const byCost=arr=>arr.slice().sort((a,b)=>playCost(hand,a,{...ctx,target})-playCost(hand,b,{...ctx,target}));
   if(!target){
-    const nonBomb=cands.filter(c=>c.type!=='bomb');
-    // 领出优先走长牌型/小牌，保留炸弹
-    nonBomb.sort((a,b)=>(b.count-a.count)||(a.rank-b.rank));
-    const long=nonBomb.find(c=>c.count>=5);
-    if(long)return long.cards;
-    nonBomb.sort((a,b)=>a.rank-b.rank||b.count-a.count);
-    return (nonBomb[0]||cands[0]).cards;
+    // 队友报单：送最小单张让他走
+    if(ctx.mateCards===1){
+      const singles=cands.filter(c=>c.type==='single'&&c.rank<15).sort((a,b)=>a.rank-b.rank);
+      if(singles.length)return singles[0].cards;
+    }
+    let pool=cands.filter(c=>c.type!=='bomb');
+    if(!pool.length)pool=cands;
+    // 下家对手报单：不领小单张，领对子/长牌型/大单
+    if(ctx.nextOppCards===1){
+      const safe=pool.filter(c=>c.type!=='single'||c.rank>=14);
+      if(safe.length)pool=safe;
+    }
+    // 残局两手能走完：先出小的一手留大牌收尾
+    return byCost(pool)[0].cards;
   }
-  if(ctx.teammateWinning&&hand.length>2)return null; // 队友大着不压
+  if(ctx.teammateWinning)return null; // 队友大着不压（能走完已在上面处理）
   const beat=cands.filter(c=>beats(c,target));
   if(!beat.length)return null;
-  const nonBomb=beat.filter(c=>c.type!=='bomb').sort((a,b)=>a.rank-b.rank||a.count-b.count);
-  if(nonBomb.length)return nonBomb[0].cards;
-  // 只有炸弹：桌面有分或对手快走完才炸
-  if((ctx.trickPoints||0)>=10||ctx.oppMinCards<=2||hand.length<=6){
-    return beat.sort((a,b)=>a.count-b.count||a.rank-b.rank)[0].cards;
+  const nonBomb=beat.filter(c=>c.type!=='bomb');
+  if(nonBomb.length){
+    // 对手报单且这手是单张：必须管住，用最小能管的
+    return byCost(nonBomb)[0].cards;
   }
+  // 只有炸弹：抢分/保分/拦报单/残局才炸，用最小够用的炸
+  const pts=ctx.trickPoints||0;
+  const mustBomb=pts>=15||ctx.oppMinCards<=2||hand.length<=8||target.type==='bomb'&&pts>=10;
+  if(mustBomb)return beat.slice().sort((a,b)=>a.count-b.count||a.rank-b.rank)[0].cards;
   return null;
 }
-module.exports={RANKS,SUITS,buildDeck,shuffle,sortHand,classify,beats,xiThreshold,xiPoints,pointValue,candidates,aiChoose,groupByRank,splitsBomb};
+module.exports={RANKS,SUITS,buildDeck,shuffle,sortHand,classify,beats,xiThreshold,xiPoints,pointValue,candidates,aiChoose,groupByRank,splitsBomb,estimateMoves,baoScore,shouldBao};

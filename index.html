@@ -86,7 +86,8 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
   <div id="rotate" onclick="goLandscape()">点这里自动横屏全屏</div>
   <div id="topbar"><span id="roomInfo"></span><span id="phaseInfo"></span>
     <span><button class="btn2" onclick="toggleLayout()">横排/竖排</button>
-    <button class="btn2" id="autoBtn" onclick="toggleAuto()">托管</button></span></div>
+    <button class="btn2" id="autoBtn" onclick="toggleAuto()">托管</button>
+    <button class="btn2" onclick="leaveRoom()">退出牌局</button></span></div>
   <div id="ruleInfo"></div>
   <div id="board">
     <div class="seat" id="seat2"></div><div class="seat" id="seat1"></div><div class="seat" id="seat3"></div>
@@ -103,9 +104,21 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
   </div>
 </div>
 <div id="modal"><div class="box" id="modalBox"></div></div>
+<div id="rejoinBox" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:30;align-items:center;justify-content:center">
+  <div style="background:#0b3d2e;border:1px solid #2f7d4f;border-radius:14px;padding:22px;max-width:88vw;text-align:center">
+    <h3 style="margin-bottom:8px">你有一局未结束的对局</h3>
+    <p id="rejoinInfo" style="color:#cdeeda;font-size:14px;margin-bottom:16px"></p>
+    <button class="btn" style="width:100%;margin-bottom:10px" onclick="doRejoin()">重新加入对局</button>
+    <button class="btn2" style="width:100%" onclick="doLeaveSaved()">退出牌局</button>
+  </div>
+</div>
 
 <script>
-let S={code:null,playerId:null,view:null,selected:new Set(),horizontal:false,auto:false};
+let S={code:null,playerId:null,view:null,selected:new Set(),horizontal:false,auto:false,pollTimer:null,pendingSession:null};
+const SESSION_KEY='xh_session';
+function saveSession(){try{localStorage.setItem(SESSION_KEY,JSON.stringify({code:S.code,playerId:S.playerId,name:$('name').value}));}catch(e){}}
+function loadSession(){try{return JSON.parse(localStorage.getItem(SESSION_KEY)||'null');}catch(e){return null;}}
+function clearSession(){try{localStorage.removeItem(SESSION_KEY);}catch(e){}}
 const $=id=>document.getElementById(id);
 const label=r=>r===16?'王':r===15?'2':r===14?'A':r===13?'K':r===12?'Q':r===11?'J':r;
 async function api(path,data){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
@@ -136,12 +149,33 @@ renderOpts();
 function ruleText(o){const on=b=>b?'开':'关';
  return `${o.players}人 · 底分${o.base} · 余牌${on(o.showRemain)} · 洗牌${on(o.shuffle)} · 可拆${on(o.lastSplit)} · 喜分${o.xi?(o.xiMode==='mul'?'乘法':'加法'):'关'} · 单顺${on(o.straight)} · 四王${on(o.jokers)} · 包庄明牌${on(o.baoMing)} · 4个5喜${on(o.four5)} · 4个2喜${on(o.four2)} · 统计${on(o.stats)}`;}
 async function createRoom(){const j=await api('/api/create',{name:$('name').value,opts:OPTS});
-  S.code=j.code;S.playerId=j.playerId;enter(j.view);}
+  if(j.error){alert(j.error);return;}S.code=j.code;S.playerId=j.playerId;saveSession();enter(j.view);}
 async function joinRoom(){const j=await api('/api/join',{code:$('joinCode').value.trim(),name:$('name').value});
-  if(j.error){alert(j.error);return;}S.code=j.code;S.playerId=j.playerId;enter(j.view);}
+  if(j.error){alert(j.error);return;}S.code=j.code;S.playerId=j.playerId;saveSession();enter(j.view);}
 function enter(view){$('lobby').style.display='none';$('table').style.display='flex';document.body.classList.add('ingame');window.scrollTo(0,0);render(view);
-  setInterval(poll,900);}
-async function poll(){const r=await fetch(`/api/state?code=${S.code}&playerId=${S.playerId}`);const j=await r.json();if(j.view)render(j.view);}
+  if(S.pollTimer)clearInterval(S.pollTimer);S.pollTimer=setInterval(poll,900);}
+async function poll(){try{const r=await fetch(`/api/state?code=${S.code}&playerId=${S.playerId}`);const j=await r.json();
+  if(j.view)render(j.view);else if(j.error){clearInterval(S.pollTimer);clearSession();alert('对局已结束');location.reload();}}catch(e){}}
+// 刷新/重进：有未结束对局先让用户选，不直接退出也不直接进
+async function checkSavedSession(){
+  const sess=loadSession();if(!sess||!sess.code||!sess.playerId)return;
+  if(sess.name)$('name').value=sess.name;
+  try{const j=await api('/api/rejoin',{code:sess.code,playerId:sess.playerId});
+    if(j.error||!j.view){clearSession();return;}
+    S.pendingSession={...sess,view:j.view};
+    $('rejoinInfo').textContent=`房间号 ${j.view.code} · 第${j.view.round}局 · ${{lobby:'等待开局',cut:'切牌',bao:'问包庄',play:'出牌中',settled:'已结算'}[j.view.phase]||''}`;
+    $('rejoinBox').style.display='flex';
+  }catch(e){}
+}
+function doRejoin(){const sess=S.pendingSession;if(!sess)return;
+  $('rejoinBox').style.display='none';S.code=sess.code;S.playerId=sess.playerId;enter(sess.view);}
+async function doLeaveSaved(){const sess=S.pendingSession;$('rejoinBox').style.display='none';
+  if(sess){try{await api('/api/leave',{code:sess.code,playerId:sess.playerId});}catch(e){}}
+  clearSession();S.pendingSession=null;}
+async function leaveRoom(){if(!confirm('确定退出牌局？退出后座位由电脑托管'))return;
+  try{await api('/api/leave',{code:S.code,playerId:S.playerId});}catch(e){}
+  clearSession();if(S.pollTimer)clearInterval(S.pollTimer);location.reload();}
+checkSavedSession();
 function relSeat(seat){const n=S.view.players.length;return n===2?(seat===S.view.mySeat?0:2):(seat-S.view.mySeat+4)%4;}
 function render(v){S.view=v;
   $('roomInfo').textContent=`房间号 ${v.code} · 第${v.round}/${v.opts.rounds||'不限'}局 · ${v.opts.decks}副牌`;
@@ -162,7 +196,7 @@ function render(v){S.view=v;
     $('pz'+rel).innerHTML=`<div class="who">${v.players[pl.seat].name}</div><span class="played">${pl.cards.map(c=>`<span class="mini ${(c.suit==='♥'||c.suit==='♦')?'red':''}">${label(c.rank)}${c.suit}</span>`).join('')}</span>`;}
   // 动作区
   let act='';
-  if(v.phase==='lobby')act=v.isHost?`<button class="btn" onclick="act('/api/start')">开局（电脑补位）</button>`:'等房主开局，把房间号发给朋友';
+  if(v.phase==='lobby')act=v.isHost?`<button class="btn" onclick="act('/api/start')">开局（电脑补位）</button> <button class="btn2" onclick="act('/api/addbot')">加电脑</button><div style="font-size:12px;color:#cdeeda;margin-top:6px">已加入 ${v.players.length}/${v.opts.players} 人：${v.players.map(p=>p.name+(p.isBot?'(电脑)':'')).join('、')}</div>`:'等房主开局，把房间号发给朋友';
   if(v.phase==='cut')act=v.turn===v.mySeat||true?`<button class="btn" onclick="act('/api/cut')">切牌翻明牌</button>`:'';
   if(v.phase==='bao'&&v.turn===v.mySeat)act=`<button class="btn" onclick="bao(true)">包庄1打3</button> <button class="btn2" onclick="bao(false)">不包</button>`;
   if(v.phase==='settled')act=`<button class="btn" onclick="showSettle()">看结算</button>`+
