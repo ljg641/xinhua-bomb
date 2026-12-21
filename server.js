@@ -182,7 +182,38 @@ function advance(room,seat){
   }
   room.turn=nextActive(room,seat);
 }
-function settle(room){
+// 提前结束（手动，不自动）：赢队抓分已包赢且对方已过半干线时才可点。
+// 包赢线按抓分±拉分比大小、对方拿光剩余分也追不上算（总分=副数x100）：
+// 没上游（上游未定或在对方队，最坏对方上中游拉分打我们）：总分/2+拉分+1
+//   2副141、3副211、4副281（如3副211-60=151 > 对方最多89+60=149）
+// 有上游（上游已在赢队，拉分最坏为0）：总分/2+1，2副101、3副151、4副201
+// 对方已过半干线：对方抓分>半干上限（2副40、3副60、4副80），
+// 抓分只增不减，结算时不会半干/全干。桌面分未捡不算进抓分，保守判定。
+function earlyEndInfo(room){
+  if(!room||room.phase!=='play'||!room.teams||room.teams.length!==2||room.opts.players!==4)return null;
+  const decks=room.opts.decks,totalPoints=decks*100;
+  const pull=40+(decks-2)*20,halfDryMax=40+(decks-2)*20;
+  const teamCaptured=room.teams.map(t=>t.reduce((s,seat)=>s+room.players[seat].captured,0));
+  const upstreamSeat=room.finishOrder&&room.finishOrder.length?room.finishOrder[0]:null;
+  for(let t=0;t<2;t++){
+    const hasUpstream=upstreamSeat!=null&&teamOf(room,upstreamSeat)===t;
+    const line=hasUpstream?totalPoints/2+1:totalPoints/2+pull+1;
+    const opp=1-t;
+    if(teamCaptured[t]>=line&&teamCaptured[opp]>halfDryMax)
+      return {winTeam:t,captured:teamCaptured[t],opponentCaptured:teamCaptured[opp],
+        line,hasUpstream,halfDryMax,pull,totalPoints};
+  }
+  return null;
+}
+function earlyEnd(room,seat){
+  const info=earlyEndInfo(room);
+  if(!info)return {error:'还没达到提前结束条件'};
+  if(teamOf(room,seat)!==info.winTeam)return {error:'只有包赢的队伍能提前结束'};
+  room.log.push(`${room.players[seat].name}提前结束本局（已包赢）`);
+  settle(room,{earlyEnd:info,bySeat:seat}); // 剩余喜照算、名次按剩余牌数，settle统一处理
+  return {ok:true,info};
+}
+function settle(room,opts={}){
   if(room.phase==='settled')return; // 防重复结算：桌面分/剩余喜/历史分只算一次
   // 桌面分归最后大的人，加完立刻清掉桌面分和出牌，
   // 否则结算界面还显示桌面分，看着像抓分+桌面分重复算（3副抓分280+桌面35=315>总分300）
@@ -211,6 +242,8 @@ function settle(room){
   const winTeam=teamScore[0]===teamScore[1]?teamOf(room,upstream):(teamScore[0]>teamScore[1]?0:1);
   const loseTeam=1-winTeam;
   const deltas=room.players.map(()=>0);const notes=[];
+  if(opts.earlyEnd){const e=opts.earlyEnd;
+    notes.push(`提前结束：赢队抓分${e.captured}已达包赢线${e.line}（${e.hasUpstream?'有上游':'没上游'}），对方抓分${e.opponentCaptured}已过半干线${e.halfDryMax}，不会半干全干；剩余喜照算，名次按剩余牌数`);}
   const isBao=room.banker!==null&&room.banker!==undefined;
   const loserCaptured=teamCaptured[loseTeam];
   let per=(isBao?2:1)*room.opts.base; // 底分可调，包庄底分=底分x2
@@ -257,6 +290,7 @@ function settle(room){
   const teamDeltas=room.teams.map(t=>t.reduce((sum,seat)=>sum+deltas[seat],0));
   const teamTotals=room.teams.map(t=>t.reduce((sum,seat)=>sum+room.scores[room.players[seat].id],0));
   room.settlement={finishOrder:room.finishOrder,teamCaptured,teamScore,winTeam,deltas,notes,pull,pullBase,teamDeltas,teamTotals,teams:room.teams,
+    earlyEnd:opts.earlyEnd?{...opts.earlyEnd,bySeat:opts.bySeat}:null,
     xiEvents:room.xiEvents,players:room.players.map(p=>({name:p.name,captured:p.captured,finished:p.finished,total:room.scores[p.id],dealtJokers:p.dealtJokers||0,jokerXi:p.jokerXi||0,xi:room.xiEvents.filter(e=>e.seat===p.seat).reduce((s,e)=>s+e.pts,0),stats:room.opts.stats?room.stats[p.id]:undefined}))};
   room.phase='settled';
   room.log.push('本局结算');
@@ -328,6 +362,7 @@ function view(room,playerId){
     // 局内喜分明细（已打出+王喜；未打出的剩余喜结算才算，不提前暴露手牌）
     xiEvents:(room.xiEvents||[]).map(e=>({...e})),
     pull:40+(room.opts.decks-2)*20,
+    earlyEnd:earlyEndInfo(room), // 达到包赢+对方过半干线才有值，前端只给赢队出按钮
     teamInfo:room.teams?room.teams.map(t=>({seats:t,names:t.map(seat=>room.players[seat].name),
       captured:t.reduce((sum,seat)=>sum+room.players[seat].captured,0),
       roundCaptured:t.reduce((sum,seat)=>sum+room.players[seat].captured,0),
@@ -392,6 +427,8 @@ const server=http.createServer(async(req,res)=>{
       return send(res,r.error?{error:r.error,view:view(room,me.id)}:{view:view(room,me.id)});}
     if(url.pathname==='/api/pass'){const r=pass(room,me.seat);
       return send(res,r.error?{error:r.error,view:view(room,me.id)}:{view:view(room,me.id)});}
+    if(url.pathname==='/api/earlyEnd'){const r=earlyEnd(room,me.seat);
+      return send(res,r.error?{error:r.error,view:view(room,me.id)}:{view:view(room,me.id)});}
     if(url.pathname==='/api/hint'){
       const target=room.trick&&room.trick.top&&room.trick.winner!==me.seat?room.trick.top:null;
       const choice=room.teams?E.aiChoose(me.hand,target,aiCtx(room,me.seat)):E.aiChoose(me.hand,target,{straight:room.opts.straight,lastSplit:room.opts.lastSplit});
@@ -432,4 +469,4 @@ const server=http.createServer(async(req,res)=>{
   fs.createReadStream(fp).pipe(res);
 });
 if(require.main===module)server.listen(PORT,()=>console.log('新化炸弹 listening on',PORT));
-module.exports={server,rooms,newRoom,addPlayer,fillBots,startRound,doCut,decideBao,playCards,pass,tickRoom,view,sanitizeOpts,aiCtx,settle};
+module.exports={server,rooms,newRoom,addPlayer,fillBots,startRound,doCut,decideBao,playCards,pass,tickRoom,view,sanitizeOpts,aiCtx,settle,earlyEndInfo,earlyEnd};
