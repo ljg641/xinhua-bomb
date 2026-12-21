@@ -2,6 +2,7 @@
 // 新化炸弹联网版：Node原生http，零依赖。Render免费版直接 node server.js
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
 const E=require('./engine');
+const MJ=require('./mahjong');
 const PORT=process.env.PORT||3000;
 const rooms=new Map();
 const uid=()=>crypto.randomBytes(8).toString('hex');
@@ -13,10 +14,14 @@ function pushEvent(room,kind,seat,extra={}){room.events=room.events||[];room.eve
 function sanitizeOpts(o={}){
   const pick=(v,arr,d)=>arr.includes(v)?v:d;
   const bool=(v,d)=>typeof v==='boolean'?v:d;
+  const game=o.game==='mahjong'?'mahjong':'bomb';
   return {
+    game,
     decks:pick(+o.decks,[2,3,4],3),
     rounds:pick(+o.rounds,[8,16,24,0],8), // 0=不限
-    players:pick(+o.players,[2,4],4),
+    players:game==='mahjong'?4:pick(+o.players,[2,4],4),
+    birds:pick(+o.birds,[2,4,6,8],6), // 红中麻将抓鸟数
+    baiban:pick(o.baiban,['extra','double'],'extra'), // 白板胡（无红中自摸）：多抓两鸟（默认）/翻倍
     base:pick(+o.base,[1,2,5,10],1),
     xiMode:pick(o.xiMode,['mul','add'],'mul'),
     showRemain:bool(o.showRemain,true),
@@ -47,6 +52,12 @@ function fillBots(room){while(room.players.length<room.opts.players)addPlayer(ro
   room.players.forEach((p,idx)=>p.seat=idx);}
 function startRound(room){
   fillBots(room);room.round++;
+  if(room.opts.game==='mahjong'){
+    room.historySnapshot={};room.players.forEach(p=>room.historySnapshot[p.id]=room.scores[p.id]||0);
+    room.players.forEach(p=>{p.hand=[];p.captured=0;p.finished=0;});
+    room.teams=null;room.trick=null;room.ming=null;room.banker=null;room.xiEvents=[];room.finishOrder=[];
+    MJ.start(room);return;
+  }
   // 局内历史总分快照=上一局结算后的值：本局抓分/喜分只是局内分，
   // 结算前绝不加进历史总分/单局分；只有settle()把单局结算分加进scores，
   // 结算界面才显示新历史总分。下一局快照刷新为结算后的值。
@@ -339,6 +350,7 @@ function botAct(room){
 }
 function tickRoom(room){
   try{
+    if(room.opts.game==='mahjong'){MJ.tick(room);return;}
     if(room.phase==='cut'){const c=room.players[room.cutter];if(c&&(c.isBot||c.auto))doCut(room,Math.random());return;}
     if(room.phase==='bao'){const p=room.players[room.turn];
       if(p&&(p.isBot||p.auto))decideBao(room,room.turn,E.shouldBao(p.hand,room.opts.decks,room.opts));return;}
@@ -377,7 +389,7 @@ function view(room,playerId){
       plays:(()=>{const passed=new Set(room.trick.passSeats||[]);const m=new Map();
         for(const pl of room.trick.plays||[])if(!passed.has(pl.seat))m.set(pl.seat,{seat:pl.seat,cards:pl.cards,type:pl.type});
         return [...m.values()].sort((a,b)=>a.seat-b.seat);})()}:null,
-    settlement:room.settlement,pointStats,mySeat:me?me.seat:-1,isHost:room.hostId===playerId,
+    settlement:room.settlement,pointStats,mj:room.opts.game==='mahjong'?MJ.viewMj(room,playerId):null,mySeat:me?me.seat:-1,isHost:room.hostId===playerId,
     // 局内喜分明细（已打出+王喜；未打出的剩余喜结算才算，不提前暴露手牌）
     xiEvents:(room.xiEvents||[]).map(e=>({...e})),
     pull:40+(room.opts.decks-2)*20,
@@ -461,6 +473,8 @@ const server=http.createServer(async(req,res)=>{
     if(url.pathname==='/api/play'){const r=playCards(room,me.seat,b.cardIds||[]);
       return send(res,r.error?{error:r.error,view:view(room,me.id)}:{view:view(room,me.id)});}
     if(url.pathname==='/api/pass'){const r=pass(room,me.seat);
+      return send(res,r.error?{error:r.error,view:view(room,me.id)}:{view:view(room,me.id)});}
+    if(url.pathname==='/api/mj'){const r=room.opts.game==='mahjong'?MJ.act(room,me.seat,b.action,typeof b.tile==='number'?b.tile:undefined):{error:'不是麻将房间'};
       return send(res,r.error?{error:r.error,view:view(room,me.id)}:{view:view(room,me.id)});}
     if(url.pathname==='/api/earlyEnd'){const r=earlyEnd(room,me.seat);
       return send(res,r.error?{error:r.error,view:view(room,me.id)}:{view:view(room,me.id)});}

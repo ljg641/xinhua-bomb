@@ -319,7 +319,7 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 .module.bomb .miniCard{position:absolute;top:min(16px,3.5svh);width:min(52px,12svh);height:min(72px,17svh);background:#fff;border-radius:8px;box-shadow:0 5px 12px rgba(23,58,77,.3);font-size:17px;font-weight:900;padding:5px 7px;text-align:left;line-height:1.15}
 .module.bomb .miniCard.l{left:12px;transform:rotate(-9deg);color:#d92b2b}
 .module.bomb .miniCard.r{right:12px;transform:rotate(9deg);color:#22303c}
-.module.bomb .enterPill{flex:none;background:linear-gradient(180deg,#ffd94d,#ffb03a);color:#7a4a00;font-size:min(14px,3.6svh);font-weight:900;border-radius:999px;padding:min(6px,1.4svh) 26px;box-shadow:0 3px 0 #d98a12}
+.module .enterPill{flex:none;background:linear-gradient(180deg,#ffd94d,#ffb03a);color:#7a4a00;font-size:min(14px,3.6svh);font-weight:900;border-radius:999px;padding:min(6px,1.4svh) 26px;box-shadow:0 3px 0 #d98a12}
 .module.majiang{grid-area:majiang;background:linear-gradient(170deg,#6fc49b,#4da87e)}
 .module.zipai{grid-area:zipai;background:linear-gradient(170deg,#a99ae0,#8b7bd0)}
 .module.poker{grid-area:poker;background:linear-gradient(170deg,#79b6e8,#5b9ede)}
@@ -377,7 +377,7 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
  .module.bomb .bombBall:before{font-size:min(17px,4dvw)}
  .module.bomb .bombBall:after{font-size:min(44px,10dvw)}
  .module.bomb .miniCard{top:min(16px,3.5dvw);width:min(52px,12dvw);height:min(72px,17dvw)}
- .module.bomb .enterPill{font-size:min(14px,3.6dvw);padding:min(6px,1.4dvw) 26px}
+ .module .enterPill{font-size:min(14px,3.6dvw);padding:min(6px,1.4dvw) 26px}
  #hallName{max-width:32dvh}
  .screenHead h2{font-size:min(26px,4.6dvw)}
  .deckCard .dn{font-size:min(28px,5dvw)}
@@ -385,6 +385,55 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
  .bigCreate{width:min(460px,92dvh)}
 }
 @media(max-height:430px){.screen{padding:6px 2px 4px}}
+
+/* ===== 红中麻将桌 ===== */
+#mjTable{display:none;position:fixed;inset:0;width:100dvw;height:100svh;flex-direction:column;overflow:hidden;color:#fff;
+ background:radial-gradient(ellipse at center,#177a5b,#0a4a38 70%,#06382a);touch-action:manipulation;
+ padding:calc(4px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left))}
+#mjTop{display:flex;align-items:center;gap:8px;flex:none;font-size:13px;font-weight:800}
+#mjTop .sp{flex:1}
+.mjTool{background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.85);color:#fff;font-weight:800;font-size:12px;border-radius:999px;padding:4px 13px}
+#mjBoard{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr);grid-template-rows:minmax(0,.9fr) minmax(0,1.25fr);gap:4px}
+.mjSeat{min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center;gap:2px;overflow:hidden}
+.mjSeat .who{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:900;background:rgba(0,0,0,.28);border-radius:999px;padding:2px 10px;white-space:nowrap}
+.mjSeat .who.turn{outline:2px solid #ffd94d;background:rgba(120,80,0,.55)}
+.mjSeat .who .ava2{width:20px;height:20px;border-radius:50%;background:linear-gradient(160deg,#ffb03a,#f07818);display:inline-flex;align-items:center;justify-content:center;font-size:12px;overflow:hidden}
+.mjSeat .who .ava2 img{width:100%;height:100%;object-fit:cover}
+.mjSeat .dealerTag{background:#c0392b;color:#fff;border-radius:6px;padding:0 5px;font-size:11px}
+.mjBacks{display:flex;gap:1px;flex-wrap:wrap;justify-content:center}
+.mjBack{width:13px;height:19px;border-radius:3px;background:linear-gradient(160deg,#2e9e6b,#177a4e);border:1px solid rgba(255,255,255,.5)}
+.mjMelds{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}
+.mjMeld{display:flex;gap:1px;background:rgba(0,0,0,.2);border-radius:5px;padding:1px}
+.mjDisc{display:flex;gap:1px;flex-wrap:wrap;justify-content:center;max-width:100%}
+.mjt{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(180deg,#fff,#eef3f6);border-radius:4px;color:#22303c;font-weight:900;line-height:1.05;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.mjt small{font-size:.62em;font-weight:800}
+.mjt.bai{color:#5b7a8c}.mjt.wan{color:#2456a6}.mjt.tong{color:#1e7a4e}.mjt.tiao{color:#7a4a12}.mjt.hz{color:#d92b2b}
+.mjt.sm{width:19px;height:27px;font-size:12px}
+.mjt.md{width:25px;height:35px;font-size:15px}
+#mjCenter{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;min-width:0}
+#mjCenter .big{font-size:min(30px,6svh);font-weight:900;letter-spacing:4px;color:rgba(255,255,255,.22)}
+#mjInfo{font-size:13px;font-weight:800;color:#dff6e4}
+#mjLast{font-size:12px;color:#ffe9a8;font-weight:800;min-height:16px}
+#mjActions{display:flex;gap:8px;justify-content:center;flex:none;min-height:40px;align-items:center;flex-wrap:wrap}
+.mjAct{border:0;border-radius:999px;padding:8px 22px;font-size:16px;font-weight:900;color:#fff;background:linear-gradient(180deg,#3fbf5a,#1e9e42);box-shadow:0 3px 0 #146c2c}
+.mjAct.hu{background:linear-gradient(180deg,#ff7a45,#e83a1e);box-shadow:0 3px 0 #a51f08}
+.mjAct.gang{background:linear-gradient(180deg,#ffa53d,#f07818);box-shadow:0 3px 0 #b35408}
+.mjAct.pass{background:rgba(255,255,255,.2);box-shadow:none;border:2px solid rgba(255,255,255,.7)}
+#mjHand{display:flex;gap:2px;justify-content:center;align-items:flex-end;flex:none;padding:2px 0 0;min-height:min(64px,15svh)}
+.mjt.hand{width:min(46px,6.2dvw);height:min(62px,14.5svh);font-size:min(21px,4.6svh);border-radius:6px;cursor:pointer;transition:transform .08s}
+.mjt.hand.sel{transform:translateY(-12px);outline:3px solid #ffd94d}
+.mjt.hand.drawn{margin-left:10px;outline:2px solid rgba(255,217,77,.75)}
+#mjWait,#mjSettle{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(4,32,24,.72);z-index:5}
+#mjWait .box,#mjSettle .box{background:#fff;color:#173a4d;border-radius:18px;padding:18px 22px;width:min(480px,94dvw);max-height:92svh;overflow:auto;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.45)}
+#mjSettle table{width:100%;border-collapse:collapse;margin:8px 0;font-size:14px}
+#mjSettle td,#mjSettle th{border:1px solid #d7e6ee;padding:5px 8px}
+@media(orientation:portrait){
+ #mjTable{width:100svh;height:100svw;transform:rotate(90deg);transform-origin:top left;inset:auto;top:0;left:100svw}
+ .mjt.hand{width:min(46px,6.2dvh);height:min(62px,14.5dvw);font-size:min(21px,4.6dvw)}
+ #mjHand{min-height:min(64px,15dvw)}
+ #mjCenter .big{font-size:min(30px,6dvw)}
+ #mjWait .box,#mjSettle .box{width:min(480px,94dvh);max-height:92dvw}
+}
 </style></head><body>
 <div id="lobby">
   <div id="hallTop">
@@ -409,9 +458,9 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
         <span class="art"><span class="miniCard l">A<br>♥</span><span class="miniCard r">A<br>♠</span><span class="bombBall"><span>炸</span></span><span class="enterPill">点击进入 ›</span></span>
         <span class="mtitle"><span class="mname">新化炸弹</span><span class="msub">2副 / 3副 / 4副牌 · 点进去选怎么打</span></span>
       </button>
-      <button class="module majiang locked" type="button" onclick="locked('麻将')">
-        <span class="art"><span class="tiles"><span class="tile g">發</span><span class="tile r">中</span><span class="tile b">筒</span></span><span class="lockPill">🔒 暂时不开放</span></span>
-        <span class="mtitle"><span class="mname">麻将</span></span>
+      <button class="module majiang" type="button" onclick="showScreen('mjScreen')">
+        <span class="art"><span class="tiles"><span class="tile g">發</span><span class="tile r">中</span><span class="tile b">筒</span></span><span class="enterPill">点击进入 ›</span></span>
+        <span class="mtitle"><span class="mname">麻将</span><span class="msub">红中麻将 · 赖子万能</span></span>
       </button>
       <button class="module zipai locked" type="button" onclick="locked('字牌')">
         <span class="art"><span class="tiles"><span class="tile k">上</span><span class="tile r">大</span><span class="tile b">人</span></span><span class="lockPill">🔒 暂时不开放</span></span>
@@ -449,6 +498,38 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
     <button class="bigCreate createBtn" type="button" onclick="createRoom()">创建房间 · 开始打</button>
   </section>
 
+
+  <section id="mjScreen" class="screen">
+    <div class="screenHead"><button class="backBtn" type="button" onclick="showScreen('hallScreen')">‹ 返回大厅</button><h2>🀄 红中麻将</h2></div>
+    <div class="panel" style="font-size:14px;line-height:1.75;color:#2c4a59">
+      <b>112张</b>：万/筒/条各36张 + 红中4张。<b>红中是赖子万能牌</b>，可替任意牌凑顺子/刻子/将/七对；
+      红中<b>不能碰、不能杠</b>，打出的红中别人不能碰杠胡；<b>4张红中直接胡</b>。<br>
+      不能吃，只能<b>碰、杠</b>（明杠/暗杠/补杠，可抢杠胡）；<b>只能自摸胡</b>，不接炮；逆时针出牌。<br>
+      计分：自摸三家各付2分；<b>白板胡就是无红中自摸</b>（牌里没有白板），下面可选多抓两鸟或翻倍（各付4分）；胡后抓鸟（下面可选只数），<b>1/5/9/红中中鸟</b>，每只每家多付2分；
+      明杠放杠者付3分，暗杠三家各付2分，补杠三家各付1分；荒庄杠分照算、庄家连庄，谁胡谁坐庄。
+    </div>
+    <div class="stepLab">规则选择：抓几只鸟</div>
+    <div id="mjBirdRow" style="display:flex;gap:10px">
+      <button class="deckCard" type="button" data-birds="2" onclick="setMjBirds(2)"><span class="dn">2只鸟</span><div class="dd">分小一点</div></button>
+      <button class="deckCard" type="button" data-birds="4" onclick="setMjBirds(4)"><span class="dn">4只鸟</span><div class="dd">经典</div></button>
+      <button class="deckCard on" type="button" data-birds="6" onclick="setMjBirds(6)"><span class="rec">默认</span><br><span class="dn">6只鸟</span><div class="dd">多抓两个</div></button>
+      <button class="deckCard" type="button" data-birds="8" onclick="setMjBirds(8)"><span class="dn">8只鸟</span><div class="dd">分大刺激</div></button>
+    </div>
+    <div class="stepLab">规则选择：白板胡（无红中自摸）</div>
+    <div id="mjBaiRow" style="display:flex;gap:10px">
+      <button class="deckCard on" type="button" data-bai="extra" onclick="setMjBai('extra')"><span class="rec">默认</span><br><span class="dn">白板胡多抓两鸟</span><div class="dd">无红中自摸时<br>额外再抓2只鸟，底分不翻倍</div></button>
+      <button class="deckCard" type="button" data-bai="double" onclick="setMjBai('double')"><span class="dn">白板胡翻倍</span><div class="dd">无红中自摸时<br>底分翻倍，每家付4分</div></button>
+    </div></button>
+    </div>
+    <p class="note" style="text-align:center;color:#2c4a59;font-size:12px;margin-top:6px">白板胡不是一张牌，就是手里没有红中自摸胡牌</p>
+    <div class="stepLab">选怎么打</div>
+    <div id="howRow">
+      <button class="howBtn" type="button" onclick="createMjRoom()">好友开房<small>开房把房间号发给朋友，电脑自动补位</small></button>
+      <button class="howBtn" type="button" onclick="openJoin()">加入房间<small>输入朋友给的6位房间号</small></button>
+      <button class="howBtn" type="button" onclick="createMjRoom(true)">直接开打<small>和3个电脑打一局</small></button>
+    </div>
+    <button class="bigCreate createBtn" type="button" onclick="createMjRoom()">创建房间 · 开始打</button>
+  </section>
   <nav id="hallNav">
     <button type="button" onclick="showScreen('hallScreen')">🏠 大厅</button>
     <button type="button" class="grey" onclick="locked('好友')">👥 好友 · 暂未开放</button>
@@ -527,6 +608,24 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 </div>
 <div id="modal" onclick="if(event.target===this)closeModal()"><div class="box" id="modalBox"></div></div>
 <!-- 选图input放body层不在旋转大厅里；accept=image/*让iPhone弹系统菜单(照片图库/拍照)，点一张直接返回，不进打勾多选相册 -->
+
+<div id="mjTable">
+  <div id="mjTop"><span id="mjRoomInfo"></span><span class="sp"></span>
+    <button class="mjTool" type="button" onclick="toggleSound()" id="mjSoundBtn">🔊 音效</button>
+    <button class="mjTool" type="button" onclick="mjToggleAuto()" id="mjAutoBtn">🤖 托管</button>
+    <button class="mjTool" type="button" onclick="leaveRoom()">退出</button></div>
+  <div id="mjBoard">
+    <div class="mjSeat" id="mjSeat3"></div>
+    <div class="mjSeat" id="mjSeat2"></div>
+    <div class="mjSeat" id="mjSeat1"></div>
+    <div id="mjCenter"><div class="big">红中麻将</div><div id="mjInfo"></div><div id="mjLast"></div></div>
+    <div class="mjSeat" id="mjSeat0" style="grid-column:1/4"></div>
+  </div>
+  <div id="mjActions"></div>
+  <div id="mjHand"></div>
+  <div id="mjWait"><div class="box" id="mjWaitBox"></div></div>
+  <div id="mjSettle"><div class="box" id="mjSettleBox"></div></div>
+</div>
 <input id="avatarFile" class="filePick" type="file" accept="image/*" onchange="pickAvatar(this)">
 <input id="avatarCam" class="filePick" type="file" accept="image/*" capture="user" onchange="pickAvatar(this)">
 <input id="bgFile" class="filePick" type="file" accept="image/*" onchange="pickBg(this)">
@@ -641,7 +740,7 @@ async function joinRoom(){if(hallBusy)return;syncCodeBoxes();
   try{const j=await api('/api/join',{code,name:$('name').value.trim()||'玩家',avatar:myAvatar});
   if(j.error){alert(j.error);return;}closeBox('joinBox');S.code=j.code;S.playerId=j.playerId;saveSession();enter(j.view);}
   catch(e){alert('连接失败，检查网络后重试（免费服务器休眠唤醒约1分钟）');}finally{setHallBusy(false);}}
-function enter(view){$('lobby').style.display='none';$('table').style.display='flex';document.body.classList.add('ingame');window.scrollTo(0,0);render(view);
+function enter(view){$('lobby').style.display='none';const isMj=view.opts&&view.opts.game==='mahjong';$('table').style.display=isMj?'none':'flex';$('mjTable').style.display=isMj?'flex':'none';document.body.classList.add('ingame');window.scrollTo(0,0);render(view);
   if(S.pollTimer)clearInterval(S.pollTimer);S.pollTimer=setInterval(poll,900);}
 async function poll(){try{const r=await fetch(`/api/state?code=${S.code}&playerId=${S.playerId}`);const j=await r.json();
   if(j.view)render(j.view);else if(j.error){clearInterval(S.pollTimer);clearSession();alert('对局已结束');location.reload();}}catch(e){}}
@@ -980,7 +1079,107 @@ function soundEvents(v){
     const d=v.settlement&&v.settlement.deltas?v.settlement.deltas[v.mySeat]:0;sfx(d>=0?'win':'lose');}
   S.sndPhase=v.phase;
 }
+
+/* ===== 红中麻将前端 ===== */
+let mjSel=null,mjEvSeq=null,mjBirds=6,mjBai='extra';
+function setMjBai(m){mjBai=m;document.querySelectorAll('#mjBaiRow .deckCard').forEach(x=>x.classList.toggle('on',x.dataset.bai===m));}
+function setMjBirds(n){mjBirds=n;document.querySelectorAll('#mjBirdRow .deckCard').forEach(x=>x.classList.toggle('on',+x.dataset.birds===n));}
+async function createMjRoom(autoStart){
+  if(hallBusy)return;setHallBusy(true);toastMsg('正在连接，开房中…');
+  try{const j=await api('/api/create',{name:$('name').value.trim()||'玩家',opts:{...OPTS,game:'mahjong',players:4,birds:mjBirds,baiban:mjBai},avatar:myAvatar});
+    if(j.error){alert(j.error);return;}
+    S.code=j.code;S.playerId=j.playerId;saveSession();enter(j.view);
+    if(autoStart)await act('/api/start');
+  }catch(e){alert('连接失败，检查网络后重试（免费服务器休眠唤醒约1分钟）');}
+  finally{setHallBusy(false);}
+}
+const MJ_RANK='一二三四五六七八九';
+function mjTileHtml(t,cls){
+  if(t===27)return `<span class="mjt hz ${cls||''}">中<small>红中</small></span>`;
+  const suit=Math.floor(t/9),r=t%9+1;
+  const name=['wan','tong','tiao'][suit],lab=['万','筒','条'][suit];
+  return `<span class="mjt ${name} ${cls||''}">${MJ_RANK[r-1]}<small>${lab}</small></span>`;
+}
+const mjTileName=t=>t===27?'红中':MJ_RANK[t%9]+'万筒条'[Math.floor(t/9)];
+async function mjAct(action,tile){
+  const j=await api('/api/mj',{code:S.code,playerId:S.playerId,action,tile});
+  if(j.view)render(j.view);
+}
+function mjPick(t){
+  const a=S.view&&S.view.mj&&S.view.mj.myActions;
+  if(!a||!a.discard)return;
+  if(mjSel===t){mjSel=null;mjAct('discard',t);}
+  else{mjSel=t;renderMj(S.view);}
+}
+function mjToggleAuto(){S.auto=!S.auto;api('/api/auto',{code:S.code,playerId:S.playerId,auto:S.auto}).then(j=>{if(j.view)render(j.view);});}
+function mjSeatHtml(v,seat){
+  const p=v.players[seat],mj=v.mj;if(!p)return '';
+  const ava=p.avatar?`<img src="${p.avatar}">`:esc((p.name||'玩')[0]);
+  const melds=(mj?mj.melds[seat]:[]).map(m=>`<span class="mjMeld">${mjTileHtml(m.tile,'sm').repeat(m.type==='peng'?3:4)}</span>`).join('');
+  const disc=(mj?mj.discards[seat]:[]).map(t=>mjTileHtml(t,'sm')).join('');
+  const backs=seat===v.mySeat?'':`<div class="mjBacks">${'<span class="mjBack"></span>'.repeat(mj?mj.handCounts[seat]:0)}</div>`;
+  return `<div class="who ${mj&&mj.turn===seat&&v.phase==='mj'?'turn':''}"><span class="ava2">${ava}</span>${esc(p.name)}${seat===v.mySeat?'(我)':''}${mj&&mj.dealer===seat?'<span class="dealerTag">庄</span>':''} ${p.total>0?'+':''}${p.total}分</div>
+    ${backs}<div class="mjMelds">${melds}</div><div class="mjDisc">${disc}</div>`;
+}
+function renderMj(v){
+  S.view=v;const mj=v.mj;
+  $('mjRoomInfo').textContent=`红中麻将 · 房间号 ${v.code} · 第${v.round}/${v.opts.rounds||'不限'}局`;
+  $('mjSoundBtn').textContent=muted?'🔇 静音':'🔊 音效';
+  const me=v.players[v.mySeat];
+  $('mjAutoBtn').textContent=me&&me.auto?'🤖 取消托管':'🤖 托管';
+  if(mj&&mj.event&&mj.event.seq!==mjEvSeq){
+    const first=mjEvSeq===null;mjEvSeq=mj.event.seq;
+    if(!first&&['peng','gang','hu','qiang'].includes(mj.event.kind))
+      speak({peng:'碰',gang:'杠',hu:'胡了',qiang:'抢杠胡'}[mj.event.kind]);
+  }
+  // 座位：我下家(+1逆时针)在右，对家上，上家左，自己下
+  const rel=r=>(v.mySeat+r)%4;
+  $('mjSeat1').innerHTML=mjSeatHtml(v,rel(1));
+  $('mjSeat2').innerHTML=mjSeatHtml(v,rel(2));
+  $('mjSeat3').innerHTML=mjSeatHtml(v,rel(3));
+  $('mjSeat0').innerHTML=mjSeatHtml(v,v.mySeat);
+  $('mjInfo').textContent=v.phase==='lobby'?'等待开局':mj?`抓${mj.birdsTotal||6}只鸟 · 牌墙还剩 ${mj.wallLeft} 张 · ${mj.turn===v.mySeat?'轮到你':esc(v.players[mj.turn].name)+' 出牌'}`:'';
+  $('mjLast').textContent=mj&&mj.lastDiscard?`${esc(v.players[mj.lastDiscard.seat].name)} 打了 ${mjTileName(mj.lastDiscard.tile)}`:'';
+  // 我的手牌
+  const hand=mj&&mj.hands[v.mySeat]?mj.hands[v.mySeat]:[];
+  const drawnIdx=mj&&mj.drawn!=null?hand.lastIndexOf(mj.drawn):-1;
+  $('mjHand').innerHTML=hand.map((t,i)=>`<span onclick="mjPick(${t})">${mjTileHtml(t,'hand'+(mjSel===t?' sel':'')+(i===drawnIdx?' drawn':''))}</span>`).join('');
+  // 动作按钮
+  const a=mj?mj.myActions:null;let btns='';
+  if(a){
+    if(a.hu)btns+=`<button class="mjAct hu" type="button" onclick="mjAct('hu')">胡</button>`;
+    if(a.qiangHu)btns+=`<button class="mjAct hu" type="button" onclick="mjAct('hu')">抢杠胡 ${mjTileName(a.tile)}</button>`;
+    if(a.peng)btns+=`<button class="mjAct" type="button" onclick="mjAct('peng')">碰 ${mjTileName(a.tile)}</button>`;
+    if(a.gang)btns+=`<button class="mjAct gang" type="button" onclick="mjAct('gang')">杠 ${mjTileName(a.tile)}</button>`;
+    (a.gangs||[]).forEach(g=>{btns+=`<button class="mjAct gang" type="button" onclick="mjAct('gang',${g.tile})">${g.kind==='angang'?'暗杠':'补杠'} ${mjTileName(g.tile)}</button>`;});
+    if(a.discard)btns+=`<span style="font-size:13px;font-weight:800;color:#ffe9a8">${mjSel==null?'点一张牌选中，再点一次打出':'再点一次打出 '+mjTileName(mjSel)}</span>`;
+    if(a.pass)btns+=`<button class="mjAct pass" type="button" onclick="mjAct('pass')">过</button>`;
+  }
+  $('mjActions').innerHTML=btns;
+  // 等待开局
+  const wait=$('mjWait');
+  if(v.phase==='lobby'){
+    wait.style.display='flex';
+    $('mjWaitBox').innerHTML=`<h3 style="margin:0 0 8px">红中麻将 · 房间号 ${v.code}</h3>
+      <p style="font-size:13px;color:#4a6b7a">把房间号发给朋友，朋友在大厅点「加入房间」输入即可；人数不够电脑自动补位。</p>
+      <p><b>${v.players.map(p=>esc(p.name)+(p.isBot?'(电脑)':'')).join('、')}</b>（${v.players.length}/4）</p>
+      ${v.isHost?`<button class="btn" type="button" onclick="act('/api/start')">开局（电脑补位）</button> <button class="btn2" type="button" onclick="act('/api/addbot')">加电脑</button>`:'<b style="color:#b35408">等房主开局</b>'}`;
+  }else wait.style.display='none';
+  // 结算
+  const st=$('mjSettle');
+  if(v.phase==='settled'&&v.settlement&&v.settlement.game==='mahjong'){
+    const s=v.settlement;st.style.display='flex';
+    const rows=v.players.map((p,i)=>`<tr><td>${esc(p.name)}${i===s.winner?' 🏆':''}</td><td>${s.gangDelta[i]>0?'+':''}${s.gangDelta[i]}</td><td>${s.huDelta[i]>0?'+':''}${s.huDelta[i]}</td><td><b>${s.deltas[i]>0?'+':''}${s.deltas[i]}</b></td><td>${p.total}</td></tr>`).join('');
+    $('mjSettleBox').innerHTML=`<h3 style="margin:0">${esc(s.text)}</h3>
+      ${s.birds?`<p style="font-size:13px">鸟牌：${s.birds.map(t=>mjTileName(t)).join('、')}（中${s.birdCount}只）</p>`:''}
+      <table><tr><th>玩家</th><th>杠分</th><th>胡分</th><th>本局</th><th>总分</th></tr>${rows}</table>
+      ${(v.opts.rounds&&v.round>=v.opts.rounds)?'<b>已打满局数</b>':`<button class="btn" type="button" onclick="act('/api/next')">下一局</button>`}
+      <button class="btn2" type="button" onclick="leaveRoom()">退出</button>`;
+  }else st.style.display='none';
+}
+
 function render(v){
+  if(v.opts&&v.opts.game==='mahjong'){$('lobby').style.display='none';$('table').style.display='none';$('mjTable').style.display='flex';renderMj(v);return;}
   // 切牌完成（自己切/电脑切都一样）：先播翻明牌动画，再显示发好的牌
   if(S.prevPhase==='cut'&&v.phase!=='cut'&&v.ming){
     const key=v.round+'|'+v.ming.suit+v.ming.rank;
