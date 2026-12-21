@@ -49,15 +49,21 @@ function startRound(room){
   room.players.forEach(p=>{p.hand=[];p.captured=0;p.finished=0;});
   room.deck=deck; // 先切牌翻明牌，切完才发牌，切牌阶段手里没牌
   room.phase='cut';room.cutter=room.round===1?0:(room.lastUpstreamSeat??0);
-  room.ming=null;room.banker=null;room.teams=null;room.trick=null;room.turn=null;
+  room.ming=null;room.cutPos=null;room.banker=null;room.teams=null;room.trick=null;room.turn=null;
   room.xiEvents=[];room.finishOrder=[];room.settlement=null;room.lastPlay=null;
   room.log=[`第${room.round}局开始，${room.players[room.cutter].name}切牌`];
 }
-function doCut(room){
-  // 切牌翻明牌：从一副牌里随机翻一张点数花色，拿到明牌者优先包庄
-  const r=E.RANKS[Math.floor(Math.random()*E.RANKS.length)];
-  const s=E.SUITS[Math.floor(Math.random()*4)];
-  room.ming={rank:r,suit:s};
+function doCut(room,pos){
+  // 切牌翻明牌：pos为切牌位置0..1（用户点/滑牌堆选，电脑随机），
+  // 明牌=牌堆该位置那张牌的点数花色；拿到明牌者优先包庄。先切后发不变。
+  const deck=room.deck||[];
+  let p=(typeof pos==='number'&&isFinite(pos))?pos:Math.random();
+  p=Math.max(0,Math.min(1,p));
+  const idx=deck.length?Math.min(deck.length-1,Math.floor(p*deck.length)):0;
+  const cutCard=deck[idx]||{rank:5,suit:'♠'};
+  const r=cutCard.rank,s=cutCard.suit;
+  room.cutPos=p;
+  room.ming={rank:r,suit:s,pos:p};
   // 切完发牌
   (room.deck||[]).forEach((c,i)=>room.players[i%room.opts.players].hand.push(c));
   room.players.forEach(p=>E.sortHand(p.hand));room.deck=null;
@@ -216,21 +222,25 @@ function aiCtx(room,seat){
 function botAct(room){
   const seat=room.turn,p=room.players[seat];
   const target=room.trick.top&&room.trick.winner!==seat?room.trick.top:null;
+  const ctx=aiCtx(room,seat);
+  // 硬规则：队友赢着只不要，兜底选牌也不许绕过队友保护去炸/压队友
+  if(target&&ctx.teammateWinning){pass(room,seat);return;}
   let choice=null;
-  try{choice=E.aiChoose(p.hand,target,aiCtx(room,seat));}catch(e){console.error('aiChoose',e);}
+  try{choice=E.aiChoose(p.hand,target,ctx);}catch(e){console.error('aiChoose',e);}
   if(choice){const r=playCards(room,seat,choice.map(c=>c.id));if(!r.error)return;}
-  // 兜底：能不要就不要；领出必须出牌，选最小合法一手，保证电脑永不卡死
+  // 兜底：能不要就不要（AI决定不炸时也走这里，绝不兜底炸出去）；
+  // 领出必须出牌，选最小合法一手（炸弹排最后），保证电脑永不卡死
   if(target){const pr=pass(room,seat);if(!pr.error)return;}
   const legal=E.candidates(p.hand,room.opts)
     .filter(c=>(!target||E.beats(c,target))&&(room.opts.lastSplit||!E.splitsBomb(p.hand,c.cards)||c.count===p.hand.length))
-    .sort((a,b)=>a.rank-b.rank||a.count-b.count);
+    .sort((a,b)=>((a.type==='bomb')-(b.type==='bomb'))||a.rank-b.rank||a.count-b.count);
   if(legal.length){const r=playCards(room,seat,legal[0].cards.map(c=>c.id));if(!r.error)return;}
   const smallest=p.hand.slice().sort((a,b)=>a.rank-b.rank)[0];
   if(smallest)playCards(room,seat,[smallest.id]);
 }
 function tickRoom(room){
   try{
-    if(room.phase==='cut'){const c=room.players[room.cutter];if(c&&(c.isBot||c.auto))doCut(room);return;}
+    if(room.phase==='cut'){const c=room.players[room.cutter];if(c&&(c.isBot||c.auto))doCut(room,Math.random());return;}
     if(room.phase==='bao'){const p=room.players[room.turn];
       if(p&&(p.isBot||p.auto))decideBao(room,room.turn,E.shouldBao(p.hand,room.opts.decks,room.opts));return;}
     if(room.phase!=='play')return;
@@ -247,7 +257,7 @@ setInterval(()=>{for(const room of rooms.values()){try{tickRoom(room);}catch(e){
 function view(room,playerId){
   const me=room.players.find(p=>p.id===playerId);
   return {code:room.code,opts:room.opts,phase:room.phase,round:room.round,turn:room.turn,cutter:(room.cutter??null),
-    ming:room.ming,banker:room.banker,teams:room.teams,log:room.log.slice(-8),
+    ming:room.ming,cutPos:(room.cutPos??null),banker:room.banker,teams:room.teams,log:room.log.slice(-8),
     trick:room.trick?{winner:room.trick.winner,points:room.trick.points,lastAction:room.trick.lastAction||null,
       // 桌面只显示最新一手：不要时不下发旧牌
       plays:(room.trick.lastAction&&room.trick.lastAction.kind==='play'&&room.trick.plays.length)
@@ -295,7 +305,7 @@ const server=http.createServer(async(req,res)=>{
     if(!me)return send(res,{error:'不在房间里'},403);
     if(url.pathname==='/api/start'){if(room.hostId!==me.id)return send(res,{error:'只有房主能开局'},403);
       startRound(room);return send(res,{view:view(room,me.id)});}
-    if(url.pathname==='/api/cut'){if(room.phase==='cut'&&room.cutter===me.seat)doCut(room);
+    if(url.pathname==='/api/cut'){if(room.phase==='cut'&&room.cutter===me.seat)doCut(room,typeof b.pos==='number'?b.pos:undefined);
       return send(res,{view:view(room,me.id)});}
     if(url.pathname==='/api/bao'){decideBao(room,me.seat,!!b.want);return send(res,{view:view(room,me.id)});}
     if(url.pathname==='/api/play'){const r=playCards(room,me.seat,b.cardIds||[]);

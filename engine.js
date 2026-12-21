@@ -204,6 +204,9 @@ function aiChoose(hand,target,ctx={}){
   let cands=candidates(hand,ctx);
   if(ctx.lastSplit===false)cands=cands.filter(c=>!splitsBomb(hand,c.cards)||c.count===hand.length);
   if(!cands.length)return hand.length?[hand.slice().sort((a,b)=>a.rank-b.rank)[0]]:null;
+  // 硬规则：队友是当前最大出牌人时绝不炸、不压——哪怕自己一手能走完也不要
+  // （旧版走完例外排在这条之前，残局只剩炸弹/一手牌时电脑会炸队友）
+  if(target&&ctx.teammateWinning)return null;
   const finish=cands.filter(c=>c.count===hand.length)
     .sort((a,b)=>(a.type==='bomb')-(b.type==='bomb'));
   if(finish.length&&(!target||beats(finish[0],target)))return finish[0].cards;
@@ -224,7 +227,7 @@ function aiChoose(hand,target,ctx={}){
     // 残局两手能走完：先出小的一手留大牌收尾
     return byCost(pool)[0].cards;
   }
-  if(ctx.teammateWinning)return null; // 队友大着不压（能走完已在上面处理）
+  if(ctx.teammateWinning)return null; // 队友大着不压（上方硬规则已处理，这里双保险）
   const beat=cands.filter(c=>beats(c,target));
   if(!beat.length)return null;
   const nonBomb=beat.filter(c=>c.type!=='bomb');
