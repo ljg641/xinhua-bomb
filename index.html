@@ -778,7 +778,7 @@ function xiDetail(events,players){return (events&&events.length)?events.map(e=>e
 function showScore(refresh){const v=S.view;if(!v)return;S.modalKind='score';
   const rows=scoreRows(v),hasStats=rows.some(r=>r.win!=null),hasXi=v.opts.xi!==false;
   const showJk=v.opts.decks===4&&v.opts.jokers&&rows.some(r=>r.jokers!=null);
-  const teamHtml=(v.teamInfo&&v.teamInfo.length)?`<table style="margin-bottom:8px"><tr><th>队伍</th><th>局内队伍分</th><th>抓分±拉分</th><th>队伍历史总分</th>${hasXi?'<th>本局喜分</th>':''}</tr>${v.teamInfo.map(t=>`<tr><td>${esc(t.names.join(' + '))}</td><td class="num ${t.roundScore>0?'pos':t.roundScore<0?'neg':'zero'}"><b style="font-size:16px">${t.roundScore}</b></td><td class="num">${t.captured}${t.pullAdj?` ${t.pullAdj>0?'+':''}${t.pullAdj}拉分`:'（拉分待上游定）'}</td><td class="num ${t.total>0?'pos':t.total<0?'neg':'zero'}">${t.total>0?'+':''}${t.total}</td>${hasXi?`<td class="num xi">${t.xi}喜</td>`:''}</tr>`).join('')}</table>`:'';
+  const teamHtml=(v.teamInfo&&v.teamInfo.length)?`<table style="margin-bottom:8px"><tr><th>队伍</th><th>局内队伍分</th><th>抓分±拉分</th><th>队伍历史总分</th>${hasXi?'<th>本局喜分</th>':''}</tr>${v.teamInfo.map(t=>`<tr><td>${esc(t.names.join(' + '))}</td><td class="num ${t.roundScore>0?'pos':t.roundScore<0?'neg':'zero'}"><b style="font-size:16px">${t.roundScore}</b></td><td class="num">${t.captured}${t.pullAdj?` ${t.pullAdj>0?'+':''}${t.pullAdj}拉分`:(t.pullState==='no'?'（上下游同队不拉分）':'（拉分待下游定）')}</td><td class="num ${t.total>0?'pos':t.total<0?'neg':'zero'}">${t.total>0?'+':''}${t.total}</td>${hasXi?`<td class="num xi">${t.xi}喜</td>`:''}</tr>`).join('')}</table>`:'';
   $('modalBox').innerHTML=`<h3 style="text-align:center">记分器 · 第${v.round}/${v.opts.rounds||'不限'}局</h3>
   ${teamHtml}
   <p class="scoreNote">个人（参考，结算才算个人分）</p>

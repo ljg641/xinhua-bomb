@@ -368,17 +368,24 @@ function view(room,playerId){
     xiEvents:(room.xiEvents||[]).map(e=>({...e})),
     pull:40+(room.opts.decks-2)*20,
     earlyEnd:earlyEndInfo(room), // 达到包赢+对方过半干线才有值，前端只给赢队出按钮
-    // 局内只算队伍分：队伍局内分=队伍抓分±拉分（上游已定：上游队+拉分、对方-拉分；
-    // 上游未定拉分暂计0；结算后按settlement实际拉分，上游下游同队为0）。
-    // 个人抓分只作参考，结算才算个人分。
+    // 局内只算队伍分：队伍局内分=队伍抓分±拉分，但拉分要等下游定了才算——
+    // 上游刚出完、下游未定时不能提前±拉分（队友最后下游是上下游同队不拉分，
+    // 提前算会看着像已经拉了分）。只有下游不可能与上游同队（剩余全是对方）
+    // 才确定拉分；剩余全是上游队则确定不拉；其余待定暂计0。
+    // 结算后按settlement实际拉分，上游下游同队为0。个人抓分只作参考。
     teamInfo:room.teams?room.teams.map((t,ti)=>{const cap=t.reduce((sum,seat)=>sum+room.players[seat].captured,0);
       const pullBase=40+(room.opts.decks-2)*20;
       const upSeat=room.finishOrder&&room.finishOrder.length?room.finishOrder[0]:null;
       const upTeam=upSeat==null?-1:room.teams.findIndex(x=>x.includes(upSeat));
-      const pullAdj=room.phase==='settled'&&room.settlement?(ti===upTeam?room.settlement.pull:-room.settlement.pull)
-        :(upTeam<0?0:(ti===upTeam?pullBase:-pullBase));
+      const remainSeats=room.players.filter(p=>!p.finished).map(p=>p.seat);
+      const pullState=(room.phase==='settled'&&room.settlement)?(room.settlement.pull>0?'yes':'no')
+        :(upTeam<0||!remainSeats.length?'pending'
+        :remainSeats.every(s=>room.teams.findIndex(x=>x.includes(s))!==upTeam)?'yes'
+        :remainSeats.every(s=>room.teams.findIndex(x=>x.includes(s))===upTeam)?'no':'pending');
+      const pullAdj=(room.phase==='settled'&&room.settlement)?(ti===upTeam?room.settlement.pull:-room.settlement.pull)
+        :(pullState==='yes'?(ti===upTeam?pullBase:-pullBase):0);
       return {seats:t,names:t.map(seat=>room.players[seat].name),
-      captured:cap,roundCaptured:cap,pull:pullBase,pullAdj,roundScore:cap+pullAdj,upstreamTeam:upTeam,
+      captured:cap,roundCaptured:cap,pull:pullBase,pullAdj,pullState,roundScore:cap+pullAdj,upstreamTeam:upTeam,
       xi:t.reduce((sum,seat)=>sum+roundXiOf(room.players[seat]),0),
       roundXi:t.reduce((sum,seat)=>sum+roundXiOf(room.players[seat]),0),
       roundDelta:(room.phase==='settled'&&room.settlement&&room.settlement.teamDeltas)?room.settlement.teamDeltas[room.teams.indexOf(t)]:null,
