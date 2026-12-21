@@ -897,6 +897,20 @@ body.ingame{background:#06382a}
 #watermark #turnHint.mine{color:rgba(255,231,115,.6);font-size:15px;text-shadow:none}
 #watermark #msg{position:static;max-width:none;min-height:16px;line-height:16px;text-align:center;font-size:12px;font-weight:600;color:rgba(255,231,115,.55);white-space:normal;overflow:visible}
 .bombtag{line-height:18px;font-size:12px;font-weight:800;text-shadow:0 1px 2px rgba(0,0,0,.45);border-radius:0 0 6px 6px}
+/* 看分条真机点不到修复：原来只有约16px高。改成整条顶栏中部大按钮（宽230px+、高44px），
+   层级压过牌桌/水印/座位/出牌区，横屏旋转时透明层也挡不住；弹窗层级同步抬高不被顶栏盖 */
+#topbar{position:relative;z-index:30;height:38px;flex:none;overflow:visible}
+#board{z-index:1}
+#watermark{pointer-events:none!important}
+#roomInfo,#phaseInfo{pointer-events:none;position:relative;z-index:31}
+#deskScore{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:50;
+ width:min(52%,360px);min-width:230px;height:44px;padding:0 18px;display:flex;align-items:center;justify-content:center;gap:5px;
+ font-family:inherit;font-size:13px;line-height:1;border-radius:12px;cursor:pointer;
+ pointer-events:auto!important;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#deskScore .dsNum{font-size:16px}
+#scoreTable{top:42px}
+#modal{z-index:80}
+@media(max-height:360px){#topbar{height:34px}#deskScore{height:40px}#scoreTable{top:38px}}
 </style></head><body><script>fitApp();setTimeout(fitApp,60);setTimeout(fitApp,400);</script>
 <div id="lobby">
   <div id="hallTop">
@@ -1080,7 +1094,7 @@ body.ingame{background:#06382a}
 
 <div id="table">
   <div id="rotate" onclick="goLandscape()">点这里自动横屏全屏</div>
-  <div id="topbar"><span id="roomInfo"></span><span id="deskScore" onclick="showPointStats()" title="点看5/10/K出分明细">已出 0 | 桌面 0 <span class="more">›</span></span><span id="phaseInfo"></span></div>
+  <div id="topbar"><span id="roomInfo"></span><button type="button" id="deskScore" onclick="showPointStats()" title="点看5/10/K出分明细" aria-label="点看5/10/K出分明细">已出 0 | 桌面 0 <span class="more">›</span></button><span id="phaseInfo"></span></div>
   <div id="ruleInfo"></div>
   <div id="scoreTable"></div>
   <div id="board">
