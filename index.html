@@ -237,6 +237,15 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 #pz1{right:150px;top:50%}
 #pz3{left:168px;top:58%;max-width:24%}
 @media(max-height:360px){#scoreTable{top:27px}}
+/* 记分表格子线条版：顶部局内队伍分，下面四人个人结算分/抓分/喜 */
+#scoreTable{min-width:164px;max-width:196px}
+#scoreTable table{width:100%}
+#scoreTable th,#scoreTable td{border:1px solid rgba(160,220,230,.28);text-align:center;padding:0 4px;line-height:13px}
+#scoreTable td.nm{text-align:left;max-width:56px}
+#scoreTable .teamBar{text-align:center;font-size:10px;line-height:14px;padding:1px 4px;border-bottom:1px solid rgba(255,215,0,.45)}
+#scoreTable .teamBar .ts{font-weight:900;font-size:11px}
+#scoreTable tr.myteam td{background:rgba(255,217,77,.18)}
+#scoreTable td.settle{font-weight:900}
 /* 出牌区放大看清 + 手牌区缩小占高 + 去掉黄线提示 */
 #handwrap.myturn{background:transparent;box-shadow:none}
 #turnHint{height:16px;line-height:16px;font-size:13px}
@@ -582,11 +591,16 @@ function render(v){
   $('wmRules').textContent='新化炸弹 '+ruleText(v.opts);
   {const ps=v.pointStats||{playedPoints:0,deskPoints:v.trick?v.trick.points||0:0};
    $('deskScore').innerHTML=`已出分 <span class="dsNum playedNum">${ps.playedPoints}</span> | 桌面分 <span class="dsNum deskNum">${ps.deskPoints}</span> <span class="more">›</span>`;}
-  // 左上记分表局内只算队伍分：队伍/局内队伍分(抓分±拉分)/抓分/喜；个人抓分在座位和记分器里作参考，结算才算个人
+  // 左上记分表格子版：顶部局内队伍分，下面四人个人结算分(历史总分)/抓分/喜；抓分只比输赢不进结算分
   if(v.teamInfo&&v.teamInfo.length){
     const myT=v.teams?v.teams.findIndex(t=>t.includes(v.mySeat)):-1;
-    $('scoreTable').innerHTML='<table onclick="showScore()" title="点开记分器（个人抓分参考）"><tr><th>队伍</th><th>局内队伍分</th><th>抓分</th><th>喜</th></tr>'+
-      v.teamInfo.map((t,i)=>`<tr class="${i===myT?'me':''}"><td class="nm">${esc(t.names.join('+'))}${i===myT?'(我队)':''}</td><td class="ptot ${t.roundScore>0?'pos':t.roundScore<0?'neg':'zero'}">${t.roundScore}</td><td class="cap${t.captured?'':' zero'}">${t.captured}${t.pullAdj?`(${t.pullAdj>0?'+':''}${t.pullAdj}拉)`:''}</td><td class="xi${t.xi?'':' zero'}">${t.xi}喜</td></tr>`).join('')+'</table>';
+    const myTeamSeats=myT>=0?v.teams[myT]:[];
+    const fmt=n=>(n>0?'+':'')+n;
+    const teamLine=v.teamInfo.map((t,i)=>`${esc(t.names.join('+'))} <span class="ts ${t.roundScore>0?'pos':t.roundScore<0?'neg':''}" style="color:${t.roundScore>0?'#ffd94d':t.roundScore<0?'#7ee2a8':'#dff6fa'}">${t.roundScore}</span>`).join(' : ');
+    $('scoreTable').innerHTML=`<div class="teamBar" onclick="showScore()" title="点开记分器">局内 ${teamLine}</div>`+
+      '<table onclick="showScore()" title="点开记分器"><tr><th>玩家</th><th>结算分</th><th>抓分</th><th>喜</th></tr>'+
+      v.players.map(pl=>{const settle=(pl.historyTotal??pl.total)||0,cap=(pl.roundCaptured??pl.captured)||0,xi=(pl.roundXi??pl.xi)||0;
+        return `<tr class="${myTeamSeats.includes(pl.seat)?'myteam':''}"><td class="nm">${esc(pl.name)}${pl.seat===v.mySeat?'(我)':''}</td><td class="settle ${settle>0?'pos':settle<0?'neg':'zero'}">${fmt(settle)}</td><td class="cap${cap?'':' zero'}">${cap}</td><td class="xi${xi?'':' zero'}">${xi}喜</td></tr>`;}).join('')+'</table>';
   }else{
     $('scoreTable').innerHTML='<table onclick="showScore()" title="点开记分器"><tr><th>玩家</th><th>历史总分</th></tr>'+
       scoreRows(v).map(r=>`<tr class="${r.me?'me':''}"><td class="nm">${esc(r.name)}${r.me?'(我)':''}</td><td class="ptot ${r.total>0?'pos':r.total<0?'neg':'zero'}">${r.total>0?'+':''}${r.total}</td></tr>`).join('')+'</table>';
