@@ -42,7 +42,7 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 #controls{display:flex;gap:8px;justify-content:center;height:38px;align-items:center}
 #controls button{padding:6px 20px;font-size:15px;border-radius:16px}
 #hand{touch-action:none;user-select:none;-webkit-user-select:none;display:flex;justify-content:center;align-items:flex-end;overflow:hidden;padding-top:12px;width:100%}
-.stack{display:flex;flex-direction:column;align-items:center;margin:0 1px;cursor:pointer;flex:none}
+.stack{display:flex;flex-direction:column;align-items:center;margin:0 1px;cursor:pointer;flex:none;position:relative}
 .stack .cards{display:flex;flex-direction:column}
 .pcard{background:#fff;color:#111;border:1px solid #bbb;border-radius:5px;width:var(--cw,36px);height:calc(var(--cw,36px)*1.38);
   font-size:calc(var(--cw,36px)*.42);line-height:1.05;font-weight:700;padding:1px 3px;margin-top:calc(var(--step,14px) - var(--cw,36px)*1.38);position:relative;box-sizing:border-box;overflow:hidden}
@@ -50,7 +50,7 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 #hand.horizontal .stack .cards{flex-direction:row}
 #hand.horizontal .pcard{margin-top:0;margin-left:calc(var(--cw,36px)*-.58)}
 #hand.horizontal .pcard:first-child{margin-left:0}
-.bombtag{font-size:11px;color:#fff;border-radius:4px;padding:0 6px;margin-top:1px;font-weight:700;line-height:16px}
+.bombtag{position:absolute;left:0;right:0;bottom:0;font-size:11px;color:#fff;border-radius:0 0 6px 6px;padding:0 2px;font-weight:700;line-height:16px;text-align:center;z-index:3}
 #rotate{display:none}
 #modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);align-items:center;justify-content:center;z-index:20}
 #modal .box{background:#0b3d2e;border-radius:14px;padding:18px;max-width:92vw;max-height:88vh;overflow:auto}
