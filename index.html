@@ -430,12 +430,27 @@ function turnText(v){const a=activeSeat(v);if(a==null||!v.players[a])return '';
 function turnTagText(v){return v.phase==='cut'?'切牌中':v.phase==='bao'?'选包庄':'出牌中';}
 
 /* ===== 音效+语音报牌：斗地主风格（出牌啪/炸弹爆炸/顺子飞机），中文TTS报牌，静音开关统一控制 ===== */
-let AC=null,muted=false;try{muted=localStorage.getItem('xhb_muted')==='1';}catch(e){}
-function showSoundBtn(){const b=$('soundBtn');if(b)b.innerHTML=muted?'<span class="ic">🔇</span>静音':'<span class="ic">🔊</span>音效';}
+let AC=null,muted=false,audioUnlocked=false,ttsUnlocked=false;try{muted=localStorage.getItem('xhb_muted')==='1';}catch(e){}
+function showSoundBtn(){const b=$('soundBtn');if(!b)return;b.innerHTML=muted?'<span class="ic">🔇</span>静音':'<span class="ic">🔊</span>音效';
+  b.style.background=muted?'rgba(170,30,30,.92)':'';b.style.borderColor=muted?'#ff8a80':'';} // 静音状态红色醒目，免得误触了不知道
 function toggleSound(){muted=!muted;try{localStorage.setItem('xhb_muted',muted?'1':'0');}catch(e){}
-  if(muted){try{speechSynthesis.cancel();}catch(e){}} showSoundBtn();if(!muted)sfx('turn');}
-function audio(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC;}catch(e){return null;}}
-document.addEventListener('pointerdown',()=>{if(!muted)audio();},{passive:true});
+  if(muted){try{speechSynthesis.cancel();}catch(e){}speechQueue=0;speechGen++;}
+  showSoundBtn();if(!muted){unlockAudio();sfx('turn');speak('音效开');}} // 点开静音立刻叮咚+报一句，能听见才算真开了
+function audio(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
+  if(AC.state!=='running'){const p=AC.resume();if(p&&p.catch)p.catch(()=>{});} // iOS被打断是'interrupted'，不只'suspended'
+  return AC;}catch(e){return null;}}
+// iOS/安卓浏览器都要求声音在手指点击里先解锁：音效要播一帧静音buffer，语音报牌要先在点击里speak一次，
+// 之后轮询里触发的出牌音效/报牌才出声。旧代码只解锁了音效没解锁语音，iPhone上报牌被系统静默丢弃。
+function unlockAudio(){if(muted)return;const ac=audio();
+  if(ac&&!audioUnlocked){try{const buf=ac.createBuffer(1,1,ac.sampleRate),src=ac.createBufferSource();
+    src.buffer=buf;src.connect(ac.destination);src.start(0);audioUnlocked=true;}catch(e){}}
+  if(!ttsUnlocked){try{if('speechSynthesis' in window){if(!zhVoice)pickVoice();
+    const u=new SpeechSynthesisUtterance(' ');u.lang='zh-CN';u.volume=0;if(zhVoice)u.voice=zhVoice;
+    speechSynthesis.speak(u);ttsUnlocked=true;}}catch(e){}}
+  try{if('speechSynthesis' in window&&speechSynthesis.paused)speechSynthesis.resume();}catch(e){}}
+['pointerdown','touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,unlockAudio,{passive:true}));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!muted)unlockAudio();}); // 切后台回来重新解锁
+window.addEventListener('pageshow',()=>{if(!muted)unlockAudio();});
 function tone(f0,f1,t0,dur,type,vol){const ac=AC,o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';
   o.frequency.setValueAtTime(f0,ac.currentTime+t0);o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),ac.currentTime+t0+dur);
   g.gain.setValueAtTime(0,ac.currentTime+t0);g.gain.linearRampToValueAtTime(vol||.15,ac.currentTime+t0+.012);
@@ -448,7 +463,11 @@ function noise(t0,dur,vol,freq,ftype,f1){const ac=AC,len=Math.max(1,ac.sampleRat
   const g=ac.createGain();g.gain.setValueAtTime(vol,ac.currentTime+t0);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+t0+dur);
   src.connect(f).connect(g).connect(ac.destination);src.start(ac.currentTime+t0);}
 function slap(t){noise(t,.07,.3,3200,'bandpass');noise(t+.015,.05,.18,1400,'bandpass');tone(210,95,t,.08,'sine',.22);} // 牌拍桌“啪”
-function sfx(kind,delay){if(muted||!audio())return;const t=delay||0;
+function sfx(kind,delay){if(muted)return;const ac=audio();if(!ac)return;
+  if(ac.state!=='running'){const p=ac.resume(); // 还没解锁完就等resume成功再播，旧代码在suspended时排的音会被吞/挤成一团
+    if(p&&p.then)p.then(()=>{if(!muted&&ac.state==='running')playSfx(kind,delay);}).catch(()=>{});return;}
+  playSfx(kind,delay);}
+function playSfx(kind,delay){const t=delay||0;
   if(kind==='play')slap(t);
   else if(kind==='pair'){slap(t);slap(t+.09);}
   else if(kind==='straight'){slap(t);[440,523,587,659,784].forEach((f,i)=>tone(f,f,t+.05+i*.06,.12,'triangle',.1));noise(t,.3,.07,2400,'bandpass',5200);}
@@ -501,15 +520,21 @@ let zhVoice=null;
 function pickVoice(){try{const vs=(speechSynthesis.getVoices()||[]).filter(v=>/^zh/i.test(v.lang));
   // 御姐女声：优先成熟女声（晓伊/云霞/晓辰/晓涵/婷婷等），避开男声和萝莉音（晓晓偏年轻放后面）
   const pref=['xiaoyi','晓伊','yunxia','云霞','xiaochen','晓辰','xiaohan','晓涵','xiaomo','晓墨','tingting','ting-ting','婷婷','meijia','mei-jia','美佳','yushu','female','女','xiaoxiao','晓晓'];
-  const male=/male|男|yunxi|云希|yunjian|云健|yunyang|云扬|kangkang|康康/i;
+  const male=/yunxi|云希|yunjian|云健|yunyang|云扬|kangkang|康康|(?:^|[\s\-_(])male(?:$|[\s\-_)])|男声/i; // 不能裸匹配male：female里也含male，会把女声全排除
   zhVoice=null;
   for(const p of pref){zhVoice=vs.find(v=>!male.test(v.name)&&v.name.toLowerCase().includes(p));if(zhVoice)break;}
   zhVoice=zhVoice||vs.find(v=>!male.test(v.name)&&/zh[-_]CN/i.test(v.lang))||vs.find(v=>!male.test(v.name))||vs[0]||null;}catch(e){}}
 try{pickVoice();speechSynthesis.onvoiceschanged=pickVoice;}catch(e){}
+let speechQueue=0,speechGen=0; // 自己数排队句数：speechSynthesis.pending是布尔值不是数字，旧判断>5永远不成立
 function speak(text){if(muted||!text)return;
   try{if(!('speechSynthesis' in window))return;
-    if(speechSynthesis.pending>5)speechSynthesis.cancel(); // 电脑连出太快时丢旧报牌，不越拖越后
+    if(!zhVoice)pickVoice(); // iOS的getVoices常晚到，报牌前再挑一次
+    if(speechSynthesis.paused)speechSynthesis.resume(); // cancel/切后台后iOS常卡在paused，不resume就一直没声
+    if(speechQueue>5){speechSynthesis.cancel();speechQueue=0;speechGen++;} // 电脑连出太快时丢旧报牌，不越拖越后
     const u=new SpeechSynthesisUtterance(text);u.lang='zh-CN';u.rate=1.05;u.pitch=.85;u.volume=1; // 御姐：稍慢、音调略低
+    const gen=speechGen;speechQueue++;
+    const done=()=>{if(gen===speechGen)speechQueue=Math.max(0,speechQueue-1);};
+    u.onend=done;u.onerror=done;
     if(zhVoice)u.voice=zhVoice;speechSynthesis.speak(u);}catch(e){}}
 function isBombCards(cs){if(!cs||cs.length<4)return false;const r=cs.filter(c=>c.rank!==16).map(c=>c.rank);return r.every(x=>x===r[0]);}
 function soundEvents(v){
