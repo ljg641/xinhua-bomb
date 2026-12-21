@@ -122,7 +122,7 @@ function groupByMing(room){
 function beginPlay(room){
   room.phase='play';
   if(room.banker!==null&&room.banker!==undefined){room.teams=[[room.banker],[0,1,2,3].filter(s=>s!==room.banker)];room.leaderSeat=room.banker;}
-  room.turn=room.leaderSeat;room.trick={leader:room.leaderSeat,plays:[],winner:room.leaderSeat,top:null,points:0,passes:0,lastAction:null};
+  room.turn=room.leaderSeat;room.trick={leader:room.leaderSeat,plays:[],winner:room.leaderSeat,top:null,points:0,passes:0,passSeats:[],lastAction:null};
 }
 function teamOf(room,seat){return room.teams.findIndex(t=>t.includes(seat));}
 function nextActive(room,seat){let s=seat;const n=room.players.length;for(let i=0;i<n;i++){s=(s+1)%n;if(!room.players[s].finished)return s;}return seat;}
@@ -145,7 +145,7 @@ function playCards(room,seat,cardIds){
   if(target&&!E.beats(t,target))return {error:'管不上上家'};
   p.hand=p.hand.filter(c=>!cardIds.includes(c.id));
   recordXi(room,seat,cards,true);
-  room.trick.plays.push({seat,cards,type:t});room.trick.lastAction={seat,kind:'play'};
+  room.trick.plays.push({seat,cards,type:t});room.trick.lastAction={seat,kind:'play'};room.trick.passSeats=(room.trick.passSeats||[]).filter(x=>x!==seat);
   room.trick.top=t;room.trick.winner=seat;room.trick.passes=0;
   room.trick.points+=cards.reduce((s,c)=>s+E.pointValue(c.rank),0);
   room.lastPlay={seat,cards,type:t};
@@ -159,7 +159,7 @@ function describe(t){const n={single:'单张',pair:'对子',triple:'三张',stra
 function pass(room,seat){
   if(room.phase!=='play'||room.turn!==seat)return {error:'还没轮到你'};
   if(room.trick.winner===seat)return {error:'你领出，不能不要'};
-  room.trick.passes++;room.trick.lastAction={seat,kind:'pass'};room.log.push(`${room.players[seat].name}不要`);
+  room.trick.passes++;room.trick.lastAction={seat,kind:'pass'};room.trick.passSeats=room.trick.passSeats||[];if(!room.trick.passSeats.includes(seat))room.trick.passSeats.push(seat);room.log.push(`${room.players[seat].name}不要`);
   advance(room,seat);return {ok:true};
 }
 function advance(room,seat){
@@ -172,7 +172,7 @@ function advance(room,seat){
     const w=room.players[room.trick.winner];w.captured+=room.trick.points;
     if(room.trick.points)room.log.push(`${w.name}捡${room.trick.points}分`);
     const leader=w.finished?nextActive(room,w.seat):w.seat;
-    room.trick={leader,plays:[],winner:leader,top:null,points:0,passes:0,lastAction:null};
+    room.trick={leader,plays:[],winner:leader,top:null,points:0,passes:0,passSeats:[],lastAction:null}; // 本轮结束清掉各家出牌，新一轮领出重新显示
     room.turn=leader;return;
   }
   room.turn=nextActive(room,seat);
@@ -294,9 +294,10 @@ function view(room,playerId){
   return {code:room.code,opts:room.opts,phase:room.phase,round:room.round,turn:room.turn,cutter:(room.cutter??null),
     ming:room.ming,cutPos:(room.cutPos??null),banker:room.banker,teams:room.teams,log:room.log.slice(-8),
     trick:room.trick?{winner:room.trick.winner,points:room.trick.points,lastAction:room.trick.lastAction||null,
-      // 桌面只显示最新一手：不要时不下发旧牌
-      plays:(room.trick.lastAction&&room.trick.lastAction.kind==='play'&&room.trick.plays.length)
-        ?[{seat:room.trick.plays[room.trick.plays.length-1].seat,cards:room.trick.plays[room.trick.plays.length-1].cards}]:[]}:null,
+      passes:(room.trick.passSeats||[]).slice(),
+      // 本轮内每家最近一手都保留显示（下家不要也不盖掉上家的牌），本轮结束新一轮领出时随trick重置清掉，不跨轮
+      plays:(()=>{const m=new Map();for(const pl of room.trick.plays||[])m.set(pl.seat,{seat:pl.seat,cards:pl.cards});
+        return [...m.values()].sort((a,b)=>a.seat-b.seat);})()}:null,
     settlement:room.settlement,mySeat:me?me.seat:-1,isHost:room.hostId===playerId,
     pull:40+(room.opts.decks-2)*20,
     teamInfo:room.teams?room.teams.map(t=>({seats:t,names:t.map(seat=>room.players[seat].name),
