@@ -5,13 +5,13 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>新化炸弹 · 免费版</title>
 <link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="theme-color" content="#3fa9e0">
-<script>/* 大厅铺满实际可见高:svh在PWA/工具栏收起时底部露蓝边,dvh在iOS不稳,用innerHeight实测 */
-function fitApp(){var r=document.documentElement.style;r.setProperty('--appW',innerWidth+'px');r.setProperty('--appH',innerHeight+'px');}
+<script>/* 铺满全屏:innerHeight会扣掉iOS底栏/安全区,底部露白边;用100lvh/100lvw探针实测大视口高铺满,内容靠safe-area内边距避开底栏 */
+function fitApp(){var r=document.documentElement.style;var pr=document.getElementById('lvProbe');var pw=0,ph=0;if(pr){pw=pr.offsetWidth;ph=pr.offsetHeight;}r.setProperty('--appW',Math.max(innerWidth,pw)+'px');r.setProperty('--appH',Math.max(innerHeight,ph)+'px');}
 fitApp();addEventListener('resize',fitApp);addEventListener('orientationchange',function(){setTimeout(fitApp,50);setTimeout(fitApp,350);});
 if(window.visualViewport)visualViewport.addEventListener('resize',fitApp);</script>
 <style>
 *{box-sizing:border-box;margin:0;font-family:-apple-system,"PingFang SC",sans-serif}
-html,body{width:100%;height:100%;background:linear-gradient(180deg,#3fa9e0 0%,#6fc3ec 45%,#8fd0f0 78%,#5fb6e6 100%)}body{color:#fff;min-height:100svh;overscroll-behavior:none;overflow:hidden;position:fixed;inset:0;width:100%}body.ingame{position:fixed;inset:0;overflow:hidden;width:100dvw;height:100dvh}
+html,body{width:100%;height:100%;background:linear-gradient(180deg,#3fa9e0 0%,#6fc3ec 45%,#8fd0f0 78%,#5fb6e6 100%)}body{color:#fff;min-height:100lvh;height:var(--appH,100lvh);overscroll-behavior:none;overflow:hidden;position:fixed;inset:0;width:100%}body.ingame{position:fixed;inset:0;overflow:hidden;width:var(--appW,100lvw);height:var(--appH,100lvh)}
 button{touch-action:manipulation;border:0;border-radius:10px;padding:10px 18px;font-size:16px;cursor:pointer}
 .btn{background:#c0392b;color:#fff}.btn2{background:#14532d;color:#fff;border:1px solid #2f7d4f}
 input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:16px;width:100%}
@@ -19,7 +19,7 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 #lobby h1{text-align:center;margin:16px 0 4px}.sub{text-align:center;color:#9fd8b4;margin-bottom:20px}
 .card{background:#0b3d2e;border:1px solid #1d6b4a;border-radius:14px;padding:16px;margin-bottom:14px}
 .card label{display:block;margin:10px 0 4px;color:#cdeeda}
-#table{display:none;position:fixed;inset:0;width:100dvw;height:100dvh;flex-direction:column;background:radial-gradient(ellipse at center,#116149,#07271d);overflow:hidden;touch-action:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#table{display:none;position:fixed;inset:0;width:var(--appW,100lvw);height:var(--appH,100lvh);flex-direction:column;background:radial-gradient(ellipse at center,#116149,#07271d);overflow:hidden;touch-action:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #topbar{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:2px 8px;font-size:12px;height:30px;flex:none;white-space:nowrap}
 #topbar button{padding:3px 7px;font-size:12px;border-radius:12px}
 #topbar>span:last-child{flex:none;display:flex;gap:4px}
@@ -122,8 +122,8 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 #modal table{border-collapse:collapse;margin:10px 0}
 #modal td,#modal th{border:1px solid #1d6b4a;padding:5px 10px;text-align:center}
 @media(orientation:portrait){
-#table{width:100dvh;height:100dvw;transform:rotate(90deg);transform-origin:top left;position:fixed;inset:auto;top:0;left:100dvw;padding:0}
-#modal{width:100dvh;height:100dvw;transform:rotate(90deg);transform-origin:top left;top:0;left:100dvw}
+#table{width:var(--appH,100lvh);height:var(--appW,100lvw);transform:rotate(90deg);transform-origin:top left;position:fixed;inset:auto;top:0;left:var(--appW,100lvw);padding:0}
+#modal{width:var(--appH,100lvh);height:var(--appW,100lvw);transform:rotate(90deg);transform-origin:top left;top:0;left:var(--appW,100lvw)}
 }
 .optrow{display:flex;align-items:center;gap:6px;margin:10px 0;flex-wrap:wrap}
 .optrow .lab{width:76px;color:#cdeeda;font-size:14px;flex:none}
@@ -283,7 +283,7 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 #modal .pointFoot b{color:#ffe873}#modal .pointFoot .desk b{color:#7ee2a8}
 
 /* ===== 游戏大厅（欢乐斗地主式横屏大厅，自有配色；牌局规则/桌面不动） ===== */
-#lobby{position:fixed;inset:0;width:var(--appW,100dvw);height:var(--appH,100dvh);min-height:0;max-height:var(--appH,100dvh);display:flex;flex-direction:column;overflow:hidden;color:#173a4d;
+#lobby{position:fixed;inset:0;width:var(--appW,100lvw);height:var(--appH,100lvh);min-height:0;max-height:var(--appH,100lvh);display:flex;flex-direction:column;overflow:hidden;color:#173a4d;
  background:radial-gradient(ellipse 340px 70px at 22% 12%,rgba(255,255,255,.35),transparent 70%),radial-gradient(ellipse 420px 80px at 78% 88%,rgba(255,255,255,.28),transparent 70%),linear-gradient(180deg,#3fa9e0 0%,#6fc3ec 45%,#8fd0f0 78%,#5fb6e6 100%);
  padding:calc(4px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
 #lobby>*{max-width:none;margin:0}
@@ -426,7 +426,7 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 @media(orientation:portrait){
  /* 固定横屏：竖屏时大厅和牌桌一样旋转90度横屏显示，不再竖排网格 */
  html,body{overflow:hidden}
- #lobby{width:var(--appH,100dvh);height:var(--appW,100dvw);min-height:0;max-height:none;transform:rotate(90deg);transform-origin:top left;position:fixed;inset:auto;top:0;left:var(--appW,100dvw);padding:4px 12px}
+ #lobby{width:var(--appH,100lvh);height:var(--appW,100lvw);min-height:0;max-height:none;transform:rotate(90deg);transform-origin:top left;position:fixed;inset:auto;top:0;left:var(--appW,100lvw);padding:4px 12px}
  #modules{gap:min(12px,2.4dvw)}
  .module .art{gap:min(6px,1.4dvw)}
  .module .tile{width:min(46px,11dvw);height:min(60px,14.5dvw);font-size:min(31px,7.5dvw)}
@@ -448,7 +448,7 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 
 /* ===== 红中麻将桌 ===== */
 body.ingame{background:#06382a}
-#mjTable{display:none;position:fixed;inset:0;width:100dvw;height:100dvh;min-height:100dvh;flex-direction:column;overflow:hidden;color:#fff;
+#mjTable{display:none;position:fixed;inset:0;width:var(--appW,100lvw);height:var(--appH,100lvh);min-height:var(--appH,100lvh);flex-direction:column;overflow:hidden;color:#fff;
  background:radial-gradient(ellipse at 50% 42%,#2a3d4a,#141f29 72%,#0b141d);touch-action:manipulation;
  padding:calc(3px + env(safe-area-inset-top)) calc(4px + env(safe-area-inset-right)) env(safe-area-inset-bottom) calc(4px + env(safe-area-inset-left))}
 #mjTop{display:flex;align-items:center;gap:8px;flex:none;font-size:13px;font-weight:800}
@@ -519,7 +519,7 @@ body.ingame{background:#06382a}
  #mjCenter .big{font-size:min(30px,6dvw)}
  #mjWait .box,#mjSettle .box{width:min(480px,94dvh);max-height:92dvw}
 }
-</style></head><body>
+</style></head><body><div id="lvProbe" style="position:fixed;left:0;top:0;width:100lvw;height:100lvh;visibility:hidden;pointer-events:none;z-index:-1"></div><script>fitApp();setTimeout(fitApp,60);setTimeout(fitApp,400);</script>
 <div id="lobby">
   <div id="hallTop">
     <button id="hallAvatarBtn" type="button" onclick="openBox('profileBox')" title="改名字 / 上传头像">
