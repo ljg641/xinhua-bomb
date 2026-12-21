@@ -262,6 +262,7 @@ function settle(room,opts={}){
     room.teams[winTeam].forEach(s=>deltas[s]+=per);
     notes.push(`底分${room.opts.base}${dry?'，'+dry:''}`);
   }
+  const baseDeltas=deltas.slice(); // 单局分拆解：底分部分（含半干/全干/包庄翻倍）
   // 拉分结算按队伍：赢队加、输队扣同样总数，队内平分到个人（余数给队内前位），保持零和
   const splitTeam=(seats,total)=>{const q=Math.trunc(total/seats.length);let rem=total-q*seats.length;
     seats.forEach(seat=>{deltas[seat]+=q+(rem>0?1:rem<0?-1:0);if(rem>0)rem--;else if(rem<0)rem++;});};
@@ -279,17 +280,21 @@ function settle(room,opts={}){
   const remainPoints=room.players.reduce((s,p)=>s+p.hand.reduce((a,c)=>a+E.pointValue(c.rank),0),0);
   if(remainPoints)notes.push(`剩余手牌${remainPoints}分未捡，不算抓分`);
   notes.push('单局结算分已加进历史总分；本局抓分不另加，喜分已含在单局结算分里');
-  // 喜分：其他每人扣，出喜者进(N-1)倍，零和
+  const pullDeltas=deltas.map((d,i)=>d-baseDeltas[i]); // 单局分拆解：拉分部分（队内平分）
+  // 喜分：其他每人扣喜数，出喜者进喜数x(N-1)，零和。
+  // 例2喜：出喜者+6、其他每人-2（不是+12/-4，那是4喜）。
   for(const ev of room.xiEvents){
     for(let s=0;s<room.players.length;s++){if(s===ev.seat)deltas[s]+=ev.pts*(room.players.length-1);else deltas[s]-=ev.pts;}
   }
+  const xiDeltas=deltas.map((d,i)=>d-baseDeltas[i]-pullDeltas[i]); // 单局分拆解：喜分部分
+  const breakdown=room.players.map((p,i)=>({base:baseDeltas[i],pull:pullDeltas[i],xi:xiDeltas[i],total:deltas[i]}));
   // 输赢统计
   room.teams[winTeam].forEach(seat=>room.stats[room.players[seat].id].win++);
   room.teams[loseTeam].forEach(seat=>room.stats[room.players[seat].id].lose++);
   room.players.forEach((p,i)=>{room.scores[p.id]+=deltas[i];});
   const teamDeltas=room.teams.map(t=>t.reduce((sum,seat)=>sum+deltas[seat],0));
   const teamTotals=room.teams.map(t=>t.reduce((sum,seat)=>sum+room.scores[room.players[seat].id],0));
-  room.settlement={finishOrder:room.finishOrder,teamCaptured,teamScore,winTeam,deltas,notes,pull,pullBase,teamDeltas,teamTotals,teams:room.teams,
+  room.settlement={finishOrder:room.finishOrder,teamCaptured,teamScore,winTeam,deltas,breakdown,notes,pull,pullBase,teamDeltas,teamTotals,teams:room.teams,
     earlyEnd:opts.earlyEnd?{...opts.earlyEnd,bySeat:opts.bySeat}:null,
     xiEvents:room.xiEvents,players:room.players.map(p=>({name:p.name,captured:p.captured,finished:p.finished,total:room.scores[p.id],dealtJokers:p.dealtJokers||0,jokerXi:p.jokerXi||0,xi:room.xiEvents.filter(e=>e.seat===p.seat).reduce((s,e)=>s+e.pts,0),stats:room.opts.stats?room.stats[p.id]:undefined}))};
   room.phase='settled';

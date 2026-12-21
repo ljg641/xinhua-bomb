@@ -729,6 +729,7 @@ function showSettle(){const s=S.view.settlement;if(!s)return;S.modalKind='settle
   ${teamHtml}
   <table><tr><th>玩家</th><th>名次</th><th>本局抓分</th><th>本局喜分</th><th>单局结算分</th><th>历史总分</th></tr>
   ${s.players.map((p,i)=>`<tr><td>${p.name}${p.stats?`（胜${p.stats.win}负${p.stats.lose}）`:''}</td><td class="num">${p.finished}</td><td class="num">${p.captured}</td><td class="num xi">${p.xi||0}喜</td><td class="num ${s.deltas[i]>0?'pos':s.deltas[i]<0?'neg':'zero'}"><b>${s.deltas[i]>0?'+':''}${s.deltas[i]}</b></td><td class="num ${p.total>0?'pos':p.total<0?'neg':'zero'}"><b style="font-size:15px">${p.total>0?'+':''}${p.total}</b></td></tr>`).join('')}</table>
+  ${s.breakdown?`<p class="xiLine">单局分拆解：${s.breakdown.map((b,i)=>`${s.players[i].name} ${b.total>0?'+':''}${b.total}=底分${b.base>0?'+':''}${b.base}+拉分${b.pull>0?'+':''}${b.pull}+喜分${b.xi>0?'+':''}${b.xi}`).join('；')}</p>`:''}
   <p>${s.notes.join('；')}；两队抓分 ${s.teamCaptured.join(' : ')}（上游队+拉分${s.pull||0}、对方-拉分${s.pull||0}后队伍分 ${s.teamScore.join(' : ')}）<br>单局结算分已加进历史总分；本局抓分不另加，喜分已含在单局结算分里。</p>
   <p class="xiLine">喜分明细：${xiDetail(s.xiEvents,S.view.players)}</p>
   <p style="margin-top:12px"><button class="btn" onclick="closeModal()">关闭</button></p>`;
