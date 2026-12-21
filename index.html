@@ -983,6 +983,30 @@ body.layoutEdit #sideBtns{outline-offset:4px}
 /* 手牌完整显示修复：不裁顶不裁底（选牌上抬18px也要完整露出） */
 #hand{overflow:visible;padding-top:22px;padding-bottom:5px}
 #handwrap{overflow:visible;z-index:20}
+
+/* 布局照参考图（2026-12-22）：记分表左上、顶部信息居中、对家右上、
+   上家左中、下家右中、我左下、按钮居中、手牌底部偏右、侧边按钮右下。
+   这是默认定位，布局编辑偏移仍以translate叠加，恢复默认回到这里 */
+#topbar{justify-content:center;gap:10px}
+#roomInfo{margin:0}#phaseInfo{margin:0}
+#deskScore{position:static;transform:none}
+#seat2{left:78%;top:6px;transform:translateX(-50%)}
+#seat3{left:24px;top:clamp(128px,58%,150px)}
+#seat1{right:8px;top:clamp(128px,58%,150px)}
+#seat0{left:4px;bottom:-186px}
+#pz2{left:208px;right:230px;top:40px}
+#pz3{left:112px;top:88px}
+#pz1{right:96px;top:88px}
+#hand{justify-content:flex-end}
+#sideBtns{position:fixed;right:6px;bottom:6px;top:auto;transform:none;z-index:30;gap:5px}
+#sideBtns button{width:34px;height:34px}
+#sideBtns #autoBtn{width:42px;height:34px}
+@media(max-height:360px){#handwrap{padding-right:40px}#sideBtns{gap:4px}#sideBtns button{width:30px;height:30px}#sideBtns #autoBtn{width:38px;height:30px}}
+/* 头像下名字：小字、宽度不超过头像（头像32px，名牌含边框34px），长了自动换行 */
+.seat .nameplate{max-width:34px;box-sizing:border-box;white-space:normal;word-break:break-all;overflow-wrap:anywhere;text-align:center;padding:1px 2px;line-height:11px}
+.seat .npName{font-size:9px;line-height:11px;overflow-wrap:anywhere;word-break:break-all}
+.seat .npCnt{font-size:9px;margin-left:2px}
+.seat .jokerPill{font-size:8px;padding:0 3px;margin-left:2px}
 </style></head><body><script>fitApp();setTimeout(fitApp,60);setTimeout(fitApp,400);</script>
 <div id="lobby">
   <div id="hallTop">
