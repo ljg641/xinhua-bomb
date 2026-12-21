@@ -122,11 +122,10 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 .mingflip .front.joker.big{color:#c0392b}.mingflip .front.joker.small{color:#222}
 .mingflip .jcorner{font-size:21px;position:absolute;left:5px;top:5px;text-align:left}
 .mingflip .jart{width:52px;right:6px;bottom:12px}
-.pcard:first-child{margin-top:0}.pcard.red{color:#c0392b}.pcard.sel{transform:translateY(-14px);outline:2px solid #ffd700;z-index:5;box-shadow:0 3px 6px rgba(0,0,0,.45)}
+.pcard:first-child{margin-top:0}.pcard.red{color:#c0392b}.pcard.sel{transform:translateY(-18px);outline:4px solid #ffcf00;outline-offset:-1px;z-index:5;box-shadow:0 0 0 2px #fff3b0,0 0 16px 5px rgba(255,195,0,.9),0 8px 12px rgba(0,0,0,.5)}
 #hand.horizontal .stack .cards{flex-direction:row}
 #hand.horizontal .pcard{margin-top:0;margin-left:calc(var(--cw,36px)*-.58)}
 #hand.horizontal .pcard:first-child{margin-left:0}
-.selcount{position:absolute;top:0;right:0;transform:translate(35%,-45%);background:#ffd700;color:#111;font-size:12px;font-weight:900;border:2px solid #b8860b;border-radius:10px;padding:1px 7px;line-height:16px;z-index:6;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.45);white-space:nowrap}
 #gestureHint{text-align:center;font-size:10px;color:#9fd8b4;height:13px;line-height:13px}
 .bombtag{position:absolute;left:0;right:0;bottom:0;font-size:11px;color:#fff;border-radius:0 0 6px 6px;padding:0 2px;font-weight:700;line-height:16px;text-align:center;z-index:3}
 #rotate{display:none}
@@ -279,7 +278,7 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
   box-shadow:0 2px 5px rgba(0,0,0,.5)}
 .mini .jcorner{font-size:calc(var(--pw,36px)*.42)}
 #pz2{top:58px;left:60%;max-width:38%}
-.pcard.sel{transform:translateY(-8px)}
+.pcard.sel{transform:translateY(-12px)}
 #hand{padding-top:8px}
 #pz1{right:146px;top:50%;max-width:24%}
 #pz3{left:164px;top:56%;max-width:24%}
@@ -1765,9 +1764,8 @@ function renderHand(v){
     return Math.max(6,Math.min(want,(th*.30)/(n-1)));};
   $('hand').style.setProperty('--cw',cw+'px');
   $('hand').style.setProperty('--step',stackStep(3)+'px');
-  $('hand').innerHTML=[...groups.entries()].map(([rank,cs])=>{const selN=cs.filter(c=>S.selected.has(c.id)).length;return `
+  $('hand').innerHTML=[...groups.entries()].map(([rank,cs])=>{return `
     <div class="stack" data-rank="${rank}" style="--step:${stackStep(cs.length).toFixed(1)}px"><div class="cards">${cs.slice().sort((a,b)=>(jokerKind(b)==='big')-(jokerKind(a)==='big')).map(c=>`<div class="pcard ${cardCls(c)} ${S.selected.has(c.id)?'sel':''}" data-id="${c.id}">${cardFace(c)}</div>`).join('')}</div>
-    ${selN?`<div class="selcount">已选${selN}</div>`:''}
     ${cs.length>=4?`<div class="bombtag" style="background:linear-gradient(180deg,${TAGCOLOR[cs.length]||'#9333ea'}d9,${TAGCOLOR[cs.length]||'#9333ea'})" onclick="toggleStack(${rank})">${cs.length}张</div>`:''}</div>`;}).join('');
 }
 function toggleCard(id){if(S.spectator)return;S.selected.has(id)?S.selected.delete(id):S.selected.add(id);renderHand(S.view);}
