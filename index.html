@@ -1430,14 +1430,14 @@ function voiceText(ev){
     case 'straight':return '顺子';
     case 'pairchain':return '连对';
     case 'plane':return '飞机';
-    case 'bomb':return (NUM_CN[n]||n)+'个'+rankCn(t.rank)+'炸弹';
+    case 'bomb':return '炸弹'; // 炸弹只报炸弹，不报几个什么
     default:return '';
   }
 }
 // VOICE-LOGIC-END
-/* ---- 活泼女声报牌音频（预生成嵌入，key与voiceText输出一致；13个以上炸弹等罕见词走下面TTS兜底） ---- */
+/* ---- 活泼女声报牌音频（预生成嵌入，key与voiceText输出一致；罕见词走下面TTS兜底） ---- */
 let VOICE_AUDIO={};let voiceLoadStarted=false;
-function loadVoice(){if(voiceLoadStarted)return;voiceLoadStarted=true;const sc=document.createElement('script');sc.src='/voice.js?v=20261222-female2';sc.async=true;sc.onload=()=>{if(window.VOICE_AUDIO)VOICE_AUDIO=window.VOICE_AUDIO;};sc.onerror=()=>{voiceLoadStarted=false;};document.head.appendChild(sc);}
+function loadVoice(){if(voiceLoadStarted)return;voiceLoadStarted=true;const sc=document.createElement('script');sc.src='/voice.js?v=20261222-female3';sc.async=true;sc.onload=()=>{if(window.VOICE_AUDIO)VOICE_AUDIO=window.VOICE_AUDIO;};sc.onerror=()=>{voiceLoadStarted=false;};document.head.appendChild(sc);}
 // 流畅:报牌语音约1MB拆出首屏,大厅空闲时后台预加载,进牌局前大概率已到;没到时先TTS兜底,不阻塞出牌
 if('requestIdleCallback' in window)requestIdleCallback(()=>setTimeout(loadVoice,600),{timeout:4000});else setTimeout(loadVoice,2000);
 document.addEventListener('pointerdown',loadVoice,{once:true,passive:true});
@@ -1446,7 +1446,7 @@ function stopVoice(){voiceQueue=[];voicePlaying=false;voiceToken++;if(voiceEl){t
 function playNextVoice(){if(muted){stopVoice();return;}const b64=voiceQueue.shift();if(!b64){voicePlaying=false;return;}voicePlaying=true;const tok=++voiceToken;
   try{if(!voiceEl)voiceEl=new Audio();voiceEl.muted=false;voiceEl.volume=1;
     voiceEl.onended=()=>{if(tok===voiceToken)playNextVoice();};voiceEl.onerror=()=>{if(tok===voiceToken)playNextVoice();};
-    voiceEl.src='data:audio/mpeg;base64,'+b64;voiceEl.playbackRate=1.25;try{voiceEl.preservesPitch=true;}catch(e){} // 提速跟上出牌，尽量不变调
+    voiceEl.src='data:audio/mpeg;base64,'+b64;voiceEl.playbackRate=1.45;try{voiceEl.preservesPitch=true;}catch(e){} // 提速跟上出牌，尽量不变调
     const p=voiceEl.play();if(p&&p.catch)p.catch(()=>{if(tok===voiceToken)playNextVoice();});
   }catch(e){if(tok===voiceToken)playNextVoice();}}
 function speakEmbedded(text){const b64=VOICE_AUDIO[text];if(!b64)return false;
@@ -1475,13 +1475,13 @@ function speak(text){if(muted||!text)return;
   setTimeout(()=>{if(muted||seq!==speechGen)return; // 只等25ms让出牌音效先响一下；期间来了新报牌/点了静音，旧句直接丢掉
   if(speakEmbedded(text))return; // 有感情御姐预生成音频优先，新语音覆盖旧语音
   speakTts(text);},25);}
-function speakTts(text){ // 兜底：13个以上炸弹等没预生成的词走浏览器TTS
+function speakTts(text){ // 兜底：没预生成的词走浏览器TTS
   try{if(!('speechSynthesis' in window))return;
     if(!zhVoice)pickVoice(); // iOS的getVoices常晚到，报牌前再挑一次
     if(speechSynthesis.paused)speechSynthesis.resume(); // cancel/切后台后iOS常卡在paused，不resume就一直没声
     stopVoice();speechSynthesis.cancel();speechQueue=0; // 新语音覆盖旧语音：嵌入音频和TTS旧句都停掉，不排队
     // TTS兜底也提速跟上出牌，音调只略低保持御姐感
-    const u=new SpeechSynthesisUtterance(text);u.lang='zh-CN';u.rate=text.length<=2?1.05:1.12;u.pitch=.95;u.volume=1;
+    const u=new SpeechSynthesisUtterance(text);u.lang='zh-CN';u.rate=text.length<=2?1.2:1.3;u.pitch=.95;u.volume=1;
     const gen=speechGen;speechQueue++;
     const done=()=>{if(gen===speechGen)speechQueue=Math.max(0,speechQueue-1);};
     u.onend=done;u.onerror=done;
