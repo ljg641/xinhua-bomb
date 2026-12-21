@@ -1144,7 +1144,8 @@ function cardFace(c){if(c.rank!==16)return `<span class="cr">${label(c.rank)}</s
   const k=jokerKind(c);return `<span class="jcorner"><span>${k==='big'?'大':'小'}</span><span>王</span></span>`;}
 const cardCls=c=>c.rank===16?`joker ${jokerKind(c)}`:((c.suit==='♥'||c.suit==='♦')?'red':'');
 
-async function api(path,data){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+async function api(path,data){try{const ava=Object.keys(avaCache).join(',');if(ava)data={...data,_ava:ava};}catch(e){} // 已缓存头像只带hash，服务端不重发头像原文(原来每次出牌响应160KB+)
+  const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
   const j=await r.json();if(j.error)$('msg').textContent=j.error;return j;}
 const OPTS={decks:3,rounds:8,players:4,base:1,xiMode:'mul',showRemain:true,shuffle:true,lastSplit:true,xi:true,jokers:true,four5:true,four2:true,stats:true};
 const OPTDEF=[
@@ -1478,7 +1479,7 @@ function mjTileHtml(t,cls){
 }
 async function mjAct(action,tile){
   const j=await api('/api/mj',{code:S.code,playerId:S.playerId,action,tile});
-  if(j.view)render(j.view);
+  if(j.v)viewVer=j.v;if(j.view)render(j.view);
 }
 function mjPick(t){
   const a=S.view&&S.view.mj&&S.view.mj.myActions;
@@ -1624,7 +1625,9 @@ function render(v){fillAvatars(v);
     const cnt=p.finished?'第'+p.finished+'名':(v.phase==='cut'?'':p.handCount==null?'?':p.handCount);
     // 王明摆保留（规则要求人人看得见王数）；其余名牌只留名字+余牌数
     const jk=(v.opts.decks===4&&v.opts.jokers&&p.jokers!=null)?`<span class="jokerPill">王×${p.jokers}</span>`:'';
-    el.innerHTML=`<div class="avatar">${p.avatar?`<img src="${p.avatar}" alt="">`:esc(p.name[0]||'?')}</div><div class="pname"><span class="nameplate"><span class="npName">${esc(p.name)}</span>${cnt!==''?`<span class="npCnt">${cnt}</span>`:''}${jk}</span></div>`;}
+    const sig=p.name+'|'+cnt+'|'+jk+'|'+(p.avatarHash||'');
+    if(el.dataset.sig!==sig){el.dataset.sig=sig;
+    el.innerHTML=`<div class="avatar">${p.avatar?`<img src="${p.avatar}" alt="">`:esc(p.name[0]||'?')}</div><div class="pname"><span class="nameplate"><span class="npName">${esc(p.name)}</span>${cnt!==''?`<span class="npCnt">${cnt}</span>`:''}${jk}</span></div>`;}}
   $('board').className='phase-'+v.phase;
   $('log').textContent=v.log[v.log.length-1]||'';
   // 桌面出牌：本轮内没不要的人最近一手保留在各自位置；谁点了不要，他自己之前那手隐藏、只留“不要”标；
@@ -1810,11 +1813,33 @@ document.addEventListener('pointerdown',e=>{
 function toggleStack(rank){const me=S.view.players[S.view.mySeat];const cs=me.hand.filter(c=>c.rank===rank);
   const all=cs.every(c=>S.selected.has(c.id));cs.forEach(c=>all?S.selected.delete(c.id):S.selected.add(c.id));renderHand(S.view);}
 function toggleLayout(){S.horizontal=!S.horizontal;renderHand(S.view);}
-async function act(path,extra={}){const j=await api(path,{code:S.code,playerId:S.playerId,...extra});if(j.view)render(j.view);return j;}
+async function act(path,extra={}){const j=await api(path,{code:S.code,playerId:S.playerId,...extra});if(j.v)viewVer=j.v;if(j.view)render(j.view);return j;}
 async function bao(want){await act('/api/bao',{want});} // 包庄/不包音效+语音由服务端事件统一播，避免重复
-async function play(){if(!S.selected.size){$('msg').textContent='先选牌再出';return;}
-  const j=await act('/api/play',{cardIds:[...S.selected]});if(!j.error){S.selected.clear();$('msg').textContent='';}}
-async function pass(){const j=await act('/api/pass');if(!j.error)$('msg').textContent='';}
+let actBusy=false;
+// 乐观更新：点出牌/不要立刻本地显示，不等服务器回包；服务器报错/断网回滚到原画面并恢复选牌
+function optimistic(kind,cards){const v=S.view;if(!v||v.phase!=='play'||v.turn!==v.mySeat)return null;
+  const me=v.players[v.mySeat];if(!me||!me.hand)return null;
+  let players=v.players,trick=v.trick;
+  if(kind==='play'){const ids=new Set(cards.map(c=>c.id));
+    players=v.players.map(p=>p.seat===v.mySeat?{...p,hand:p.hand.filter(c=>!ids.has(c.id)),handCount:Math.max(0,(p.handCount??p.hand.length)-cards.length)}:p);
+    trick={...(trick||{points:0}),winner:v.mySeat,passes:((trick&&trick.passes)||[]).filter(s=>s!==v.mySeat),
+      plays:[...((trick&&trick.plays)||[]).filter(pl=>pl.seat!==v.mySeat),{seat:v.mySeat,cards,type:null}]};}
+  else{trick={...(trick||{points:0,winner:null}),passes:[...new Set([...((trick&&trick.passes)||[]),v.mySeat])],
+      plays:((trick&&trick.plays)||[]).filter(pl=>pl.seat!==v.mySeat)};}
+  render({...v,players,trick,turn:null,tailGrab:null});return v;}
+async function play(){if(actBusy)return;if(!S.selected.size){$('msg').textContent='先选牌再出';return;}
+  const sel=[...S.selected],me=S.view&&S.view.players[S.view.mySeat];
+  const cards=me&&me.hand?me.hand.filter(c=>S.selected.has(c.id)):[];
+  const prev=optimistic('play',cards);S.selected.clear();actBusy=true;
+  try{const j=await act('/api/play',{cardIds:sel});
+    if(j.error){S.selected=new Set(sel);if(!j.view&&prev)render(prev);renderHand(S.view);}
+    else $('msg').textContent='';}
+  catch(e){S.selected=new Set(sel);if(prev)render(prev);$('msg').textContent='网络断了，再点出牌';}
+  finally{actBusy=false;}}
+async function pass(){if(actBusy)return;const prev=optimistic('pass');actBusy=true;
+  try{const j=await act('/api/pass');if(j.error&&!j.view&&prev)render(prev);if(!j.error)$('msg').textContent='';}
+  catch(e){if(prev)render(prev);$('msg').textContent='网络断了，再点不要';}
+  finally{actBusy=false;}}
 async function earlyEnd(){const ee=S.view&&S.view.earlyEnd;if(!ee)return;
   if(!confirm(`已包赢：我队抓分${ee.captured}（包赢线${ee.line}，${ee.hasUpstream?'有上游':'没上游'}），对方抓分${ee.opponentCaptured}已过半干线${ee.halfDryMax}，不会半干全干。提前结束本局？剩余喜照算，名次按剩余牌数。`))return;
   await act('/api/earlyEnd');}

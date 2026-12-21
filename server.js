@@ -435,7 +435,7 @@ setInterval(()=>{for(const room of rooms.values()){try{tickRoom(room);notifyRoom
 },400);
 function avatarHashOf(p){if(!p.avatar)return null;if(p._ahRef===p.avatar&&p._ah)return p._ah;
   p._ahRef=p.avatar;p._ah=crypto.createHash('md5').update(p.avatar).digest('hex').slice(0,10);return p._ah;}
-function view(room,playerId){
+function view(room,playerId,knownAva){
   const me=room.players.find(p=>p.id===playerId);
   // 显示分离：historyTotal局内=上一局快照、结算后=scores新值；
   // roundCaptured/roundXi是局内分，roundDelta结算前为null（待结算）
@@ -488,7 +488,7 @@ function view(room,playerId){
       jokers:t.reduce((sum,seat)=>sum+room.players[seat].hand.filter(c=>c.rank===16).length,0),
       total:t.reduce((sum,seat)=>sum+historyOf(room.players[seat]),0),
       historyTotal:t.reduce((sum,seat)=>sum+historyOf(room.players[seat]),0)};}):null,
-    players:room.players.map(p=>({name:p.name,isBot:p.isBot,seat:p.seat,avatar:p.avatar||null,avatarHash:avatarHashOf(p),
+    players:room.players.map(p=>{const ah=avatarHashOf(p);return {name:p.name,isBot:p.isBot,seat:p.seat,avatar:(knownAva&&ah&&knownAva.has(ah))?null:(p.avatar||null),avatarHash:ah,
       handCount:(room.opts.showRemain||p.id===playerId)?p.hand.length:null,
       // 王明摆：发牌后每人当前手里王数+抓到的王数+已算王喜，所有人可见，不受余牌开关影响
       jokers:(room.phase==='lobby'||room.phase==='cut')?null:p.hand.filter(c=>c.rank===16).length,
@@ -499,7 +499,7 @@ function view(room,playerId){
       roundDelta:(room.phase==='settled'&&room.settlement&&room.settlement.deltas)?room.settlement.deltas[p.seat]:null,
       xi:roundXiOf(p),roundXi:roundXiOf(p),
       stats:room.opts.stats?room.stats[p.id]:undefined,
-      hand:p.id===playerId?p.hand:undefined}))};
+      hand:p.id===playerId?p.hand:undefined};})};
 }
 function send(res,obj,code=200){const body=JSON.stringify(obj);
   const ae=(res.req&&res.req.headers['accept-encoding'])||'';
@@ -510,6 +510,7 @@ function send(res,obj,code=200){const body=JSON.stringify(obj);
 function viewVersion(v){const c=JSON.parse(JSON.stringify(v));(c.players||[]).forEach(p=>{p.avatar=null;});
   return crypto.createHash('md5').update(JSON.stringify(c)).digest('hex').slice(0,12);}
 function stripKnownAvatars(v,known){(v.players||[]).forEach(p=>{if(p.avatarHash&&known.has(p.avatarHash))p.avatar=null;});return v;}
+function viewResp(room,pid,knownAva){const v=view(room,pid,knownAva);return {view:v,v:viewVersion(v)};}
 function body(req){return new Promise(r=>{let d='';req.on('data',c=>d+=c);req.on('end',()=>{try{r(JSON.parse(d||'{}'));}catch{r({});}});});}
 const gzipCache={};
 const MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png'};
@@ -518,10 +519,11 @@ const server=http.createServer(async(req,res)=>{
   if(url.pathname.startsWith('/api/')){
     const b=req.method==='POST'?await body(req):{};
     const room=rooms.get(b.code||url.searchParams.get('code'));
+    const knownAva=new Set(String(b._ava||'').split(',').filter(Boolean)); // 客户端已缓存的头像hash，响应不再重发头像原文
     if(req.method==='POST'&&room)res.on('finish',()=>notifyRoom(room)); // 任何动作完成立刻唤醒其他人长轮询
     if(url.pathname==='/api/create'){
       const r=newRoom(b.name,b.opts||{});const p=addPlayer(r,b.name,false,b.avatar);r.hostId=p.id;
-      return send(res,{code:r.code,playerId:p.id,view:view(r,p.id)});
+      return send(res,{code:r.code,playerId:p.id,...viewResp(r,p.id,knownAva)});
     }
     if(!room)return send(res,{error:'房间不存在'},404);
     if(url.pathname==='/api/join'){
@@ -532,13 +534,13 @@ const server=http.createServer(async(req,res)=>{
       if(botIdx>=0&&(room.phase!=='lobby'||room.players.length>=room.opts.players)){p=room.players[botIdx];p.isBot=false;p.auto=false;p.name=b.name||'玩家';p.avatar=validAvatar(b.avatar);p.id=uid();room.scores[p.id]=0;room.historySnapshot[p.id]=0;room.stats[p.id]={win:0,lose:0};}
       else if(room.players.length<room.opts.players)p=addPlayer(room,b.name,false,b.avatar);
       else return send(res,{error:'房间已满'},400);
-      return send(res,{code:room.code,playerId:p.id,view:view(room,p.id)});
+      return send(res,{code:room.code,playerId:p.id,...viewResp(room,p.id,knownAva)});
     }
     if(url.pathname==='/api/rejoin'){
       const p=room.players.find(x=>x.id===b.playerId&&!x.isBot);
       if(!p)return send(res,{error:'对局已结束或已退出'},404);
       p.connected=true;p.lastSeen=Date.now();if(b.avatar!==undefined)p.avatar=validAvatar(b.avatar);
-      return send(res,{code:room.code,playerId:p.id,view:view(room,p.id)});
+      return send(res,{code:room.code,playerId:p.id,...viewResp(room,p.id,knownAva)});
     }
     const me=room.players.find(p=>p.id===b.playerId);
     if(url.pathname==='/api/state'){const pid=url.searchParams.get('playerId');
@@ -561,32 +563,32 @@ const server=http.createServer(async(req,res)=>{
       return send(res,{view:stripKnownAvatars(v,known),v:ver});}
     if(!me)return send(res,{error:'不在房间里'},403);
     if(url.pathname==='/api/start'){if(room.hostId!==me.id)return send(res,{error:'只有房主能开局'},403);
-      if(room.phase!=='lobby')return send(res,{error:'已开局，不能重复开局',view:view(room,me.id)},400);
-      startRound(room);return send(res,{view:view(room,me.id)});}
+      if(room.phase!=='lobby')return send(res,{error:'已开局，不能重复开局',...viewResp(room,me.id,knownAva)},400);
+      startRound(room);return send(res,viewResp(room,me.id,knownAva));}
     if(url.pathname==='/api/cut'){if(room.phase==='cut'&&room.cutter===me.seat)doCut(room,typeof b.pos==='number'?b.pos:undefined);
-      return send(res,{view:view(room,me.id)});}
-    if(url.pathname==='/api/bao'){decideBao(room,me.seat,!!b.want);return send(res,{view:view(room,me.id)});}
+      return send(res,viewResp(room,me.id,knownAva));}
+    if(url.pathname==='/api/bao'){decideBao(room,me.seat,!!b.want);return send(res,viewResp(room,me.id,knownAva));}
     if(url.pathname==='/api/play'){const r=playCards(room,me.seat,b.cardIds||[]);
-      return send(res,r.error?{error:r.error,view:view(room,me.id)}:{view:view(room,me.id)});}
+      return send(res,r.error?{error:r.error,...viewResp(room,me.id,knownAva)}:viewResp(room,me.id,knownAva));}
     if(url.pathname==='/api/pass'){const r=pass(room,me.seat);
-      return send(res,r.error?{error:r.error,view:view(room,me.id)}:{view:view(room,me.id)});}
+      return send(res,r.error?{error:r.error,...viewResp(room,me.id,knownAva)}:viewResp(room,me.id,knownAva));}
     if(url.pathname==='/api/mj'){const r=room.opts.game==='mahjong'?MJ.act(room,me.seat,b.action,typeof b.tile==='number'?b.tile:undefined):{error:'不是麻将房间'};
-      return send(res,r.error?{error:r.error,view:view(room,me.id)}:{view:view(room,me.id)});}
+      return send(res,r.error?{error:r.error,...viewResp(room,me.id,knownAva)}:viewResp(room,me.id,knownAva));}
     if(url.pathname==='/api/earlyEnd'){const r=earlyEnd(room,me.seat);
-      return send(res,r.error?{error:r.error,view:view(room,me.id)}:{view:view(room,me.id)});}
+      return send(res,r.error?{error:r.error,...viewResp(room,me.id,knownAva)}:viewResp(room,me.id,knownAva));}
     if(url.pathname==='/api/hint'){
       const target=room.trick&&room.trick.top&&room.trick.winner!==me.seat?room.trick.top:null;
       const choice=(room.tailGrab&&room.tailGrab.seat===me.seat)?tailChoice(room,me.seat)
         :room.teams?E.aiChoose(me.hand,target,aiCtx(room,me.seat)):E.aiChoose(me.hand,target,{straight:room.opts.straight,lastSplit:room.opts.lastSplit});
       return send(res,{cardIds:choice?choice.map(c=>c.id):[]});}
-    if(url.pathname==='/api/auto'){me.auto=!!b.auto;return send(res,{view:view(room,me.id)});}
+    if(url.pathname==='/api/auto'){me.auto=!!b.auto;return send(res,viewResp(room,me.id,knownAva));}
     if(url.pathname==='/api/addbot'){
       if(room.hostId!==me.id)return send(res,{error:'只有房主能加电脑'},403);
       if(room.phase!=='lobby')return send(res,{error:'已开局，电脑会自动补位'},400);
       if(room.players.length>=room.opts.players)return send(res,{error:'人数已满'},400);
       addPlayer(room,nextBotName(room),true);
       room.players.forEach((x,i)=>x.seat=i);
-      return send(res,{view:view(room,me.id)});}
+      return send(res,viewResp(room,me.id,knownAva));}
     if(url.pathname==='/api/leave'){
       // 自行退出：大厅直接移除；对局中座位转电脑托管，旧playerId作废不能再rejoin
       if(room.phase==='lobby'){
@@ -603,8 +605,8 @@ const server=http.createServer(async(req,res)=>{
       return send(res,{ok:true});}
     if(url.pathname==='/api/next'){
       if(room.phase==='settled'&&room.opts.rounds>0&&room.round>=room.opts.rounds)
-        return send(res,{error:`已打满${room.opts.rounds}局`,view:view(room,me.id)});
-      if(room.phase==='settled')startRound(room);return send(res,{view:view(room,me.id)});}
+        return send(res,{error:`已打满${room.opts.rounds}局`,...viewResp(room,me.id,knownAva)});
+      if(room.phase==='settled')startRound(room);return send(res,viewResp(room,me.id,knownAva));}
     return send(res,{error:'未知接口'},404);
   }
   // 静态文件
