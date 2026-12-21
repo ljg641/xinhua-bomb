@@ -99,7 +99,9 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 .mini .jcorner{font-size:calc(var(--pw,28px)*.36)}
 .jcorner span{display:block}
 .jart{position:absolute;right:4%;bottom:7%;width:72%;height:auto;z-index:1;pointer-events:none}
-.mini .jart{width:66%;bottom:5%}
+.mini{position:relative}
+.mini .jart{width:58%;bottom:5%}
+.pcard .jart{width:62%}
 .mingflip .front.joker.big{color:#c0392b}.mingflip .front.joker.small{color:#222}
 .mingflip .jcorner{font-size:21px;position:absolute;left:5px;top:5px;text-align:left}
 .mingflip .jart{width:52px;right:6px;bottom:12px}
@@ -331,7 +333,7 @@ const cardName=c=>c.rank===16?(jokerKind(c)==='small'?'小王':'大王'):c.suit+
 function jokerArt(kind){const main=kind==='big'?'#d4af37':'#9aa5ad',dark=kind==='big'?'#c0392b':'#333',gem=kind==='big'?'#c0392b':'#5b7a8c';
   return `<svg class="jart" viewBox="0 0 48 38" aria-hidden="true"><path d="M5 31 L9 12 L18 22 L24 6 L30 22 L39 12 L43 31 Z" fill="${main}" stroke="${dark}" stroke-width="1.6" stroke-linejoin="round"/><circle cx="9" cy="10" r="3" fill="${gem}"/><circle cx="24" cy="5" r="3.4" fill="${gem}"/><circle cx="39" cy="10" r="3" fill="${gem}"/><rect x="5" y="31" width="38" height="4" rx="2" fill="${dark}"/><circle cx="24" cy="24" r="3" fill="${gem}"/></svg>`;}
 function cardFace(c){if(c.rank!==16)return `${label(c.rank)}<br>${c.suit}`;
-  const k=jokerKind(c);return `<span class="jcorner"><span>${k==='big'?'大':'小'}</span><span>王</span></span>${jokerArt(k)}`;}
+  const k=jokerKind(c);return `<span class="jcorner"><span>${k==='big'?'大':'小'}</span><span>王</span></span>`;}
 const cardCls=c=>c.rank===16?`joker ${jokerKind(c)}`:((c.suit==='♥'||c.suit==='♦')?'red':'');
 
 async function api(path,data){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
