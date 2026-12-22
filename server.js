@@ -76,12 +76,45 @@ function pgError(payload){let off=0;const f={};
 function pgMsg(type,payload){const b=Buffer.alloc(5+payload.length);
   b[0]=type.charCodeAt(0);b.writeInt32BE(payload.length+4,1);payload.copy(b,5);return b;}
 const pgCstr=s=>Buffer.from(String(s)+'\0');
+function parsePgConn(connStr){
+  // 容错解析：密码含未编码特殊字符（@ # ? / 等）时new URL会把主机/密码截错导致认证失败；
+  // 以最后一个@分隔userinfo与主机，密码原样保留（已编码的%XX正常解码）。
+  const s=String(connStr||'').trim().replace(/^["']|["']$/g,'');
+  const dec=v=>{try{return decodeURIComponent(v);}catch(e){return v;}};
+  const schemeEnd=s.indexOf('://');const rest=schemeEnd>=0?s.slice(schemeEnd+3):s;
+  const at=rest.lastIndexOf('@');
+  if(at<0){const u=new URL(s);return{user:dec(u.username||''),password:dec(u.password||''),
+    host:u.hostname,port:+u.port||5432,database:dec((u.pathname||'').slice(1)),
+    sslmode:(u.searchParams.get('sslmode')||'').toLowerCase()};}
+  const userinfo=rest.slice(0,at);let hostpart=rest.slice(at+1);
+  const colon=userinfo.indexOf(':');
+  const user=dec(colon>=0?userinfo.slice(0,colon):userinfo);
+  const password=dec(colon>=0?userinfo.slice(colon+1):'');
+  let query='';const q=hostpart.indexOf('?');
+  if(q>=0){query=hostpart.slice(q+1);hostpart=hostpart.slice(0,q);}
+  let database='';const slash=hostpart.indexOf('/');
+  if(slash>=0){database=dec(hostpart.slice(slash+1));hostpart=hostpart.slice(0,slash);}
+  let host=hostpart,port=5432;
+  if(hostpart.startsWith('[')){const e=hostpart.indexOf(']');host=hostpart.slice(1,e);
+    if(hostpart[e+1]===':')port=+hostpart.slice(e+2)||5432;}
+  else{const c=hostpart.lastIndexOf(':');
+    if(c>0&&/^\d+$/.test(hostpart.slice(c+1))){host=hostpart.slice(0,c);port=+hostpart.slice(c+1);}}
+  const sslmode=(new URLSearchParams(query).get('sslmode')||'').toLowerCase();
+  return{user,password,host,port,database,sslmode};}
 class PgClient{
-  constructor(connStr){const u=new URL(connStr);
-    this.user=decodeURIComponent(u.username||'');this.password=decodeURIComponent(u.password||'');
-    this.database=decodeURIComponent((u.pathname||'').slice(1))||this.user;
-    this.host=u.hostname;this.port=+u.port||5432;
-    this.sslmode=(u.searchParams.get('sslmode')||'').toLowerCase();
+  constructor(connStr){const c=parsePgConn(connStr);
+    this.user=c.user;this.password=c.password;
+    this.database=c.database||this.user;
+    this.host=c.host;this.port=c.port;
+    this.sslmode=c.sslmode;
+    // 脱敏诊断（不含密码/项目ref原文）：定位连接串格式问题用
+    this.diag={hostKind:/pooler\.supabase\.com$/.test(this.host)?'supabase-pooler'
+        :/^db\..*\.supabase\.co$/.test(this.host)?'supabase-direct'
+        :/supabase/.test(this.host)?'supabase-other':'other',
+      port:this.port,userPrefix:this.user.split('.')[0],userHasRef:this.user.includes('.'),
+      passLen:this.password.length,passHasSpecial:/[^A-Za-z0-9]/.test(this.password),
+      passIsPlaceholder:/YOUR-PASSWORD/i.test(this.password),
+      database:this.database,sslmode:this.sslmode||'(none)'};
     const local=['localhost','127.0.0.1','::1'].includes(this.host);
     this.ssl=this.sslmode==='disable'?false:(this.sslmode?true:!local);
     this.sock=null;this.buf=Buffer.alloc(0);this.handler=null;
@@ -196,14 +229,18 @@ class PgClient{
 }
 const accountDbUrl=process.env.DATABASE_URL||'';
 const accountStore={mode:accountDbUrl?'postgres':'memory',
-  accounts:new Map(),sessions:new Map(),pg:null,initPromise:null,
+  accounts:new Map(),sessions:new Map(),pg:null,initPromise:null,lastDbError:null,
+  noteDbError(e){this.lastDbError={at:new Date().toISOString(),
+    code:e.code||'',pgCode:e.pgCode||'',message:String(e.message||e).slice(0,200)};
+    console.error('数据库连接失败',JSON.stringify(this.pg?this.pg.diag:{}),
+      this.lastDbError.code,this.lastDbError.pgCode,this.lastDbError.message);},
   async init(){if(this.mode==='memory')return;
     if(!this.initPromise){this.pg=this.pg||new PgClient(accountDbUrl);
       this.initPromise=(async()=>{
         await this.pg.query('CREATE TABLE IF NOT EXISTS xhb_accounts(username_key TEXT PRIMARY KEY,username TEXT NOT NULL,pass_hash TEXT NOT NULL,total_score BIGINT NOT NULL DEFAULT 0,games INTEGER NOT NULL DEFAULT 0,wins INTEGER NOT NULL DEFAULT 0,losses INTEGER NOT NULL DEFAULT 0,created_at TIMESTAMPTZ NOT NULL DEFAULT now(),updated_at TIMESTAMPTZ NOT NULL DEFAULT now())');
         await this.pg.query('CREATE TABLE IF NOT EXISTS xhb_sessions(token_hash TEXT PRIMARY KEY,username_key TEXT NOT NULL REFERENCES xhb_accounts(username_key) ON DELETE CASCADE,expires_at TIMESTAMPTZ NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now())');
         await this.pg.query('DELETE FROM xhb_sessions WHERE expires_at<=now()');
-      })().catch(e=>{this.initPromise=null;throw e;});}
+      })().catch(e=>{this.initPromise=null;this.noteDbError(e);throw e;});}
     return this.initPromise;},
   rowToAccount(r){return r?{key:r.username_key,username:r.username,passHash:r.pass_hash,
     totalScore:+r.total_score||0,games:+r.games||0,wins:+r.wins||0,losses:+r.losses||0}:null;},
@@ -299,6 +336,15 @@ function maybeQueueMahjongAccountResults(room){
 // 账号接口：注册/登录/查我/退出。游客不带token照常玩，服装owner解锁与账号无关、保留原样
 async function handleAccountApi(res,url,b){
   try{
+    if(url.pathname==='/api/account/health'){
+      // 脱敏诊断：只报连接串形状与最近错误，不暴露密码/项目ref
+      let db='memory';
+      if(accountStore.mode==='postgres'){
+        try{await accountStore.init();db='ok';accountStore.lastDbError=null;}
+        catch(e){db='error';}}
+      return send(res,{ok:db!=='error',mode:accountStore.mode,db,
+        diag:accountStore.pg?accountStore.pg.diag:null,
+        lastError:accountStore.lastDbError});}
     if(url.pathname==='/api/account/register'){
       const username=cleanUsername(b.username);
       if(!username)return send(res,{error:'账号要2-20个字，不能有空格'},400);
@@ -326,7 +372,8 @@ async function handleAccountApi(res,url,b){
       if(t&&typeof t==='string')await accountStore.deleteSession(tokenHashOf(t));
       return send(res,{ok:true});}
     return send(res,{error:'未知接口'},404);
-  }catch(e){console.error('账号接口失败',url.pathname,e.pgCode||'',e.code||'',e.message);
+  }catch(e){accountStore.noteDbError(e);
+    console.error('账号接口失败',url.pathname,e.pgCode||'',e.code||'',e.message);
     return send(res,{error:'账号服务暂不可用，稍后再试'},503);}
 }
 
@@ -1071,4 +1118,4 @@ const server=http.createServer(async(req,res)=>{
 });
 server.keepAliveTimeout=65000;server.headersTimeout=66000;
 if(require.main===module)server.listen(PORT,()=>console.log('新化炸弹 listening on',PORT));
-module.exports={server,rooms,newRoom,addPlayer,addSpectator,specList,fillBots,startRound,tryStartReady,doCut,decideBao,playCards,pass,tickRoom,view,sanitizeOpts,aiCtx,settle,earlyEndInfo,earlyEnd,tailChoice,accountStore,flushAccountWrites,maybeQueueMahjongAccountResults};
+module.exports={server,rooms,newRoom,addPlayer,addSpectator,specList,fillBots,startRound,tryStartReady,doCut,decideBao,playCards,pass,tickRoom,view,sanitizeOpts,aiCtx,settle,earlyEndInfo,earlyEnd,tailChoice,accountStore,flushAccountWrites,maybeQueueMahjongAccountResults,parsePgConn};
