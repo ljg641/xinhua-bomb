@@ -1513,8 +1513,38 @@ body.layoutEdit .seat{min-height:82px}
 @media(max-width:760px){.readyTitle{font-size:16px;letter-spacing:5px}.readySeats{gap:9px;padding:4px 2.6% 2px}
  .readyName2{font-size:13px}.readyInvite{font-size:12.5px;padding:7px 14px}.readyBtn{font-size:14px;padding:8px 28px}}
 /* 大厅左大角色特写+右2×2模版卡（照旧预览版式）：无换角色按钮/角色标签/服装钮，服装走底部导航 */
-#hallChar{width:30%}
-#hallChar .pedestal{margin-bottom:2px}
+#hallChar{width:30%;--charSink:0px}
+#hallCharImg{aspect-ratio:630/840;height:104%;bottom:-2%}
+/* ===== 准备界面精致版（2026-12-22）：与大厅同风格蓝天绿桌+金边+奶油面板，角色近景特写卡 ===== */
+#readyScreen{background:#7cc7f2 url('/table-bg.webp?v=20261222') center/cover no-repeat}
+.readyTop{padding:10px 18px 2px}
+.readyRoom{background:linear-gradient(180deg,#fff8e2,#ffe9b8);border:1.5px solid #e8b94a;color:#6b4200;font-size:13px;font-weight:900;padding:5px 16px;border-radius:999px;box-shadow:0 3px 8px rgba(6,52,72,.35)}
+.readyTitle{color:#ffb03a;font-size:24px;font-weight:900;letter-spacing:6px;text-shadow:0 2px 0 #8a3d00,0 4px 10px rgba(6,52,72,.55)}
+.readyExit{background:linear-gradient(180deg,#ff8a5c,#e85d1f);border:2px solid #ffd9a8;color:#fff;font-size:14px;font-weight:900;padding:6px 24px;border-radius:999px;box-shadow:0 4px 0 #b35408}
+.readySeats{padding:8px 3.4% 6px;gap:16px}
+.readyCard{border:2.5px solid #f3c94f;border-radius:18px;background:linear-gradient(180deg,#fffdf4,#fff3d6);
+ box-shadow:0 12px 26px rgba(6,52,72,.5),inset 0 0 0 2px rgba(255,255,255,.7)}
+.readySeat .readyCharSlot,.readySeat:nth-child(n) .readyCharSlot{background:radial-gradient(90% 70% at 50% 26%,rgba(255,255,255,.95),rgba(190,230,250,.55) 55%,rgba(140,210,240,.25))!important;border-radius:15px 15px 0 0}
+.readySeat.empty .readyCard{border-style:dashed;border-color:rgba(243,201,79,.75);background:rgba(255,248,226,.55)}
+.readyEmptyPlus{color:rgba(160,110,20,.45);font-size:56px;font-weight:900}
+.readyCharSlot img{height:205%!important;bottom:-102%!important;filter:drop-shadow(0 8px 10px rgba(6,52,72,.35))}
+.readySeat .readyHost{left:9px;top:9px;background:linear-gradient(180deg,#ffb03a,#f07818);border:1.5px solid #ffe1a8;color:#fff;font-size:11px;font-weight:900;padding:2px 11px;border-radius:999px;box-shadow:0 3px 6px rgba(6,52,72,.4)}
+.readyInfo{position:relative;background:linear-gradient(180deg,#fff8e2,#ffe9b8);border-top:2px solid #e8b94a;padding:7px 12px 8px;border-radius:0 0 15px 15px}
+.readyName2{color:#6b4200;font-size:14px;font-weight:900}
+.readyOutfit{display:inline;color:#a8761a;font-size:11.5px;font-weight:800}
+.readyLine2{margin-top:2px}
+.readyBar{display:none}
+.readyState2{font-size:12.5px;font-weight:900}
+.readyState2.ok{color:#159947}.readyState2.no{color:#d97706}.readyState2.wait{color:#8a6d3b}
+.readyBottom{padding:4px 18px 12px;gap:10px}
+.readyRules{background:rgba(255,248,226,.85);border:1.5px solid #e8b94a;color:#6b4200;font-size:12px;font-weight:900;padding:5px 14px;border-radius:999px}
+.readyHint{color:#fff;font-size:13px;font-weight:900;text-shadow:0 1px 4px rgba(6,52,72,.7)}
+.readyInvite{background:linear-gradient(180deg,#5db9f5,#1d84d6);border:2px solid #cdeeff;color:#fff;font-size:14px;font-weight:900;padding:8px 22px;border-radius:999px;box-shadow:0 4px 0 #14639e}
+.readyBtn{background:linear-gradient(180deg,#ff9a3c,#f06a12);border:2px solid #ffd94d;color:#fff;font-size:17px;font-weight:900;letter-spacing:4px;padding:9px 44px;border-radius:999px;box-shadow:0 5px 0 #b35408,0 10px 20px rgba(6,52,72,.4)}
+.readyBtn.cancel{background:linear-gradient(180deg,#3ecf6e,#159947);border-color:#d8ffd8;box-shadow:0 5px 0 #0d6b30}
+.readyBtn:disabled{background:rgba(255,255,255,.5);border-color:#e8b94a;color:#8a6d3b;box-shadow:none}
+@media(max-width:760px){.readyTitle{font-size:17px;letter-spacing:4px}.readySeats{gap:10px;padding:6px 2.6% 4px}
+ .readyName2{font-size:12.5px}.readyInvite{font-size:13px;padding:7px 14px}.readyBtn{font-size:15px;padding:8px 28px}}
 </style></head><body><script>fitApp();setTimeout(fitApp,60);setTimeout(fitApp,400);</script>
 <div id="lobby">
   <div id="hallTop">
@@ -1535,8 +1565,7 @@ body.layoutEdit .seat{min-height:82px}
 
   <section id="hallScreen" class="screen on">
     <div id="hallChar">
-      <div class="charStage"><img id="hallCharImg" src="/char-f-gown.webp?v=20261222f" alt="角色特写"></div>
-      <div class="pedestal"></div>
+      <div class="charStage"><img id="hallCharImg" src="/hall-closeup.webp?v=20261222g" alt="角色近景特写"></div>
     </div>
     <div id="modules">
       <button class="module bomb" type="button" onclick="showScreen('bombScreen')">
@@ -1910,7 +1939,7 @@ function applyGeo(el,c,o){if(!el)return;
   const g=charGeo(c,o,zoom);el.style.height=g.h+'%';el.style.bottom=g.bottom+'%';}
 function showStaticChar(img,c,o){if(!img)return;
   img.src=charSrc(c,o);applyGeo(img,c,o);img.style.opacity='1';}
-function showChar(){showStaticChar($('hallCharImg'),'f','gown');} // 大厅左侧只留女华丽礼服角色特写，无标签/换角色按钮，服装走底部导航
+function showChar(){const img=$('hallCharImg');if(img){img.src='/hall-closeup.webp?v=20261222g';img.style.height='104%';img.style.bottom='-2%';img.style.opacity='1';}} // 大厅左侧只留女华丽礼服上半身近景特写（头到腰），不要全身图
 async function syncChar(){if(S.code&&S.view&&S.view.phase==='lobby'&&!S.spectator)
   await act('/api/character',{character:myChar,outfit:myOutfit,owner:ownerKey()});}
 async function toggleChar(){myChar=myChar==='m'?'f':'m';

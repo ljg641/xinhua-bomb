@@ -1028,7 +1028,7 @@ const server=http.createServer(async(req,res)=>{
   const pubRoot=path.join(__dirname,'public');
   let fp=path.join(pubRoot,'.'+rel);
   if(!(fp.startsWith(pubRoot+path.sep)&&fs.existsSync(fp)&&fs.statSync(fp).isFile())){
-    const FLAT_OK=new Set(['index.html','voice.js','mjtiles.js','cards.webp','table-bg.webp','char-f.webp','char-m.webp',...['f','m'].flatMap(g=>OUTFITS.flatMap(o=>[`char-${g}-${o}.webp`,`entr-${g}-${o}.webp`])),'lobby-bgm.mp3','table-bgm.mp3','sw.js','manifest.json','icon.svg','icon-192.png','icon-512.png','apple-touch-icon.png',
+    const FLAT_OK=new Set(['index.html','voice.js','mjtiles.js','cards.webp','table-bg.webp','hall-closeup.webp','char-f.webp','char-m.webp',...['f','m'].flatMap(g=>OUTFITS.flatMap(o=>[`char-${g}-${o}.webp`,`entr-${g}-${o}.webp`])),'lobby-bgm.mp3','table-bgm.mp3','sw.js','manifest.json','icon.svg','icon-192.png','icon-512.png','apple-touch-icon.png',
       'splash-1179x2556.png','splash-1290x2796.png','splash-2556x1179.png','splash-2796x1290.png']);
     const baseName=path.basename(rel);
     fp=(rel==='/'+baseName&&FLAT_OK.has(baseName))?path.join(__dirname,baseName):null;
