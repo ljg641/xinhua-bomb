@@ -59,9 +59,9 @@ function classify(cards,opts={}){
   if(n===1) return {type:'single',rank:cards[0].rank,len:1,count:1};
   return null;
 }
-// 同点4/5张的双重牌型：既是炸弹，也可当三带一（4张）/三带一对（5张）出。
-// 所有点数都适用（5个5、5个K、5个2……），王同理。classify默认取炸弹，
-// 跟三张时/从更大炸弹里拆出5张领出时由choosePlayType改判三张。
+// 同点4/5张的候选牌型：本身是炸弹；只有从手里更大的同点炸弹拆出时，
+// 才可改判三带一（4张）/三带一对（5张）。整组4/5张同点一律优先炸弹，
+// 跟三带时也不能降级成三带。classify默认取炸弹，拆出场景由choosePlayType改判。
 function classifyVariants(cards,opts={}){
   const primary=classify(cards,opts); if(!primary)return [];
   const out=[primary],n=cards.length;
@@ -85,18 +85,21 @@ function splitBombRanks(hand,cards){
 function splitAllowed(hand,cards,type,opts={}){
   return true;
 }
-// 按局面选牌型：跟三张且三带版管得上就按三张出（不算炸弹、不算喜）；
-// 三带版管不上但炸弹版管得上则按炸弹出；领出时从更大炸弹拆出的4/5张按三张出，
-// 整组炸弹领出仍按炸弹出。
+// 按局面选牌型：整组4/5张同点默认按炸弹出（跟三带也不能自动降级三带）；
+// 只有从更大炸弹拆出的4/5张才自动按三张出（不算炸弹、不算喜）。
+// 玩家点「拆炸」按钮明确选三带时 opts.splitType='triple'，整组4/5张也按三带判（不算喜）；
+// 不点拆炸不传splitType，永远整组炸弹。
 function choosePlayType(hand,cards,target,opts={}){
   const variants=classifyVariants(cards,opts); if(!variants.length)return null;
   const triple=variants.find(v=>v.type==='triple'&&v.splitTriple);
+  if(opts.splitType==='triple'&&triple)return triple;
+  const splitTriple=triple&&splitBombRanks(hand,cards).length?triple:null;
   if(target){
-    if(triple&&target.type==='triple'&&beats(triple,target))return triple;
-    const ok=variants.filter(v=>beats(v,target)&&splitAllowed(hand,cards,v,opts));
+    if(splitTriple&&target.type==='triple'&&beats(splitTriple,target))return splitTriple;
+    const ok=variants.filter(v=>(v!==triple||splitTriple)&&beats(v,target)&&splitAllowed(hand,cards,v,opts));
     return ok.find(v=>v.type!=='bomb')||ok[0]||variants[0];
   }
-  if(triple&&splitBombRanks(hand,cards).length)return triple;
+  if(splitTriple)return splitTriple;
   return variants[0];
 }
 function beats(a,b){ // a能否管b
@@ -163,7 +166,7 @@ function candidates(hand,opts={}){
       const bombPair=RANKS.find(x=>x!==r&&(g.get(x)||[]).length>=4);
       if(bombPair)out.push([...cs.slice(0,3),...(g.get(bombPair)||[]).slice(0,2)]); // 拆炸作对子带牌
     }
-    if(cs.length>=4){out.push(cs.slice()); // 炸弹整组（4/5张同时生成三带一/三带一对版）
+    if(cs.length>=4){out.push(cs.slice()); // 炸弹整组（整组4/5张只按炸弹，不生成三带版）
       if(cs.length>=5)out.push(cs.slice(0,4)); // 拆出三带一（4张同点）
       if(cs.length>=6)out.push(cs.slice(0,5)); // 从大炸拆出三带一对（5张同点）
       out.push(cs.slice(0,2));} // 拆炸出对（随心拆，评分会重罚避免浪费）
@@ -188,7 +191,8 @@ function candidates(hand,opts={}){
   // 去重并判定
   const seen=new Set(),res=[];
   for(const cs of out){const base=cs.map(c=>c.id).sort((a,b)=>a-b).join(',');
-    for(const t of classifyVariants(cs,opts)){const key=base+'|'+t.type;if(seen.has(key))continue;seen.add(key);
+    for(const t of classifyVariants(cs,opts)){if(t.splitTriple&&!splitBombRanks(hand,cs).length)continue; // 整组炸弹不降级三带，拆出的才有三带版
+      const key=base+'|'+t.type;if(seen.has(key))continue;seen.add(key);
       res.push({cards:cs,...t});}}
   return res;
 }
@@ -229,7 +233,7 @@ function playCost(hand,cand,ctx={}){
   cost+=cand.rank*0.6;                       // 用越大的牌越贵
   if(cand.type==='bomb')cost+=60+cand.count*6; // 炸弹很贵
   if(splitsBomb(hand,cand.cards))cost+=45;   // 拆炸重罚
-  if(cand.splitTriple)cost+=50;              // 整组炸弹当三带出=浪费炸弹，AI不主动这样领出
+  if(cand.splitTriple)cost+=50;              // 拆大炸当三带出代价高，AI不主动这样出
   const g=groupByRank(hand),used=new Map();
   for(const c of cand.cards)used.set(c.rank,(used.get(c.rank)||0)+1);
   for(const [r,k] of used){const total=(g.get(r)||[]).length;

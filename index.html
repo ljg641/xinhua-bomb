@@ -915,8 +915,6 @@ body.ingame{background:#06382a}
 #sideBtns button{font-size:15px}
 #sideBtns button .ic{font-size:15px;line-height:1}
 #sideBtns button.on{background:rgba(184,134,11,.95);border-color:#ffd700;color:#fff}
-#sideBtns #autoBtn{width:46px;border-radius:19px;font-size:10px;font-weight:800}
-#autoTag,#mjAutoTag{display:none;background:rgba(184,134,11,.95);color:#fff;border:1px solid #ffd700;border-radius:999px;padding:1px 10px;font-size:12px;font-weight:900;white-space:nowrap}
 .seat .nameplate{border-width:1.5px;padding:1px 8px;line-height:15px}
 .seat .npName{font-size:11px}
 .seat .npCnt{font-weight:900;color:#ffe873;margin-left:4px;font-variant-numeric:tabular-nums}
@@ -962,11 +960,19 @@ body.ingame{background:#06382a}
 #watermark #turnHint.mine{color:rgba(255,231,115,.6);font-size:15px;text-shadow:none}
 #watermark #msg{position:static;max-width:none;min-height:16px;line-height:16px;text-align:center;font-size:12px;font-weight:600;color:rgba(255,231,115,.55);white-space:normal;overflow:visible}
 /* 大按钮照参考:不要紫/提示绿/出牌橙(字仍叫不要) */
-#controls{height:56px;gap:18px}
+#controls{height:56px;gap:18px;position:relative}
 #controls .actBtn{width:138px;height:48px;padding:0;border-radius:24px;font-size:21px;font-weight:900;letter-spacing:4px;color:#fff;border:1px solid rgba(255,255,255,.35);box-shadow:0 5px 14px rgba(0,0,0,.4),inset 0 2px 2px rgba(255,255,255,.45),inset 0 -3px 6px rgba(0,0,0,.25);text-shadow:0 1px 3px rgba(0,0,0,.45);cursor:pointer}
 #controls .actPass{background:linear-gradient(180deg,#7b6cf0,#4a3ecf)}
 #controls .actHint{background:linear-gradient(180deg,#2fbf71,#0e8a4c)}
 #controls .actPlay{background:linear-gradient(180deg,#f0a63c,#d97a16)}
+#controls .actSplit{background:linear-gradient(180deg,#e84a6f,#b81f45)}
+#controls .actSplit.on{box-shadow:0 0 0 3px #ffd700,0 5px 14px rgba(0,0,0,.4),inset 0 2px 2px rgba(255,255,255,.45)}
+#splitMenu{display:none;position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);z-index:90;background:linear-gradient(180deg,#fff8e6,#ffe9bd);border:2px solid #e8b94a;border-radius:16px;padding:10px 12px;box-shadow:0 10px 28px rgba(0,0,0,.45);text-align:center;max-width:94vw}
+#splitMenu .smTitle{font-size:14px;font-weight:900;color:#7a3b00;margin-bottom:8px;white-space:nowrap}
+#splitMenu .smRow{display:flex;gap:7px;justify-content:center;flex-wrap:nowrap}
+#splitMenu button{padding:8px 13px;font-size:15px;font-weight:900;border-radius:999px;border:1px solid rgba(255,255,255,.4);color:#fff;background:linear-gradient(180deg,#e84a6f,#b81f45);box-shadow:0 3px 8px rgba(0,0,0,.3);cursor:pointer;white-space:nowrap}
+#splitMenu button.smBomb{background:linear-gradient(180deg,#f0a63c,#d97a16)}
+#splitMenu button:active{transform:translateY(1px)}
 #controls .actBtn:active{transform:translateY(2px);box-shadow:0 2px 8px rgba(0,0,0,.4),inset 0 2px 2px rgba(255,255,255,.35)}
 #controls .actBtn:disabled{opacity:.55}
 .bombtag{line-height:18px;font-size:12px;font-weight:800;text-shadow:0 1px 2px rgba(0,0,0,.45);border-radius:0 0 6px 6px}
@@ -1033,8 +1039,7 @@ body.layoutEdit #sideBtns{outline-offset:4px}
 #hand{justify-content:center}
 #sideBtns{position:fixed;right:6px;bottom:6px;top:auto;transform:none;z-index:30;gap:5px}
 #sideBtns button{width:34px;height:34px}
-#sideBtns #autoBtn{width:42px;height:34px}
-@media(max-height:360px){#handwrap{padding-right:40px}#sideBtns{gap:4px}#sideBtns button{width:30px;height:30px}#sideBtns #autoBtn{width:38px;height:30px}}
+@media(max-height:360px){#handwrap{padding-right:40px}#sideBtns{gap:4px}#sideBtns button{width:30px;height:30px}}
 /* 名牌两行紧凑版（2026-12-22）：第一行名字一行小字（太长省略），第二行余牌+王同一行；宽度适中不竖长 */
 .seat .nameplate{display:inline-block;width:max-content;min-width:46px;max-width:72px;box-sizing:border-box;white-space:nowrap;text-align:center;padding:2px 6px;border-width:1px;line-height:13px}
 .seat .npName{display:block;font-size:10px;line-height:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60px}
@@ -1145,7 +1150,7 @@ body.layoutEdit #sideBtns{outline-offset:4px}
 body.layoutEdit .seat{min-height:82px}
 
 /* ===== 准备界面（2026-12-22）：角色位先空白，只留金色圆台/空位框，不上角色图/剪影 =====
-   以后角色系统往 .readyCharSlot（全身）/ .charSlot（打牌小露）里放角色 */
+   以后角色系统往 .readyCharSlot（全身）里放角色 */
 #readyScreen{display:none;position:absolute;inset:0;z-index:60;flex-direction:column;
  background:#0a6b4f url('/table-bg.webp?v=20261222chromahard') center/cover no-repeat;overflow:hidden}
 #readyScreen.on{display:flex}
@@ -1203,11 +1208,6 @@ body.layoutEdit .seat{min-height:82px}
  .readyBtn{font-size:19px;padding:8px 36px 10px}.readyRules{font-size:11px;padding:5px 10px}
  .readyRoom{font-size:12px;padding:5px 12px}.readyTitle{font-size:19px;padding:3px 24px 5px}
  .readyExit{font-size:13px;padding:5px 16px}.readyBottom{gap:10px}}
-/* 打牌界面角色小露：头像后探头+上半身，底层+不吃点击，绝不挡牌不挡按钮 */
-.seat .charSlot{position:absolute;left:50%;top:-40px;width:46px;height:58px;transform:translateX(-50%);
- z-index:-1;pointer-events:none;overflow:hidden}
-.seat .charSlot img{width:46px;height:auto;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
-#seat2 .charSlot{top:-26px} /* 对家靠顶，少探一点防顶出屏 */
 /* 准备界面角色全身站圆台 */
 .readyCharSlot img{position:absolute;left:50%;bottom:0;transform:translateX(-50%);height:100%;max-width:100%;
  object-fit:contain;object-position:bottom center;filter:drop-shadow(0 4px 6px rgba(0,40,30,.4));pointer-events:none}
@@ -1311,7 +1311,6 @@ body.layoutEdit .seat{min-height:82px}
 .charStage{overflow:hidden;border-radius:min(22px,calc(3.6*var(--u)))}
 #hallChar .charStage{border:2px solid rgba(255,233,168,.85);box-shadow:0 10px 24px rgba(6,52,72,.45),inset 0 0 0 2px rgba(255,255,255,.25)}
 .readyCharSlot{overflow:hidden;border-radius:16px}
-.seat .charSlot img{filter:drop-shadow(0 0 5px rgba(255,205,60,.85)) drop-shadow(0 2px 3px rgba(0,0,0,.35))}
 #outfitScreen{overflow:hidden;padding:min(10px,calc(1.6*var(--u))) 2px}
 #outfitScreen.on{display:flex;gap:min(16px,calc(2.6*var(--u)));align-items:stretch}
 #wardStage{flex:none;width:34%;display:flex;flex-direction:column;align-items:center;min-height:0}
@@ -1370,8 +1369,6 @@ body.layoutEdit .seat{min-height:82px}
 .charStage img,.readyCharSlot img,#wardStageBox img{z-index:1}
 #hallCharImg,.readyCharSlot img{filter:drop-shadow(0 5px 7px rgba(0,40,30,.35))}
 #wardStageBox{overflow:hidden}
-.seat .charSlot{width:52px;height:62px;top:-46px}
-.seat .charSlot img{width:74px;max-width:none;margin-left:-11px}
 .readySeats{padding:2px 3% 0;gap:1.5%}
 .readySeat{max-width:24%}
 .readyWho{gap:4px;width:100%;justify-content:center}
@@ -1457,17 +1454,23 @@ body.layoutEdit .seat{min-height:82px}
 @media(max-height:360px){.readyTitle{font-size:21px}.readyTop{padding:6px 14px 2px}
  .readyName2{font-size:14px}.readyInfo{padding:4px 10px 6px}.readyBottom{padding:5px 14px 8px}}
 
-/* ===== 计分表缩小版（2026-12-22，按批准预览约202×124）：小奶油面板+橙表头+绿底栏，不放大 ===== */
-#scoreTable{width:202px;min-width:0;max-width:202px;opacity:1;z-index:5;
- background:linear-gradient(180deg,#fff8e2,#ffedb8);border:2px solid #e8a33d;border-radius:10px;
- box-shadow:0 4px 12px rgba(60,35,0,.35);overflow:hidden;font-size:12.5px;color:#5a3a00}
-#scoreTable table{width:100%}
-#scoreTable th{background:linear-gradient(180deg,#ffb03a,#f07818);color:#fff;font-size:12px;font-weight:900;
- letter-spacing:1px;padding:2px 6px;line-height:17px;border:none;text-align:center;white-space:nowrap}
-#scoreTable th.nm{text-align:left}
-#scoreTable td{padding:1px 6px;line-height:17px;color:#4a3200;text-align:center;
- border:none;border-top:1px solid rgba(232,163,61,.35);background:transparent}
-#scoreTable td.nm{text-align:left;font-weight:700;max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* ===== 计分表再缩小版（2026-12-22，左上角136宽，不挡上家头像）：小奶油面板+橙表头+绿底栏 ===== */
+#scoreTable{left:4px;top:4px;width:136px;min-width:0;max-width:136px;opacity:1;z-index:5;
+ background:linear-gradient(180deg,#fff8e2,#ffedb8);border:2px solid #e8a33d;border-radius:8px;
+ box-shadow:0 3px 9px rgba(60,35,0,.35);overflow:hidden;font-size:10px;color:#5a3a00}
+#scoreTable table{width:100%;table-layout:fixed;border-collapse:collapse}
+#scoreTable table.score4 th:nth-child(1),#scoreTable table.score4 td:nth-child(1){width:42%}
+#scoreTable table.score4 th:nth-child(2),#scoreTable table.score4 td:nth-child(2){width:22%}
+#scoreTable table.score4 th:nth-child(3),#scoreTable table.score4 td:nth-child(3),
+#scoreTable table.score4 th:nth-child(4),#scoreTable table.score4 td:nth-child(4){width:18%}
+#scoreTable table.score2 th:nth-child(1),#scoreTable table.score2 td:nth-child(1){width:58%}
+#scoreTable table.score2 th:nth-child(2),#scoreTable table.score2 td:nth-child(2){width:42%}
+#scoreTable th{background:linear-gradient(180deg,#ffb03a,#f07818);color:#fff;font-size:9.5px;font-weight:900;
+ letter-spacing:0;padding:0 2px;line-height:13px;border:none;text-align:center;white-space:nowrap;overflow:hidden}
+#scoreTable th.nm{text-align:left;padding-left:5px}
+#scoreTable td{padding:0 2px;line-height:12.5px;color:#4a3200;text-align:center;
+ border:none;border-top:1px solid rgba(232,163,61,.35);background:transparent;white-space:nowrap;overflow:hidden}
+#scoreTable td.nm{text-align:left;font-weight:700;padding-left:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #scoreTable tr:nth-child(even) td{background:rgba(232,163,61,.08)}
 #scoreTable tr.myteam td,#scoreTable tr.me td{background:rgba(255,201,60,.32)}
 #scoreTable td.settle{font-weight:800;color:#333}
@@ -1475,10 +1478,10 @@ body.layoutEdit .seat{min-height:82px}
 #scoreTable td.cap,#scoreTable td.xi{color:#d92c1e;font-weight:800}
 #scoreTable td.zero{color:rgba(90,58,0,.42);font-weight:600}
 #scoreTable .teamLine{background:linear-gradient(180deg,#2fbf71,#159947);color:#fff;font-weight:900;
- font-size:12.5px;line-height:19px;padding:1px 4px;text-align:center;letter-spacing:.5px;cursor:pointer}
-@media(max-width:760px){#scoreTable{width:176px;max-width:176px;font-size:11.5px}
- #scoreTable th{font-size:11px;line-height:15px}#scoreTable td{line-height:15px}
- #scoreTable .teamLine{font-size:11.5px;line-height:17px}}
+ font-size:10px;line-height:14px;padding:0 2px;text-align:center;letter-spacing:.5px;cursor:pointer}
+@media(max-width:760px){#scoreTable{width:124px;max-width:124px;font-size:9.5px}
+ #scoreTable th{font-size:9px;line-height:12px}#scoreTable td{line-height:11.5px}
+ #scoreTable .teamLine{font-size:9.5px;line-height:13px}}
 /* ===== 账号存分（大厅头像/个人设置里登录注册，简洁） ===== */
 #accountBox{border:2px solid #bfe0ee;background:#f4fbfe;border-radius:14px;padding:10px 12px;margin-bottom:6px}
 #accountBox label{margin-top:0}
@@ -1595,14 +1598,23 @@ body.layoutEdit .seat{min-height:82px}
 .bg-dress{background-image:url('/bg-dress.webp?v=20261222chromahard')!important}
 .bg-hoodie{background-image:url('/bg-hoodie.webp?v=20261222chromahard')!important}
 .bg-biker{background-image:url('/bg-biker.webp?v=20261222chromahard')!important}
-.wardCard .wArt,#wardStageBox,.seat .charSlot,#hallChar .charStage{background-size:cover!important;background-position:center 28%!important;background-repeat:no-repeat!important}
-.seat .charSlot{overflow:hidden;border:2px solid #f3c94f;border-radius:12px;box-shadow:0 4px 10px rgba(6,52,72,.45)}
+.wardCard .wArt,#wardStageBox,#hallChar .charStage{background-size:cover!important;background-position:center 28%!important;background-repeat:no-repeat!important}
 #hallChar .charStage{border-radius:18px;overflow:hidden}
 
 /* ===== 角色场景整图卡（2026-12-22）：准备/服装直接用card-*整图，无抠图叠层 ===== */
 .readyCharSlot img.cardArt,.wardCard .wArt img.cardArt,#wardStageBox img.cardArt{position:absolute;inset:0;left:0!important;bottom:0!important;transform:none!important;width:100%!important;height:100%!important;max-width:none!important;object-fit:cover;object-position:center 18%;filter:none!important}
 .readySeat .readyCharSlot{background:#dff6ff!important}
 .wardCard .wArt,#wardStageBox{background:#dff6ff!important;overflow:hidden}
+
+/* 打牌界面只留头像框（2026-12-22）：删角色小露；没上传头像用角色整图裁头像填充，上传了用上传图 */
+.seat .avatar .avaClip{position:absolute;inset:0;overflow:hidden;border-radius:7px;display:block}
+.seat .avatar .avaClip img{width:100%;height:100%;object-fit:cover;display:block}
+.seat .avatar img.charAva{object-position:center 10%;transform:scale(3.4);transform-origin:center 13%}
+#dissolveBar{display:none;position:fixed;left:50%;top:12%;transform:translateX(-50%);z-index:90;background:linear-gradient(180deg,#fff8dc,#ffedb8);border:3px solid #f08a1d;border-radius:18px;padding:14px 20px;text-align:center;color:#6b4a1e;box-shadow:0 12px 32px rgba(0,0,0,.45);font-weight:800;max-width:92vw}
+#dissolveBar .dBtns{display:flex;gap:12px;justify-content:center;margin-top:10px}
+#dissolveBar button{border:0;border-radius:999px;padding:9px 22px;font-size:15px;font-weight:900;color:#fff;cursor:pointer}
+#dissolveBar .dAgree{background:linear-gradient(180deg,#ff7a45,#e83a1e)}
+#dissolveBar .dReject{background:linear-gradient(180deg,#3f9be0,#1d6fc4)}
 </style></head><body><script>fitApp();setTimeout(fitApp,60);setTimeout(fitApp,400);</script>
 <div id="lobby" class="artHall">
   <div id="hallTop">
@@ -1817,7 +1829,7 @@ body.layoutEdit .seat{min-height:82px}
 
 <div id="table">
   <div id="rotate" onclick="goLandscape()">点这里自动横屏全屏</div>
-  <div id="topbar"><span id="roomInfo"></span><button type="button" id="deskScore" onclick="showPointStats()" title="点看5/10/K出分明细" aria-label="点看5/10/K出分明细">已出 0 | 桌面 0 <span class="more">›</span></button><span id="autoTag">🤖 托管中</span><span id="phaseInfo"></span></div>
+  <div id="topbar"><span id="roomInfo"></span><button type="button" id="deskScore" onclick="showPointStats()" title="点看5/10/K出分明细" aria-label="点看5/10/K出分明细">已出 0 | 桌面 0 <span class="more">›</span></button><span id="phaseInfo"></span></div>
   <div id="ruleInfo"></div>
   <div id="scoreTable"></div>
   <div id="board">
@@ -1825,11 +1837,10 @@ body.layoutEdit .seat{min-height:82px}
     <div class="seat" id="seat2"></div><div class="seat" id="seat1"></div><div class="seat" id="seat3"></div><div class="seat" id="seat0"></div>
     <div id="sideBtns">
       <button onclick="toggleLayout()" title="横竖切换" aria-label="横竖切换"><span class="ic">⇄</span></button>
-      <button id="autoBtn" onclick="toggleAuto()" title="托管" aria-label="托管"><span class="ic">▶</span>托管</button>
       <button onclick="showScore()" title="记分" aria-label="记分"><span class="ic">☰</span></button>
       <button id="earlyBtn" onclick="earlyEnd()" style="display:none;background:rgba(184,134,11,.95);color:#fff;border-color:#ffd700;font-weight:800"><span class="ic">⏩</span></button>
       <button id="soundBtn" onclick="toggleSound()" title="音效" aria-label="音效"><span class="ic">♪</span></button>
-      <button onclick="leaveRoom()" title="退出" aria-label="退出"><span class="ic">×</span></button>
+      <button onclick="leaveRoom()" title="解散" aria-label="解散"><span class="ic">×</span></button>
     </div>
     <div class="playzone" id="pz2"></div><div class="playzone" id="pz1"></div><div class="playzone" id="pz3"></div><div class="playzone" id="pz0"></div><div id="center"><div id="log"></div><div id="actionArea"></div></div>
   </div>
@@ -1837,7 +1848,9 @@ body.layoutEdit .seat{min-height:82px}
     <div id="controls">
       <button class="actBtn actPass" id="passBtn" onclick="pass()">不要</button>
       <button class="actBtn actHint" onclick="hint()">提示</button>
+      <button class="actBtn actSplit" id="splitBtn" onclick="toggleSplitMenu()" title="选中炸弹后点这里拆分">拆炸</button>
       <button class="actBtn actPlay" onclick="play()">出牌</button>
+      <div id="splitMenu"></div>
     </div>
     <div id="gestureHint"></div>
     <div id="hand"></div>
@@ -1849,10 +1862,9 @@ body.layoutEdit .seat{min-height:82px}
 <!-- 选图input放body层不在旋转大厅里；accept=image/*让iPhone弹系统菜单(照片图库/拍照)，点一张直接返回，不进打勾多选相册 -->
 
 <div id="mjTable">
-  <div id="mjTop"><span id="mjRoomInfo"></span><span id="mjAutoTag">🤖 托管中</span><span class="sp"></span>
+  <div id="mjTop"><span id="mjRoomInfo"></span><span class="sp"></span>
     <button class="mjTool" type="button" onclick="toggleSound()" id="mjSoundBtn">🔊 音效</button>
-    <button class="mjTool" type="button" onclick="mjToggleAuto()" id="mjAutoBtn">🤖 托管</button>
-    <button class="mjTool" type="button" onclick="leaveRoom()">退出</button></div>
+    <button class="mjTool" type="button" onclick="leaveRoom()">解散</button></div>
   <div id="mjBoard">
     <div class="mjSeat" id="mjSeat3"></div>
     <div class="mjSeat" id="mjSeat2"></div>
@@ -1865,12 +1877,12 @@ body.layoutEdit .seat{min-height:82px}
   <div id="mjWait"><div class="box" id="mjWaitBox"></div></div>
   <div id="mjSettle"><div class="box" id="mjSettleBox"></div></div>
 </div>
-<div id="gameDialog"><div class="gdBox"><div class="gdTitle" id="gdTitle"></div><div class="gdMsg" id="gdMsg"></div><input id="gdInput" type="password" placeholder="输入解锁码" autocomplete="off" style="display:none;width:100%;box-sizing:border-box;margin-top:14px;padding:11px 14px;font-size:17px;font-weight:700;text-align:center;color:#6b4a1e;background:#fff;border:2px solid #e8b94a;border-radius:14px;outline:none"><div class="gdBtns"><button type="button" class="gdCancel" id="gdCancel">取消</button><button type="button" class="gdOk" id="gdOk">确定</button></div></div></div><div id="toast"></div><div id="specBar"></div><div id="specPick"></div>
+<div id="gameDialog"><div class="gdBox"><div class="gdTitle" id="gdTitle"></div><div class="gdMsg" id="gdMsg"></div><input id="gdInput" type="password" placeholder="输入解锁码" autocomplete="off" style="display:none;width:100%;box-sizing:border-box;margin-top:14px;padding:11px 14px;font-size:17px;font-weight:700;text-align:center;color:#6b4a1e;background:#fff;border:2px solid #e8b94a;border-radius:14px;outline:none"><div class="gdBtns"><button type="button" class="gdCancel" id="gdCancel">取消</button><button type="button" class="gdOk" id="gdOk">确定</button></div></div></div><div id="dissolveBar"></div><div id="toast"></div><div id="specBar"></div><div id="specPick"></div>
 <input id="avatarFile" class="filePick" type="file" accept="image/*" onchange="pickAvatar(this)">
 <input id="avatarCam" class="filePick" type="file" accept="image/*" capture="user" onchange="pickAvatar(this)">
 <input id="bgFile" class="filePick" type="file" accept="image/*" onchange="pickBg(this)">
 <script>
-let S={code:null,playerId:null,spectator:false,view:null,selected:new Set(),horizontal:false,auto:false,pollTimer:null,pendingSession:null,turnKey:null,turnSince:0,modalKind:null,cutPos:.5,cutting:false,cutSent:false,cutAnimUntil:0,cutAnimKey:null,prevPhase:null,lastActHtml:null,cutKey:null,cutIndex:null,sndKey:null,sndPhase:null,evSeq:null};
+let S={code:null,playerId:null,spectator:false,view:null,selected:new Set(),horizontal:false,pollTimer:null,pendingSession:null,turnKey:null,turnSince:0,modalKind:null,cutPos:.5,cutting:false,cutSent:false,cutAnimUntil:0,cutAnimKey:null,prevPhase:null,lastActHtml:null,cutKey:null,cutIndex:null,sndKey:null,sndPhase:null,evSeq:null,splitIntent:null,passDownAt:0,dissolveResultAt:0};
 const SESSION_KEY='xh_session';
 function saveSession(){try{localStorage.setItem(SESSION_KEY,JSON.stringify({code:S.code,playerId:S.playerId,spectator:!!S.spectator,name:$('name').value}));}catch(e){}}
 function loadSession(){try{return JSON.parse(localStorage.getItem(SESSION_KEY)||'null');}catch(e){return null;}}
@@ -1887,7 +1899,7 @@ const cardCls=c=>c.rank===16?`joker ${jokerKind(c)}`:((c.suit==='♥'||c.suit===
 
 async function api(path,data){try{const ava=Object.keys(avaCache).join(',');if(ava)data={...data,_ava:ava};}catch(e){} // 已缓存头像只带hash，服务端不重发头像原文(原来每次出牌响应160KB+)
   const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
-  const j=await r.json();if(j.error)$('msg').textContent=j.error;return j;}
+  const j=await r.json();if(j.error&&j.error==='房间不存在'&&S.code&&S.view&&!window.__roomGone){window.__roomGone=true;S.pollOn=false;clearSession();gameAlert('对局已结束（服务器更新，房间已关闭），请重新开房').then(()=>location.reload());}else if(j.error)$('msg').textContent=j.error;return j;}
 const OPTS={decks:3,rounds:8,players:4,base:1,xiMode:'mul',showRemain:true,shuffle:true,lastSplit:true,xi:true,jokers:true,four5:true,four2:true,stats:true};
 const OPTDEF=[
  ['rounds','局数',[[8,'8局'],[16,'16局'],[24,'24局'],[0,'不限']]],
@@ -2148,12 +2160,28 @@ async function checkSavedSession(){
 }
 function doRejoin(){const sess=S.pendingSession;if(!sess)return;
   $('rejoinBox').style.display='none';S.code=sess.code;S.playerId=sess.playerId;S.spectator=!!(sess.view&&sess.view.spectator);enter(sess.view);}
-async function doLeaveSaved(){const sess=S.pendingSession;$('rejoinBox').style.display='none';
+async function doLeaveSaved(){const sess=S.pendingSession;const ph=sess&&sess.view&&sess.view.phase;if(sess&&!sess.view.spectator&&ph&&ph!=='lobby'&&ph!=='settled'){await gameAlert('对局中不能退出，请回到牌局发起解散投票');return;}$('rejoinBox').style.display='none';
   if(sess){try{await api('/api/leave',{code:sess.code,playerId:sess.playerId});}catch(e){}}
   clearSession();S.pendingSession=null;}
-async function leaveRoom(){const inReady=S.view&&S.view.phase==='lobby';const ok=await gameConfirm(S.spectator?'退出观战':inReady?'退出房间':'退出牌局',S.spectator?'确定退出观战吗？':inReady?'确定退出这个房间吗？':'确定退出牌局吗？\n退出后座位由电脑托管。','确定退出');if(!ok)return;
+async function leaveRoom(){const inReady=S.view&&S.view.phase==='lobby';
+  if(!S.spectator&&!inReady&&S.view&&S.view.phase!=='settled'){
+    const ok=await gameConfirm('解散房间','对局中不能直接退出。发起解散投票，全部真人同意才解散回大厅，有人拒绝就取消。','发起投票');if(!ok)return;
+    const j=await api('/api/dissolve',{code:S.code,playerId:S.playerId,action:'start'});
+    if(j.dissolved){clearSession();S.pollOn=false;location.reload();return;}
+    if(j.view)render(j.view);toastMsg('已发起解散投票，等全部真人同意');return;}
+  const ok=await gameConfirm(S.spectator?'退出观战':inReady?'退出房间':'返回大厅',S.spectator?'确定退出观战吗？':inReady?'确定退出这个房间吗？':'确定返回大厅吗？','确定退出');if(!ok)return;
   try{await api('/api/leave',{code:S.code,playerId:S.playerId});}catch(e){}
   clearSession();S.pollOn=false;location.reload();}
+async function voteDissolve(agree){const j=await api('/api/dissolve',{code:S.code,playerId:S.playerId,action:agree?'agree':'reject'});
+  if(j.dissolved){clearSession();S.pollOn=false;location.reload();return;}
+  if(j.view)render(j.view);}
+function renderDissolve(v){const bar=$('dissolveBar');if(!bar)return;
+  if(v.dissolveResult&&v.dissolveResult.at&&v.dissolveResult.at!==S.dissolveResultAt){S.dissolveResultAt=v.dissolveResult.at;
+    if(v.dissolveResult.status==='rejected')toastMsg(v.dissolveResult.byName+'拒绝解散，投票取消');}
+  if(!v.dissolve||v.spectator){bar.style.display='none';return;}
+  const d=v.dissolve;bar.style.display='block';
+  bar.innerHTML='<div>'+esc(d.byName)+'发起解散投票（已同意 '+d.agreedNames.length+'/'+d.total+'：'+esc(d.agreedNames.join('、'))+'）</div>'+
+    (d.myAgreed?'<div style="margin-top:8px">你已同意，等其他真人…</div>':'<div class="dBtns"><button type="button" class="dAgree" onclick="voteDissolve(true)">同意解散</button><button type="button" class="dReject" onclick="voteDissolve(false)">拒绝</button></div>');}
 checkSavedSession();
 function relSeat(seat){const n=S.view.players.length;return n===2?(seat===S.view.mySeat?0:2):(seat-S.view.mySeat+4)%4;}
 function activeSeat(v){return v.phase==='cut'?(v.cutter??null):(v.phase==='bao'||v.phase==='play')?v.turn:null;}
@@ -2435,9 +2463,6 @@ function mjPick(t){
   if(mjSel===t){mjSel=null;mjAct('discard',t);}
   else{mjSel=t;renderMj(S.view);}
 }
-async function mjToggleAuto(){if(S.spectator)return;
-  if(!S.auto&&!await gameConfirm('开启托管','电脑会替你打牌，顶部会显示“托管中”，再点“取消托管”可关。','开启托管'))return;
-  S.auto=!S.auto;showAuto();api('/api/auto',{code:S.code,playerId:S.playerId,auto:S.auto}).then(j=>{if(j.view)render(j.view);});}
 function mjSeatHtml(v,seat){
   const p=v.players[seat],mj=v.mj;if(!p)return '';
   const ava=p.avatar?`<img src="${p.avatar}">`:esc((p.name||'玩')[0]);
@@ -2466,11 +2491,10 @@ async function pickWatch(seat){
   if(j.error)toastMsg(j.error);
 }
 function renderMj(v){
-  S.view=v;S.spectator=!!v.spectator;renderSpec(v);const mj=v.mj;
+  S.view=v;S.spectator=!!v.spectator;renderSpec(v);renderDissolve(v);const mj=v.mj;
   $('mjRoomInfo').textContent=`红中麻将 · 房间号 ${v.code} · 第${v.round}/${v.opts.rounds||'不限'}局`;
   $('mjSoundBtn').textContent=muted?'🔇 静音':'🔊 音效';
   const me=v.players[v.mySeat];
-  $('mjAutoBtn').style.display=v.spectator?'none':'';$('mjAutoBtn').textContent=me&&me.auto?'🤖 取消托管':'🤖 托管';S.auto=!!(me&&me.auto);showAuto();
   if(mj&&mj.event&&mj.event.seq!==mjEvSeq){
     const first=mjEvSeq===null;mjEvSeq=mj.event.seq;
     if(!first&&['peng','gang','hu','qiang'].includes(mj.event.kind))
@@ -2564,7 +2588,7 @@ function renderReady(v){
 }
 async function toggleReady(ready){await act('/api/ready',{ready:!!ready});}
 
-function render(v){fillAvatars(v);S.spectator=!!v.spectator;renderSpec(v);
+function render(v){fillAvatars(v);S.spectator=!!v.spectator;renderSpec(v);renderDissolve(v);
   if(v.opts&&v.opts.game==='mahjong'){const rs=$('readyScreen');if(rs){rs.className='';rs.innerHTML='';rs.dataset.html='';}$('lobby').style.display='none';$('table').style.display='none';$('mjTable').style.display='flex';renderMj(v);return;}
   // 切牌完成（自己切/电脑切都一样）：先播翻明牌动画，再显示发好的牌
   if(S.prevPhase==='cut'&&v.phase!=='cut'&&v.ming){
@@ -2575,12 +2599,9 @@ function render(v){fillAvatars(v);S.spectator=!!v.spectator;renderSpec(v);
   if(v.phase==='cut'&&S.prevPhase!=='cut'){S.cutSent=false;S.cutPos=.5;S.cutKey=null;}
   soundEvents(v);
   S.prevPhase=v.phase;S.view=v;renderReady(v);
-  // 选牌清理：托管/下一局/牌已打出后，残留的旧牌id不能再带进出牌（否则报“牌不存在”）
+  // 选牌清理：下一局/牌已打出后，残留的旧牌id不能再带进出牌（否则报“牌不存在”）
   {const me=v.players[v.mySeat];const ids=new Set(me&&me.hand?me.hand.map(c=>c.id):[]);
-   for(const id of [...S.selected])if(!ids.has(id))S.selected.delete(id);
-   // 托管按钮与服务端状态同步（重进时已托管，按钮要显示“取消”）
-   const myAuto=!!(me&&me.auto);
-   if(myAuto!==S.auto)S.auto=myAuto;showAuto();}
+   for(const id of [...S.selected])if(!ids.has(id))S.selected.delete(id);}
   $('roomInfo').textContent=`${v.code} · ${v.round}/${v.opts.rounds||'不限'}局 · ${v.opts.decks}副`;
   {const o=v.opts,line2=[o.showRemain?'余牌':'',o.shuffle?'洗牌':'',o.jokers?'八王赖子':'',o.four5?xiLab('four5',o.decks):'',o.four2?xiLab('four2',o.decks):'',o.stats?'统计':''].filter(Boolean).join(' · ');
    $('wmRules').innerHTML=`${o.decks}副 · 底分${o.base} · 喜${o.xi?(o.xiMode==='mul'?'乘法':'加法'):'关'}${line2?'<br>'+line2:''}`;}
@@ -2594,14 +2615,14 @@ function render(v){fillAvatars(v);S.spectator=!!v.spectator;renderSpec(v);
     const myScore=myT>=0&&v.teamInfo[myT]?v.teamInfo[myT].roundScore:0;
     const foeScore=v.teamInfo.filter((t,i)=>i!==myT).reduce((a,t)=>a+t.roundScore,0);
     $('scoreTable').innerHTML=
-      '<table onclick="showScore()" title="点开记分器"><tr><th class="nm">玩家</th><th>结算</th><th>抓</th><th>喜</th></tr>'+
+      '<table class="score4" onclick="showScore()" title="点开记分器"><tr><th class="nm">玩家</th><th>结算</th><th>抓</th><th>喜</th></tr>'+
       v.players.map(pl=>{const settle=(pl.historyTotal??pl.total)||0,cap=(pl.roundCaptured??pl.captured)||0,xi=(pl.roundXi??pl.xi)||0;
         return `<tr class="${myTeamSeats.includes(pl.seat)?'myteam':''}"><td class="nm">${esc(pl.name)}</td><td class="settle ${settle>0?'pos':settle<0?'neg':'zero'}">${fmt(settle)}</td><td class="cap${cap?'':' zero'}">${cap}</td><td class="xi${xi?'':' zero'}">${xi}</td></tr>`;}).join('')+'</table>'+
       `<div class="teamLine" onclick="showScore()" title="点开记分器">我方 ${myScore} : ${foeScore} 对方</div>`;
   }else{
     // 未分组（切牌/问包庄阶段）：玩家/历史总分两列（2026-12-21用户明确说别改，保持原样）
     const fmt2=n=>(n>0?'+':'')+n;
-    $('scoreTable').innerHTML='<table onclick="showScore()" title="点开记分器"><tr><th>玩家</th><th>历史总分</th></tr>'+
+    $('scoreTable').innerHTML='<table class="score2" onclick="showScore()" title="点开记分器"><tr><th class="nm">玩家</th><th>历史总分</th></tr>'+
       v.players.map(pl=>{const settle=(pl.historyTotal??pl.total)||0;
         return `<tr class="${pl.seat===v.mySeat?'myteam':''}"><td class="nm">${esc(pl.name)}${pl.seat===v.mySeat&&!v.spectator?'(我)':''}</td><td class="settle ${settle>0?'pos':settle<0?'neg':'zero'}">${fmt2(settle)}</td></tr>`;}).join('')+'</table>';
   }
@@ -2621,12 +2642,13 @@ function render(v){fillAvatars(v);S.spectator=!!v.spectator;renderSpec(v);
   if(myPlay&&!S.controlsShown)S.controlsShownAt=Date.now();S.controlsShown=myPlay; // 按钮刚出现防幽灵点击落到不要
   $('controls').className=myPlay?'show':'';
   document.querySelectorAll('#controls button').forEach(b=>b.disabled=!myPlay);
+  if(typeof updateSplitBtn==='function')updateSplitBtn(); // 拆炸按钮只在选中炸弹时可用
+  if(!myPlay&&typeof closeSplitMenu==='function')closeSplitMenu();
   // 接一手抓尾分：管上才抓得到，也可以不要（没接起桌面分归打出最后一手那队）
   $('passBtn').style.display='';
   // 提前结束按钮：达到包赢条件才出，只给包赢队伍看，点了才结算（不自动结束）
   const myTeamIdx=v.teams?v.teams.findIndex(t=>t.includes(v.mySeat)):-1;
   $('earlyBtn').style.display=(!v.spectator&&v.phase==='play'&&v.earlyEnd&&myTeamIdx===v.earlyEnd.winTeam)?'':'none';
-  {const ab=$('autoBtn');if(ab)ab.style.display=v.spectator?'none':'';}
   for(const p of v.players){const rel=relSeat(p.seat);
     const el=$('seat'+rel);const team=v.teams?v.teams.findIndex(t=>t.includes(p.seat)):-1;
     const myTeam=v.teams?v.teams.findIndex(t=>t.includes(v.mySeat)):-1;
@@ -2635,9 +2657,9 @@ function render(v){fillAvatars(v);S.spectator=!!v.spectator;renderSpec(v);
     const cnt=p.finished?'第'+p.finished+'名':(v.phase==='cut'?'':p.handCount==null?'?':p.handCount);
     // 王明摆保留（规则要求人人看得见王数）；其余名牌只留名字+余牌数
     const jk=(v.opts.decks===4&&v.opts.jokers&&p.jokers!=null)?`<span class="jokerPill${p.jokers?'':' zero'}">王×${p.jokers}</span>`:'';
-    const sig=p.name+'|'+cnt+'|'+jk+'|'+(p.avatarHash||'')+'|'+(p.character||'f')+'|'+validOutfit(p.outfit);
+    const sig=p.name+'|'+cnt+'|'+jk+'|'+(p.avatarHash||'')+'|'+(p.avatar?'up':'char')+'|'+(p.character||'f')+'|'+validOutfit(p.outfit);
     if(el.dataset.sig!==sig){el.dataset.sig=sig;
-    el.innerHTML=`<div class="charSlot bg-${validOutfit(p.outfit)}" data-character-slot="${rel}" aria-hidden="true"><img src="${charSrc(p.character,p.outfit)}" alt=""></div><div class="avatar">${p.avatar?`<img src="${p.avatar}" alt="">`:esc(p.name[0]||'?')}${jk}</div><div class="pname"><span class="nameplate"><span class="npName">${esc(p.name)}</span>${cnt!==''?`<span class="npCnt">${typeof cnt==='number'?`<i>♦</i>${cnt}张`:cnt}</span>`:''}</span></div>`;}}
+    el.innerHTML=`<div class="avatar"><span class="avaClip"><img class="${p.avatar?'':'charAva'}" src="${p.avatar||cardSrc(p.character,p.outfit)}" alt=""></span>${jk}</div><div class="pname"><span class="nameplate"><span class="npName">${esc(p.name)}</span>${cnt!==''?`<span class="npCnt">${typeof cnt==='number'?`<i>♦</i>${cnt}张`:cnt}</span>`:''}</span></div>`;}}
   $('board').className='phase-'+v.phase;
   $('log').textContent=v.log[v.log.length-1]||'';
   // 桌面出牌：本轮内没不要的人最近一手保留在各自位置；谁点了不要，他自己之前那手隐藏、只留“不要”标；
@@ -2718,6 +2740,7 @@ function renderHand(v){
   $('hand').innerHTML=[...groups.entries()].map(([rank,cs])=>{return `
     <div class="stack" data-rank="${rank}" style="--step:${stackStep(cs.length).toFixed(1)}px"><div class="cards">${cs.slice().sort((a,b)=>(jokerKind(b)==='big')-(jokerKind(a)==='big')).map(c=>`<div class="pcard ${cardCls(c)} ${S.selected.has(c.id)?'sel':''}" data-id="${c.id}">${cardFace(c)}</div>`).join('')}</div>
     ${cs.length>=4?`<div class="bombtag" style="background:linear-gradient(180deg,${TAGCOLOR[cs.length]||'#9333ea'}d9,${TAGCOLOR[cs.length]||'#9333ea'})" onclick="toggleStack(${rank})">${cs.length}张</div>`:''}</div>`;}).join('');
+  if(typeof updateSplitBtn==='function')updateSplitBtn(); // 选牌变化同步拆炸按钮可用/已拆状态
 }
 function toggleCard(id){if(S.spectator)return;S.selected.has(id)?S.selected.delete(id):S.selected.add(id);renderHand(S.view);}
 // ===== 选牌手势：点牌选/取消 / 横滑选多叠 / 一叠上上滑多选、下滑少选 =====
@@ -2861,10 +2884,6 @@ document.addEventListener('pointercancel',endCutDrag,true);
 function toggleStack(rank){if(S.spectator)return;const me=S.view.players[S.view.mySeat];const cs=me.hand.filter(c=>c.rank===rank);
   const all=cs.every(c=>S.selected.has(c.id));cs.forEach(c=>all?S.selected.delete(c.id):S.selected.add(c.id));renderHand(S.view);}
 function toggleLayout(){S.horizontal=!S.horizontal;renderHand(S.view);}
-function showAuto(){const ab=$('autoBtn');if(ab){ab.innerHTML='<span class="ic">'+(S.auto?'⏸':'▶')+'</span>'+(S.auto?'取消托管':'托管');
-  ab.classList.toggle('on',S.auto);ab.title=S.auto?'托管中，点取消':'托管';}
-  const tag=$('autoTag');if(tag)tag.style.display=(S.auto&&!S.spectator)?'inline-block':'none';
-  const mtag=$('mjAutoTag');if(mtag)mtag.style.display=(S.auto&&!S.spectator)?'inline-block':'none';}
 async function act(path,extra={}){if(S.spectator)return{error:'观战中不能操作'};const j=await api(path,{code:S.code,playerId:S.playerId,...extra});if(j.v)viewVer=j.v;if(j.view)render(j.view);return j;}
 async function bao(want){if(S.spectator)return;await act('/api/bao',{want});} // 包庄/不包音效+语音由服务端事件统一播，避免重复
 let actBusy=false;
@@ -2879,16 +2898,82 @@ function optimistic(kind,cards){const v=S.view;if(S.spectator||!v||v.phase!=='pl
   else{trick={...(trick||{points:0,winner:null}),passes:[...new Set([...((trick&&trick.passes)||[]),v.mySeat])],
       plays:((trick&&trick.plays)||[]).filter(pl=>pl.seat!==v.mySeat)};}
   render({...v,players,trick,turn:null,tailGrab:null});return v;}
+// ===== 拆炸按钮：选中炸弹牌后点「拆炸」选拆法；不点默认整组炸弹 =====
+// SPLIT-LOGIC-START（纯逻辑，可抽出单测）
+function selectedBomb(selCards,handCards){
+  const handCnt={},selCnt={};
+  for(const c of handCards)handCnt[c.rank]=(handCnt[c.rank]||0)+1;
+  for(const c of selCards)selCnt[c.rank]=(selCnt[c.rank]||0)+1;
+  let best=null;
+  for(const r of Object.keys(selCnt)){const rank=+r;
+    if(selCnt[r]>=4&&(handCnt[r]||0)>=4&&(!best||selCnt[r]>best.selCount))
+      best={rank,selCount:selCnt[r],handCount:handCnt[r]};}
+  return best;
+}
+function splitOptions(selCards,handCards){
+  const b=selectedBomb(selCards,handCards);if(!b)return null;
+  const opts=[{key:'bomb',label:'整组炸弹 '+b.selCount+'张',count:b.selCount,type:null}];
+  if(b.selCount===5)opts.push({key:'triple5',label:'三带二 5张',count:5,type:'triple'});
+  else if(b.selCount===4)opts.push({key:'triple4',label:'三带一 4张',count:4,type:'triple'});
+  return {rank:b.rank,selCount:b.selCount,handCount:b.handCount,opts};
+}
+// SPLIT-LOGIC-END
+function myHandCards(){const me=S.view&&S.view.players[S.view.mySeat];return me&&me.hand?me.hand:[];}
+function closeSplitMenu(){const m=$('splitMenu');if(m)m.style.display='none';}
+function updateSplitBtn(){
+  const btn=$('splitBtn');if(!btn)return;
+  const hand=myHandCards(),sel=hand.filter(c=>S.selected.has(c.id));
+  // 选牌变了拆炸意图失效：意图只对当时那组同点牌有效
+  if(S.splitIntent&&!(sel.length===S.splitIntent.count&&sel.every(c=>c.rank===S.splitIntent.rank)))S.splitIntent=null;
+  const myPlay=!S.spectator&&S.view&&S.view.phase==='play'&&S.view.turn===S.view.mySeat;
+  btn.disabled=!myPlay||!selectedBomb(sel,hand);
+  btn.classList.toggle('on',!!S.splitIntent);
+  btn.textContent=S.splitIntent?'已拆炸':'拆炸';
+}
+function toggleSplitMenu(){
+  const m=$('splitMenu');if(!m)return;
+  if(m.style.display==='block'){closeSplitMenu();return;}
+  const hand=myHandCards(),sel=hand.filter(c=>S.selected.has(c.id));
+  const info=splitOptions(sel,hand);
+  if(!info){$('msg').textContent='先选中炸弹牌，再点拆炸';return;}
+  m.innerHTML=`<div class="smTitle">${info.selCount}个${label(info.rank)} 怎么拆？（不拆就是整组炸弹）</div><div class="smRow">`+
+    info.opts.map(o=>`<button type="button" class="${o.key==='bomb'?'smBomb':''}" onclick="chooseSplit('${o.key}',${info.rank})">${o.label}</button>`).join('')+'</div>';
+  m.style.display='block';
+}
+function chooseSplit(key,rank){
+  const hand=myHandCards(),sel=hand.filter(c=>S.selected.has(c.id));
+  const info=splitOptions(sel,hand);if(!info||info.rank!==rank){closeSplitMenu();return;}
+  const o=info.opts.find(x=>x.key===key);if(!o){closeSplitMenu();return;}
+  const cs=hand.filter(c=>c.rank===rank).slice(0,o.count);
+  S.selected=new Set(cs.map(c=>c.id));
+  S.splitIntent=o.type?{rank,type:o.type,count:o.count}:null;
+  closeSplitMenu();
+  $('msg').textContent=o.key==='bomb'?`已选整组炸弹 ${o.count}个${label(rank)}，点出牌`:`已拆炸：${o.label.replace(/ \d+张$/,'')}（${o.count}个${label(rank)}），点出牌确认`;
+  renderHand(S.view);updateSplitBtn();
+}
+document.addEventListener('pointerdown',e=>{
+  const m=$('splitMenu');if(!m||m.style.display!=='block')return;
+  if(e.target.closest&&e.target.closest('#splitMenu,#splitBtn'))return;
+  closeSplitMenu();
+},true);
 async function play(){if(S.spectator||actBusy)return;if(!S.view||S.view.phase!=='play'||S.view.turn!==S.view.mySeat)return;if(!S.selected.size){$('msg').textContent='先选牌再出';return;}
   const sel=[...S.selected],me=S.view&&S.view.players[S.view.mySeat];
   const cards=me&&me.hand?me.hand.filter(c=>S.selected.has(c.id)):[];
-  const prev=optimistic('play',cards);S.selected.clear();actBusy=true;
-  try{const j=await act('/api/play',{cardIds:sel,seq:prev?prev.actionSeq:undefined});
-    if(j.error){S.selected=new Set(sel);if(!j.view&&prev)render(prev);renderHand(S.view);}
+  const intent=S.splitIntent&&cards.length===S.splitIntent.count&&cards.every(c=>c.rank===S.splitIntent.rank)?S.splitIntent:null;
+  closeSplitMenu();
+  const prev=optimistic('play',cards);S.selected.clear();S.splitIntent=null;actBusy=true;
+  try{const j=await act('/api/play',{cardIds:sel,seq:prev?prev.actionSeq:undefined,splitType:intent?intent.type:undefined});
+    if(j.error){S.selected=new Set(sel);S.splitIntent=intent;if(!j.view&&prev)render(prev);renderHand(S.view);}
     else $('msg').textContent='';}
-  catch(e){S.selected=new Set(sel);if(prev)render(prev);$('msg').textContent='网络断了，再点出牌';}
+  catch(e){S.selected=new Set(sel);S.splitIntent=intent;if(prev)render(prev);$('msg').textContent='网络断了，再点出牌';}
   finally{actBusy=false;}}
-async function pass(){if(S.spectator||actBusy)return;if(!S.view||S.view.phase!=='play'||S.view.turn!==S.view.mySeat)return;if(Date.now()-(S.controlsShownAt||0)<350)return; // 轮到自己350ms内的点击多半是预选牌幽灵点击，不算不要
+// 不要只认“按钮出现后才按下”的触摸：预选牌时手指已按下、按钮在手指下出现再松手，
+ // click时间可能已过350ms但那不是冲着不要去的——按pointerdown时刻判定，幽灵点击不算不要
+document.addEventListener('pointerdown',e=>{if(e.target&&e.target.closest&&e.target.closest('#passBtn'))S.passDownAt=Date.now();},true);
+async function pass(){if(S.spectator||actBusy)return;if(!S.view||S.view.phase!=='play'||S.view.turn!==S.view.mySeat)return;
+  if(!(S.passDownAt>(S.controlsShownAt||0)+350&&Date.now()-S.passDownAt<5000))return; // 按下时刻不在按钮出现350ms之后=幽灵点击，不算不要
+  S.passDownAt=0; // 一次按下只算一次不要，防连点/重复click带到下一手
+  S.splitIntent=null;closeSplitMenu();
   const prev=optimistic('pass');if(!prev)return;actBusy=true;
   try{const j=await act('/api/pass',{seq:prev?prev.actionSeq:undefined});if(j.error&&!j.view&&prev)render(prev);if(!j.error)$('msg').textContent='';}
   catch(e){if(prev)render(prev);$('msg').textContent='网络断了，再点不要';}
@@ -2896,11 +2981,11 @@ async function pass(){if(S.spectator||actBusy)return;if(!S.view||S.view.phase!==
 async function earlyEnd(){if(S.spectator)return;const ee=S.view&&S.view.earlyEnd;if(!ee)return;
   if(!await gameConfirm('提前结束',`已包赢：我队抓分${ee.captured}（包赢线${ee.line}，${ee.hasUpstream?'有上游':'没上游'}），对方抓分${ee.opponentCaptured}已过半干线${ee.halfDryMax}，不会半干全干。提前结束本局？剩余喜照算，名次按剩余牌数。`,'提前结束'))return;
   await act('/api/earlyEnd');}
-async function hint(){if(S.spectator)return;const j=await api('/api/hint',{code:S.code,playerId:S.playerId});
+async function hint(){if(S.spectator||actBusy)return;if(!S.view||S.view.phase!=='play'||S.view.turn!==S.view.mySeat)return;
+  const seq0=S.view.actionSeq;const j=await api('/api/hint',{code:S.code,playerId:S.playerId});
+  if(!S.view||S.view.turn!==S.view.mySeat||S.view.actionSeq!==seq0||(j.seq!=null&&j.seq!==seq0))return; // 弱网迟到的提示丢弃，不污染下一手
+  S.splitIntent=null;closeSplitMenu();
   S.selected=new Set(j.cardIds||[]);$('msg').textContent=j.cardIds&&j.cardIds.length?(S.view&&S.view.tailGrab?'已选管上抓分最多的一手':'已智能选牌'):'没有能管的牌，建议不要';renderHand(S.view);}
-async function toggleAuto(){if(S.spectator)return;
-  if(!S.auto&&!await gameConfirm('开启托管','电脑会替你出牌/不要，顶部会显示“托管中”，再点“取消托管”可关。','开启托管'))return;
-  S.auto=!S.auto;showAuto();await act('/api/auto',{auto:S.auto});}
 function closeModal(){S.modalKind=null;$('modal').style.display='none';}
 function esc(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 // SCORE-LOGIC-START（纯逻辑，可抽出单测）

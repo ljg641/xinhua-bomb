@@ -336,7 +336,7 @@ async function handleAccountApi(res,url,b){
 
 function validAvatar(a){return (typeof a==='string'&&a.length<=70000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(a))?a:null;}
 function addPlayer(room,name,isBot=false,avatar=null,character=null,outfit=null,owner=false,account=null){
-  const p={id:uid(),name:isBot?(name||'电脑'):cleanName(name),isBot,avatar:isBot?null:validAvatar(avatar),character:isBot?(room.players.length%2?'m':'f'):validCharacter(character),outfit:(!isBot&&owner)?validOutfit(outfit):'beggar',ownerUnlocked:!!(!isBot&&owner),accountKey:(!isBot&&account)?account.key:null,seat:room.players.length,hand:[],captured:0,finished:0,dealtJokers:0,jokerXi:0,auto:isBot,ready:!!isBot,connected:true,lastSeen:Date.now()};
+  const p={id:uid(),name:isBot?(name||'电脑'):cleanName(name),isBot,avatar:isBot?null:validAvatar(avatar),character:isBot?(room.players.length%2?'m':'f'):validCharacter(character),outfit:(!isBot&&owner)?validOutfit(outfit):'beggar',ownerUnlocked:!!(!isBot&&owner),accountKey:(!isBot&&account)?account.key:null,seat:room.players.length,hand:[],captured:0,finished:0,dealtJokers:0,jokerXi:0,auto:isBot,autoEpoch:0,autoSeq:0,ready:!!isBot,connected:true,lastSeen:Date.now()};
   room.players.push(p);room.scores[p.id]=room.scores[p.id]||0;room.historySnapshot[p.id]=room.historySnapshot[p.id]||0;room.stats[p.id]=room.stats[p.id]||{win:0,lose:0};
   if(!isBot&&account)bindAccountToPlayer(room,p,account); // 登录玩家历史总分/战绩带进房间
   return p;
@@ -371,7 +371,7 @@ function tryStartReady(room){
   if(!humans.length||!humans.every(p=>p.ready))return false;
   startRound(room);return true;}
 function startRound(room){
-  fillBots(room);room.players.forEach(p=>{if(!p.isBot)p.auto=false;p.ready=!!p.isBot;}); // 每局真人托管自动取消，防误触残留跨局自动不要；准备状态开局即清
+  fillBots(room);room.players.forEach(p=>{if(!p.isBot){p.auto=false;p.autoEpoch=(p.autoEpoch||0)+1;}p.ready=!!p.isBot;}); // 每局真人托管自动取消+托管版本+1：弱网迟到的旧开托管请求版本过期直接拒绝，防跨局自动不要；准备状态开局即清
   room.round++;room.specLocks={}; // 新一局观战可重新选家，旧锁清掉
   if(room.opts.game==='mahjong'){
     room.historySnapshot={};room.players.forEach(p=>room.historySnapshot[p.id]=room.scores[p.id]||0);
@@ -481,20 +481,21 @@ function teamOf(room,seat){return room.teams.findIndex(t=>t.includes(seat));}
 function nextActive(room,seat){let s=seat;const n=room.players.length;for(let i=0;i<n;i++){s=(s+1)%n;if(!room.players[s].finished)return s;}return seat;}
 function recordXi(room,seat,cards,played,type){
   if(!room.opts.xi)return; // 喜分关
-  if(type&&type.type!=='bomb')return; // 5个K当三带一对出不是炸弹，不算喜
+  if(type&&type.type!=='bomb')return; // 从大炸拆出的5K按三带一对出不是炸弹，不算喜；整组5K判炸弹算喜
   // 匹赖子的不算喜：bombXi只按真实同点张数算，赖子补的张数不计入
   const x=E.bombXi(room.opts.decks,cards,room.opts.xiMode,room.opts);if(!x)return;
   if(x.pts>0){room.xiEvents.push({seat,rank:x.rank,count:x.count,total:x.total,jokers:x.jokers,pts:x.pts,played});
     if(played)room.log.push(`${room.players[seat].name} ${x.count}个${rankLabel(x.rank)}，喜${x.pts}喜`);}
 }
-function playCards(room,seat,cardIds){
+function playCards(room,seat,cardIds,splitType){
   if(room.phase!=='play'||room.turn!==seat)return {error:'还没轮到你'};
   const p=room.players[seat];
   const cards=p.hand.filter(c=>cardIds.includes(c.id));
   if(cards.length!==cardIds.length)return {error:'牌不存在'};
   const isTail=!!(room.tailGrab&&room.tailGrab.seat===seat); // 接一手抓尾分：必须管上对方最后一手才算抓到
   const target=room.trick.top&&room.trick.winner!==seat?room.trick.top:null;
-  const t=E.choosePlayType(p.hand,cards,target,room.opts);
+  // 拆炸按钮：玩家明确选三带才传splitType='triple'，其余值忽略（默认整组炸弹，防伪造判型）
+  const t=E.choosePlayType(p.hand,cards,target,{...room.opts,splitType:splitType==='triple'?'triple':undefined});
   if(!t)return {error:'这手牌不成型'};
   // 拆炸无限制：所有炸弹可随心拆成任何牌型，不限最后一手
   if(target&&!E.beats(t,target))return {error:'管不上上家'};
@@ -725,7 +726,7 @@ function tailChoice(room,seat){
 }
 function botAct(room){
   const seat=room.turn,p=room.players[seat];
-  if(!p||(!p.isBot&&!p.auto))return; // 真人未托管绝不替他行动
+  if(!p||!p.isBot)return; // 真人永不自动行动（托管功能已取消）
   if(room.tailGrab&&room.tailGrab.seat===seat){ // 电脑/托管接尾分：能管上且抓得到分才打，管不上就不要
     const choice=tailChoice(room,seat);
     if(choice){const r=playCards(room,seat,choice.map(c=>c.id));if(!r.error)return;}
@@ -750,15 +751,15 @@ function botAct(room){
 function tickRoom(room){
   try{
     if(room.opts.game==='mahjong'){MJ.tick(room);maybeQueueMahjongAccountResults(room);return;}
-    if(room.phase==='cut'){const c=room.players[room.cutter];if(c&&(c.isBot||c.auto))doCut(room,randInt(1000000)/1000000);return;}
+    if(room.phase==='cut'){const c=room.players[room.cutter];if(c&&c.isBot)doCut(room,randInt(1000000)/1000000);return;}
     if(room.phase==='bao'){const p=room.players[room.turn];
-      if(p&&(p.isBot||p.auto))decideBao(room,room.turn,E.shouldBao(p.hand,room.opts.decks,room.opts));return;}
+      if(p&&p.isBot)decideBao(room,room.turn,E.shouldBao(p.hand,room.opts.decks,room.opts));return;}
     if(room.phase!=='play')return;
-    const p=room.players[room.turn];if(!p||(!p.isBot&&!p.auto))return;
+    const p=room.players[room.turn];if(!p||!p.isBot)return;
     botAct(room);
   }catch(e){console.error('tickRoom',room.code,e);
     // 最后一道兜底：强制推进，避免整局卡死
-    try{const cp=room.players[room.turn];if(room.phase==='play'&&cp&&(cp.isBot||cp.auto))pass(room,room.turn);}catch(_){} // 兜底只对电脑/托管，真人未托管绝不替他不要
+    try{const cp=room.players[room.turn];if(room.phase==='play'&&cp&&cp.isBot)pass(room,room.turn);}catch(_){} // 兜底只对电脑，真人永不自动不要
   }
 }
 setInterval(()=>{for(const room of rooms.values()){try{tickRoom(room);notifyRoom(room);}catch(e){console.error(e);}}
@@ -797,7 +798,7 @@ function view(room,playerId,knownAva){
       plays:(()=>{const passed=new Set(room.trick.passSeats||[]);const m=new Map();
         for(const pl of room.trick.plays||[])if(!passed.has(pl.seat))m.set(pl.seat,{seat:pl.seat,cards:pl.cards,type:pl.type});
         return [...m.values()].sort((a,b)=>a.seat-b.seat);})()}:null,
-    settlement:room.settlement,tailGrab:room.tailGrab||null,pointStats,mj:room.opts.game==='mahjong'?MJ.viewMj(room,playerId,spec?{watchSeat}:null):null,mySeat:me?me.seat:(watchSeat!=null?watchSeat:0),isHost:!spec&&room.hostId===playerId,spectator:sv,spectators:specList(room).map(x=>({name:x.name})),
+    settlement:room.settlement,tailGrab:room.tailGrab||null,pointStats,dissolve:room.dissolve?{byName:room.dissolve.byName,agreedNames:room.players.filter(x=>room.dissolve.agreed.includes(x.id)).map(x=>x.name),total:room.players.filter(x=>!x.isBot).length,myAgreed:!!(me&&room.dissolve.agreed.includes(me.id))}:null,dissolveResult:room.dissolveResult||null,mj:room.opts.game==='mahjong'?MJ.viewMj(room,playerId,spec?{watchSeat}:null):null,mySeat:me?me.seat:(watchSeat!=null?watchSeat:0),isHost:!spec&&room.hostId===playerId,spectator:sv,spectators:specList(room).map(x=>({name:x.name})),
     // 局内喜分明细（已打出+王喜；未打出的剩余喜结算才算，不提前暴露手牌）
     xiEvents:(room.xiEvents||[]).map(e=>({...e})),
     pull:40+(room.opts.decks-2)*20,
@@ -832,7 +833,7 @@ function view(room,playerId,knownAva){
       jokers:(room.phase==='lobby'||room.phase==='cut')?null:p.hand.filter(c=>c.rank===16).length,
       dealtJokers:(room.phase==='lobby'||room.phase==='cut')?null:(p.dealtJokers||0),
       jokerXi:p.jokerXi||0,
-      captured:p.captured,roundCaptured:p.captured,finished:p.finished,auto:p.auto,
+      captured:p.captured,roundCaptured:p.captured,finished:p.finished,auto:p.auto,autoEpoch:p.autoEpoch||0,autoSeq:p.autoSeq||0,
       total:historyOf(p),historyTotal:historyOf(p),
       roundDelta:(room.phase==='settled'&&room.settlement&&room.settlement.deltas)?room.settlement.deltas[p.seat]:null,
       xi:roundXiOf(p),roundXi:roundXiOf(p),
@@ -892,7 +893,7 @@ const server=http.createServer(async(req,res)=>{
       // 顶替电脑
       const botIdx=room.players.findIndex(p=>p.isBot);
       let p;
-      if(botIdx>=0&&(room.phase!=='lobby'||room.players.length>=room.opts.players)){p=room.players[botIdx];p.isBot=false;p.auto=false;p.ready=false;p.name=cleanName(b.name);p.avatar=validAvatar(b.avatar);p.character=validCharacter(b.character);p.ownerUnlocked=isOwnerReq(b);p.outfit=gatedOutfit(b,b.outfit);p.id=uid();room.scores[p.id]=0;room.historySnapshot[p.id]=0;room.stats[p.id]={win:0,lose:0};bindAccountToPlayer(room,p,account);}
+      if(botIdx>=0&&(room.phase!=='lobby'||room.players.length>=room.opts.players)){p=room.players[botIdx];p.isBot=false;p.auto=false;p.autoEpoch=(p.autoEpoch||0)+1;p.autoSeq=0;p.ready=false;p.name=cleanName(b.name);p.avatar=validAvatar(b.avatar);p.character=validCharacter(b.character);p.ownerUnlocked=isOwnerReq(b);p.outfit=gatedOutfit(b,b.outfit);p.id=uid();room.scores[p.id]=0;room.historySnapshot[p.id]=0;room.stats[p.id]={win:0,lose:0};bindAccountToPlayer(room,p,account);}
       else if(room.players.length<room.opts.players)p=addPlayer(room,b.name,false,b.avatar,b.character,b.outfit,isOwnerReq(b),account);
       else return send(res,{error:'房间已满'},400);
       return send(res,{code:room.code,playerId:p.id,...viewResp(room,p.id,knownAva)});
@@ -903,7 +904,7 @@ const server=http.createServer(async(req,res)=>{
         return send(res,{code:room.code,playerId:sp.id,spectator:true,...viewResp(room,sp.id,knownAva)});}
       const p=room.players.find(x=>x.id===b.playerId&&!x.isBot);
       if(!p)return send(res,{error:'对局已结束或已退出'},404);
-      p.connected=true;p.lastSeen=Date.now();p.auto=false;if(b.avatar!==undefined) // 重进取消托管，防残留自动不要
+      p.connected=true;p.lastSeen=Date.now();p.auto=false;p.autoEpoch=(p.autoEpoch||0)+1;p.autoSeq=0;if(b.avatar!==undefined) // 重进取消托管+版本+1：重进前迟到的开托管请求过期拒绝，防残留自动不要
       p.avatar=validAvatar(b.avatar);if(b.character!==undefined)p.character=validCharacter(b.character);p.ownerUnlocked=isOwnerReq(b);p.outfit=gatedOutfit(b,b.outfit!==undefined?b.outfit:p.outfit);
       if(b.accountToken&&room.phase==='lobby'&&room.round===0){ // 开局前重进：补绑账号/刷新历史总分；token失效不挡重进
         try{const account=await accountFromToken(b.accountToken);
@@ -977,10 +978,10 @@ const server=http.createServer(async(req,res)=>{
     if(url.pathname==='/api/bao'){decideBao(room,me.seat,!!b.want);return send(res,viewResp(room,me.id,knownAva));}
     if(url.pathname==='/api/play'){
       if(b.seq!=null&&b.seq!==(room.actionSeq||0))return send(res,{error:'这手已过期，刷新再出',...viewResp(room,me.id,knownAva)},409);
-      const r=playCards(room,me.seat,b.cardIds||[]);
+      const r=playCards(room,me.seat,b.cardIds||[],b.splitType);
       return send(res,r.error?{error:r.error,...viewResp(room,me.id,knownAva)}:viewResp(room,me.id,knownAva));}
     if(url.pathname==='/api/pass'){
-      if(b.seq!=null&&b.seq!==(room.actionSeq||0))return send(res,{error:'这手已过期，刷新再点',...viewResp(room,me.id,knownAva)},409);
+      if(b.seq==null||b.seq!==(room.actionSeq||0))return send(res,{error:'这手已过期，刷新再点',...viewResp(room,me.id,knownAva)},409); // 不要必须带回合号：无号/旧号的迟到重复请求一律拒绝，防弱网重复不要
       const r=pass(room,me.seat);
       return send(res,r.error?{error:r.error,...viewResp(room,me.id,knownAva)}:viewResp(room,me.id,knownAva));}
     if(url.pathname==='/api/mj'){const r=room.opts.game==='mahjong'?MJ.act(room,me.seat,b.action,typeof b.tile==='number'?b.tile:undefined):{error:'不是麻将房间'};
@@ -992,8 +993,8 @@ const server=http.createServer(async(req,res)=>{
       const target=room.trick&&room.trick.top&&room.trick.winner!==me.seat?room.trick.top:null;
       const choice=(room.tailGrab&&room.tailGrab.seat===me.seat)?tailChoice(room,me.seat)
         :room.teams?E.aiChoose(me.hand,target,aiCtx(room,me.seat)):E.aiChoose(me.hand,target,{straight:room.opts.straight,lastSplit:room.opts.lastSplit});
-      return send(res,{cardIds:choice?choice.map(c=>c.id):[]});}
-    if(url.pathname==='/api/auto'){me.auto=!!b.auto;return send(res,viewResp(room,me.id,knownAva));}
+      return send(res,{cardIds:choice?choice.map(c=>c.id):[],seq:room.actionSeq||0});} // 带回合号：弱网迟到的提示前端按号丢弃，不污染下一手选牌
+    if(url.pathname==='/api/auto'){me.auto=false;return send(res,{error:'托管功能已取消',...viewResp(room,me.id,knownAva)},410);}
     if(url.pathname==='/api/addbot'){
       if(room.hostId!==me.id)return send(res,{error:'只有房主能加电脑'},403);
       if(room.phase!=='lobby')return send(res,{error:'已开局，电脑会自动补位'},400);
@@ -1001,8 +1002,24 @@ const server=http.createServer(async(req,res)=>{
       addPlayer(room,nextBotName(room),true);
       room.players.forEach((x,i)=>x.seat=i);
       return send(res,viewResp(room,me.id,knownAva));}
+    if(url.pathname==='/api/dissolve'){
+      // 解散投票：对局中不能直接退出；发起后全部真人同意才解散回大厅，有人拒绝取消
+      if(room.phase==='lobby')return send(res,{error:'准备界面可直接退出',...viewResp(room,me.id,knownAva)},400);
+      const humans=room.players.filter(x=>!x.isBot);
+      if(b.action==='reject'){
+        if(!room.dissolve)return send(res,{error:'没有进行中的解散投票',...viewResp(room,me.id,knownAva)},400);
+        room.dissolve=null;room.dissolveResult={status:'rejected',byName:me.name,at:Date.now()};
+        room.log.push(`${me.name}拒绝解散，投票取消`);
+        return send(res,viewResp(room,me.id,knownAva));}
+      if(b.action!=='start'&&b.action!=='agree')return send(res,{error:'未知投票动作',...viewResp(room,me.id,knownAva)},400);
+      if(!room.dissolve){room.dissolve={by:me.id,byName:me.name,agreed:[],at:Date.now()};room.dissolveResult=null;room.log.push(`${me.name}发起解散投票`);}
+      if(!room.dissolve.agreed.includes(me.id))room.dissolve.agreed.push(me.id);
+      if(humans.every(x=>room.dissolve.agreed.includes(x.id))){rooms.delete(room.code);return send(res,{ok:true,dissolved:true});}
+      return send(res,viewResp(room,me.id,knownAva));}
     if(url.pathname==='/api/leave'){
-      // 自行退出：大厅直接移除；对局中座位转电脑托管，旧playerId作废不能再rejoin
+      // 准备界面直接移除；已结算回大厅座位转电脑；对局中不能退出，只能解散投票
+      if(room.phase!=='lobby'&&room.phase!=='settled')
+        return send(res,{error:'对局中不能退出，只能发起解散投票',...viewResp(room,me.id,knownAva)},403);
       if(room.phase==='lobby'){
         room.players=room.players.filter(x=>x.id!==me.id);
         room.players.forEach((x,i)=>x.seat=i);
@@ -1013,7 +1030,7 @@ const server=http.createServer(async(req,res)=>{
         const oldId=me.id;me.isBot=true;me.auto=true;me.ready=true;me.connected=false;me.id=uid();
         room.scores[me.id]=room.scores[oldId]||0;room.historySnapshot[me.id]=(room.historySnapshot&&room.historySnapshot[oldId])??room.scores[me.id];room.stats[me.id]=room.stats[oldId]||{win:0,lose:0};
         if(room.hostId===oldId){const h=room.players.find(x=>!x.isBot);room.hostId=h?h.id:null;}
-        room.log.push(`${me.name}退出，电脑托管`);
+        room.log.push(`${me.name}退出，电脑接替`);
       }
       return send(res,{ok:true});}
     if(url.pathname==='/api/next'){
