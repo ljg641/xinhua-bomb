@@ -1579,6 +1579,18 @@ body.layoutEdit .seat{min-height:82px}
 #lobby.artHall #hallNav{position:absolute;left:50%;bottom:.6%;transform:translateX(-50%);z-index:7;margin:0;padding:3px 10px;opacity:.96}
 #lobby.artHall #hallNav button{font-size:12px;padding:4px 15px}
 #lobby.artHall #rejoinBox{position:relative;z-index:8;margin:12% auto 0;width:max-content;max-width:92%}
+
+/* ===== 所有角色场景背景（2026-12-22）：服装页卡片/大舞台、打牌小露、大厅角色统一复用bg-* ===== */
+.bg-beggar{background-image:url('/bg-beggar.webp?v=1')!important}
+.bg-denim{background-image:url('/bg-denim.webp?v=1')!important}
+.bg-redgold{background-image:url('/bg-redgold.webp?v=1')!important}
+.bg-gown{background-image:url('/bg-gown.webp?v=1')!important}
+.bg-dress{background-image:url('/bg-dress.webp?v=1')!important}
+.bg-hoodie{background-image:url('/bg-hoodie.webp?v=1')!important}
+.bg-biker{background-image:url('/bg-biker.webp?v=1')!important}
+.wardCard .wArt,#wardStageBox,.seat .charSlot,#hallChar .charStage{background-size:cover!important;background-position:center 28%!important;background-repeat:no-repeat!important}
+.seat .charSlot{overflow:hidden;border:2px solid #f3c94f;border-radius:12px;box-shadow:0 4px 10px rgba(6,52,72,.45)}
+#hallChar .charStage{border-radius:18px;overflow:hidden}
 </style></head><body><script>fitApp();setTimeout(fitApp,60);setTimeout(fitApp,400);</script>
 <div id="lobby" class="artHall">
   <div id="hallTop">
@@ -1599,7 +1611,7 @@ body.layoutEdit .seat{min-height:82px}
 
   <section id="hallScreen" class="screen on">
     <div id="hallChar">
-      <div class="charStage"><img id="hallCharImg" src="/hall-closeup.webp?v=20261222g" alt="角色近景特写"></div>
+      <div class="charStage bg-gown"><img id="hallCharImg" src="/hall-closeup.webp?v=20261222g" alt="角色近景特写"></div>
     </div>
     <div id="modules">
       <button class="module bomb" type="button" onclick="showScreen('bombScreen')">
@@ -2002,9 +2014,9 @@ function renderWardrobe(){
   const locked=!isOwner&&wardOutfit!=='beggar';
   $('wardWear').textContent=worn?'已穿上 ✓':locked?'暂未开放 · 敬请期待':'穿上这套';
   $('wardGrid').innerHTML=OUTFITS.map(([o,n])=>`<button class="wardCard${o===wardOutfit?' on':''}" type="button" onclick="wardPick('${o}')">
-    <span class="wArt"><img src="${charSrc(wardChar,o)}" alt="${n}" loading="lazy" style="height:${charGeo(wardChar,o).h}%;bottom:${charGeo(wardChar,o).bottom}%"></span>
+    <span class="wArt bg-${o}"><img src="${charSrc(wardChar,o)}" alt="${n}" loading="lazy" style="height:${charGeo(wardChar,o).h}%;bottom:${charGeo(wardChar,o).bottom}%"></span>
     <span class="wName">${n}</span><span class="wTag">${wardChar===myChar&&o===myOutfit?'已穿上 ✓':(!isOwner&&o!=='beggar'?'🔒 暂未开放':'免费')}</span></button>`).join('');
-  showStaticChar($('wardImg'),wardChar,wardOutfit);}
+  $('wardStageBox').className='bg-'+validOutfit(wardOutfit);showStaticChar($('wardImg'),wardChar,wardOutfit);}
 async function wearOutfit(){if(!isOwner&&wardOutfit!=='beggar'){if(!await promptOwnerUnlock())return;}
   myChar=wardChar;myOutfit=wardOutfit;
   try{localStorage.setItem('xhb_character',myChar);localStorage.setItem('xhb_outfit',myOutfit);}catch(e){}
@@ -2612,7 +2624,7 @@ function render(v){fillAvatars(v);S.spectator=!!v.spectator;renderSpec(v);
     const jk=(v.opts.decks===4&&v.opts.jokers&&p.jokers!=null)?`<span class="jokerPill${p.jokers?'':' zero'}">王×${p.jokers}</span>`:'';
     const sig=p.name+'|'+cnt+'|'+jk+'|'+(p.avatarHash||'')+'|'+(p.character||'f')+'|'+validOutfit(p.outfit);
     if(el.dataset.sig!==sig){el.dataset.sig=sig;
-    el.innerHTML=`<div class="charSlot" data-character-slot="${rel}" aria-hidden="true"><img src="${charSrc(p.character,p.outfit)}" alt=""></div><div class="avatar">${p.avatar?`<img src="${p.avatar}" alt="">`:esc(p.name[0]||'?')}${jk}</div><div class="pname"><span class="nameplate"><span class="npName">${esc(p.name)}</span>${cnt!==''?`<span class="npCnt">${typeof cnt==='number'?`<i>♦</i>${cnt}张`:cnt}</span>`:''}</span></div>`;}}
+    el.innerHTML=`<div class="charSlot bg-${validOutfit(p.outfit)}" data-character-slot="${rel}" aria-hidden="true"><img src="${charSrc(p.character,p.outfit)}" alt=""></div><div class="avatar">${p.avatar?`<img src="${p.avatar}" alt="">`:esc(p.name[0]||'?')}${jk}</div><div class="pname"><span class="nameplate"><span class="npName">${esc(p.name)}</span>${cnt!==''?`<span class="npCnt">${typeof cnt==='number'?`<i>♦</i>${cnt}张`:cnt}</span>`:''}</span></div>`;}}
   $('board').className='phase-'+v.phase;
   $('log').textContent=v.log[v.log.length-1]||'';
   // 桌面出牌：本轮内没不要的人最近一手保留在各自位置；谁点了不要，他自己之前那手隐藏、只留“不要”标；
