@@ -1320,7 +1320,7 @@ body.layoutEdit .seat{min-height:82px}
 #wardWear{flex:none;margin-top:8px;background:linear-gradient(180deg,#ffb03a,#f07818);border:2px solid #ffe9a8;color:#fff;
  font-weight:900;font-size:min(20px,calc(3.4*var(--u)));letter-spacing:3px;border-radius:999px;padding:8px 44px;
  box-shadow:0 4px 0 #b35408,0 8px 18px rgba(160,80,0,.45);text-shadow:0 1px 2px rgba(140,60,0,.6)}
-#wardGrid{flex:1;min-width:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));
+#wardGrid{flex:1;min-width:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));
  gap:min(14px,calc(2.4*var(--u)))}
 .wardCard{position:relative;display:flex;flex-direction:column;padding:0;overflow:hidden;border:3px solid rgba(255,255,255,.9);
  border-radius:min(20px,calc(3.4*var(--u)));background:linear-gradient(180deg,#eaf7ff,#cfeeff);
@@ -1399,12 +1399,125 @@ body.layoutEdit .seat{min-height:82px}
 #hallChar{--charSink:13px}
 .readyCharSlot{--charSink:7px}
 #wardStageBox{--charSink:10px}
+
+/* ===== 准备界面王者加载样式（2026-12-22，按批准预览）：深蓝底+一排角色卡金边，
+   静止图占满卡面、底部深色信息条（名字+服装/进度条+准备状态），底栏蓝钮+橙准备 ===== */
+#readyScreen{background:linear-gradient(180deg,#081c3a 0%,#0a2a4a 55%,#0b4a3e 100%)}
+.readyTop{padding:9px 16px 4px;gap:12px}
+.readyRoom{background:rgba(6,24,48,.85);border:1.5px solid rgba(243,201,79,.8);font-size:14px;padding:5px 18px}
+.readyTitle{background:none;border:none;box-shadow:none;color:#ffb03a;font-size:27px;letter-spacing:5px;padding:0;
+ text-shadow:0 2px 0 #8a3d00,0 4px 12px rgba(0,0,0,.6)}
+.readyExit{background:linear-gradient(180deg,#e05545,#c0392b);border:1.5px solid #ffb3a8;padding:6px 34px;font-size:15px}
+.readySeats{padding:4px 3.2% 2px;gap:2.2%;align-items:stretch}
+.readySeat{max-width:none;flex:1;justify-content:stretch}
+.readySeats.two .readySeat{flex:0 1 27%}
+.readyCard{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;overflow:hidden;
+ border:2.5px solid #f3c94f;border-radius:14px;background:#0a1e38;box-shadow:0 10px 24px rgba(0,0,0,.5)}
+.readySeat .readyCharSlot{flex:1;min-height:0;width:100%;position:relative;overflow:hidden!important;
+ border:none!important;border-radius:0;--charSink:0px}
+.readySeat:nth-child(1) .readyCharSlot{background:radial-gradient(circle at 50% 30%,#a51f2d,#6e0f1e 78%)!important}
+.readySeat:nth-child(2) .readyCharSlot{background:radial-gradient(circle at 50% 30%,#1d4e9e,#0d2c63 78%)!important}
+.readySeat:nth-child(3) .readyCharSlot{background:radial-gradient(circle at 50% 30%,#0f7a5c,#084a3a 78%)!important}
+.readySeat:nth-child(4) .readyCharSlot{background:radial-gradient(circle at 50% 30%,#9e6a14,#5f3d08 78%)!important}
+.readySeat.empty .readyCharSlot{background:rgba(255,255,255,.08)!important}
+.readyEmptyPlus{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+ font-size:64px;font-weight:300;color:rgba(255,255,255,.45);line-height:1}
+.readySeat .readyHost{position:absolute;left:9px;top:9px;z-index:3;background:linear-gradient(180deg,#ffb03a,#f07818);
+ color:#fff;font-size:12.5px;font-weight:900;border-radius:8px;padding:3px 12px;box-shadow:0 3px 8px rgba(0,0,0,.4)}
+.readyInfo{flex:none;background:rgba(4,16,34,.96);padding:6px 10px 8px}
+.readyLine1{display:flex;align-items:baseline;gap:8px;min-width:0}
+.readyName2{flex:1;min-width:0;color:#fff;font-size:14.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.readyOutfit{flex:none;color:#b9c9d9;font-size:11px;font-weight:600;white-space:nowrap}
+.readyLine2{display:flex;align-items:center;gap:9px;margin-top:5px}
+.readyBar{flex:1;height:9px;border-radius:999px;background:rgba(255,255,255,.22);overflow:hidden}
+.readyBar i{display:block;height:100%;border-radius:999px}
+.readyBar i.ok{background:linear-gradient(90deg,#2ee66b,#19b84e)}
+.readyBar i.no{background:linear-gradient(90deg,#ffc93c,#f5a623)}
+.readyState2{flex:none;font-size:13.5px;font-weight:900;white-space:nowrap}
+.readyState2.ok{color:#2ee66b}.readyState2.no{color:#ffc93c}.readyState2.wait{color:#9fb4c8}
+.readyBottom{padding:7px 18px 11px;gap:11px}
+.readyRules{background:none;border:none;color:#cfe3f2;font-size:13.5px;font-weight:600;padding:0;letter-spacing:.5px}
+.readyHint{color:#ffe9a8;font-size:13.5px;font-weight:700;text-shadow:none}
+.readyInvite{background:linear-gradient(180deg,#2f6fb4,#1d4e86);border:1.5px solid #7fb2e0;font-size:16px;
+ letter-spacing:1px;padding:8px 30px;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.readyInvite:first-of-type{margin-left:auto}
+.readyBtn{font-size:17px;letter-spacing:3px;padding:8px 44px 9px}
+@media(max-width:900px){.readyHint{display:block}}
+@media(max-width:760px){.readyTitle{font-size:21px;letter-spacing:3px}.readyRoom{font-size:12px;padding:4px 12px}
+ .readyExit{padding:5px 20px}.readyName2{font-size:13.5px}.readyOutfit{font-size:11px}
+ .readyState2{font-size:12px}.readyInfo{padding:5px 9px 6px}.readyInvite{font-size:13.5px;padding:7px 16px}
+ .readyBtn{font-size:15px;padding:7px 28px 8px}.readyRules{font-size:11.5px}.readyHint{display:none}}
+@media(max-height:360px){.readyTitle{font-size:21px}.readyTop{padding:6px 14px 2px}
+ .readyName2{font-size:14px}.readyInfo{padding:4px 10px 6px}.readyBottom{padding:5px 14px 8px}}
+
+/* ===== 计分表缩小版（2026-12-22，按批准预览约202×124）：小奶油面板+橙表头+绿底栏，不放大 ===== */
+#scoreTable{width:202px;min-width:0;max-width:202px;opacity:1;z-index:5;
+ background:linear-gradient(180deg,#fff8e2,#ffedb8);border:2px solid #e8a33d;border-radius:10px;
+ box-shadow:0 4px 12px rgba(60,35,0,.35);overflow:hidden;font-size:12.5px;color:#5a3a00}
+#scoreTable table{width:100%}
+#scoreTable th{background:linear-gradient(180deg,#ffb03a,#f07818);color:#fff;font-size:12px;font-weight:900;
+ letter-spacing:1px;padding:2px 6px;line-height:17px;border:none;text-align:center;white-space:nowrap}
+#scoreTable th.nm{text-align:left}
+#scoreTable td{padding:1px 6px;line-height:17px;color:#4a3200;text-align:center;
+ border:none;border-top:1px solid rgba(232,163,61,.35);background:transparent}
+#scoreTable td.nm{text-align:left;font-weight:700;max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#scoreTable tr:nth-child(even) td{background:rgba(232,163,61,.08)}
+#scoreTable tr.myteam td,#scoreTable tr.me td{background:rgba(255,201,60,.32)}
+#scoreTable td.settle{font-weight:800;color:#333}
+#scoreTable td.settle.pos{color:#d92c1e}#scoreTable td.settle.neg{color:#159947}
+#scoreTable td.cap,#scoreTable td.xi{color:#d92c1e;font-weight:800}
+#scoreTable td.zero{color:rgba(90,58,0,.42);font-weight:600}
+#scoreTable .teamLine{background:linear-gradient(180deg,#2fbf71,#159947);color:#fff;font-weight:900;
+ font-size:12.5px;line-height:19px;padding:1px 4px;text-align:center;letter-spacing:.5px;cursor:pointer}
+@media(max-width:760px){#scoreTable{width:176px;max-width:176px;font-size:11.5px}
+ #scoreTable th{font-size:11px;line-height:15px}#scoreTable td{line-height:15px}
+ #scoreTable .teamLine{font-size:11.5px;line-height:17px}}
+/* ===== 账号存分（大厅头像/个人设置里登录注册，简洁） ===== */
+#accountBox{border:2px solid #bfe0ee;background:#f4fbfe;border-radius:14px;padding:10px 12px;margin-bottom:6px}
+#accountBox label{margin-top:0}
+#accountBox input{width:100%;box-sizing:border-box;margin-top:8px}
+#accountForm .row button{flex:1}
+#accountMsg{color:#c0392b;font-weight:700;margin-top:6px;min-height:18px}
+#accountWarn{color:#b9770e;font-weight:700;margin-top:4px}
+#accountStats{font-weight:800;color:#14532d}
+
+/* ===== 准备界面高级感重做（2026-12-22 玩家角度）：暗调单金色、角色占满卡、无彩色卡面/无进度条花哨 ===== */
+#readyScreen{background:radial-gradient(120% 90% at 50% 0%,#1b2432 0%,#10151f 55%,#0a0e15 100%)}
+.readyTop{padding:10px 18px 2px}
+.readyRoom{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);color:#c8d2de;font-size:12.5px;font-weight:600;padding:5px 14px;letter-spacing:.5px}
+.readyTitle{color:#e8c87a;font-size:19px;font-weight:800;letter-spacing:8px;text-shadow:none}
+.readyExit{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);color:#c8d2de;font-size:13px;font-weight:700;padding:6px 20px;box-shadow:none}
+.readySeats{padding:6px 3.4% 4px;gap:14px}
+.readyCard{position:relative;border:1px solid rgba(232,200,122,.38);border-radius:16px;background:#141b27;
+ box-shadow:0 14px 30px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.07)}
+.readySeat .readyCharSlot,.readySeat:nth-child(n) .readyCharSlot{background:radial-gradient(85% 62% at 50% 34%,rgba(232,200,122,.16),rgba(232,200,122,0) 70%),linear-gradient(180deg,#1c2534,#111826)!important}
+.readySeat.empty .readyCard{border-style:dashed;border-color:rgba(255,255,255,.18);background:rgba(255,255,255,.03);box-shadow:none}
+.readySeat.empty .readyCharSlot{background:transparent!important}
+.readyEmptyPlus{color:rgba(255,255,255,.28);font-size:52px}
+.readyCharSlot img{height:113%!important;bottom:-6%!important;filter:drop-shadow(0 10px 14px rgba(0,0,0,.55))}
+.readySeat .readyHost{left:10px;top:10px;background:rgba(10,14,21,.72);border:1px solid rgba(232,200,122,.65);color:#e8c87a;font-size:11px;padding:2px 10px;border-radius:999px;box-shadow:none}
+.readyInfo{position:absolute;z-index:3;left:0;right:0;bottom:0;background:linear-gradient(180deg,rgba(8,11,17,0),rgba(8,11,17,.88) 42%);padding:26px 12px 10px}
+.readyName2{color:#f2f5f9;font-size:12.5px;font-weight:800;letter-spacing:.5px}
+.readyOutfit{display:none} /* 服装看角色图即可，名字不截断 */
+.readyLine2{margin-top:3px}
+.readyBar{display:none}
+.readyState2{font-size:12px;font-weight:800;letter-spacing:1px}
+.readyState2.ok{color:#4ade80}.readyState2.no{color:#9aa7b8}.readyState2.wait{color:#7c8a9c}
+.readyBottom{padding:6px 18px 12px;gap:10px}
+.readyRules{color:#8b98a9;font-size:12px;font-weight:600}
+.readyHint{color:#c8d2de;font-size:12.5px;font-weight:600}
+.readyInvite{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.2);color:#e6edf5;font-size:14px;font-weight:700;padding:8px 22px;box-shadow:none}
+.readyBtn{background:linear-gradient(180deg,#f0d48a,#d9ae4e);border:1px solid #f5e2ac;color:#3a2a05;font-size:16px;font-weight:900;letter-spacing:4px;padding:9px 42px;box-shadow:0 8px 20px rgba(217,174,78,.28)}
+.readyBtn.cancel{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.25);color:#e6edf5;box-shadow:none}
+.readyBtn:disabled{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.18);color:#9aa7b8;box-shadow:none}
+@media(max-width:760px){.readyTitle{font-size:16px;letter-spacing:5px}.readySeats{gap:9px;padding:4px 2.6% 2px}
+ .readyName2{font-size:13px}.readyInvite{font-size:12.5px;padding:7px 14px}.readyBtn{font-size:14px;padding:8px 28px}}
 </style></head><body><script>fitApp();setTimeout(fitApp,60);setTimeout(fitApp,400);</script>
 <div id="lobby">
   <div id="hallTop">
-    <button id="hallAvatarBtn" type="button" onclick="openBox('profileBox')" title="改名字 / 上传头像">
+    <button id="hallAvatarBtn" type="button" onclick="openBox('profileBox')" title="账号存分 / 改名字 / 上传头像">
       <span class="ava"><img id="hallAvatarImg" alt="头像"><span id="hallAvatarInit">玩</span><span class="editTag">改</span></span>
-      <span><span id="hallName">玩家</span><br><span class="hallSub">免费畅玩 · 房间号联网</span></span>
+      <span><span id="hallName">玩家</span><br><span class="hallSub" id="hallSub">免费畅玩 · 房间号联网</span></span>
     </button>
     <span style="flex:1"></span><div id="hallTitle">新化炸弹</div><span style="flex:1"></span>
     <button id="joinShortcut" type="button" onclick="openJoin()" title="输6位房间号">加入房间</button>
@@ -1419,7 +1532,7 @@ body.layoutEdit .seat{min-height:82px}
 
   <section id="hallScreen" class="screen on">
     <div id="hallChar">
-      <div class="charStage"><img id="hallCharImg" src="/char-f-denim.webp" alt="我的角色"></div>
+      <div class="charStage"><img id="hallCharImg" src="/char-f-gown.webp?v=20261222f" alt="我的角色"></div>
       <div class="pedestal"></div>
       <div id="hallCharBar"><span id="hallCharLab">我的角色 · 女</span><button id="hallCharSwap" type="button" onclick="toggleChar()">换角色</button><button id="hallOutfitBtn" type="button" onclick="openWardrobe()">服装</button></div>
     </div>
@@ -1559,6 +1672,21 @@ body.layoutEdit .seat{min-height:82px}
 
   <div class="hallOverlay" id="profileBox" onclick="if(event.target===this)closeBox('profileBox')"><div class="box">
     <button class="x" type="button" onclick="closeBox('profileBox')" aria-label="关闭">×</button><h3>个人设置</h3>
+    <div id="accountBox">
+      <label>账号存分</label>
+      <div id="accountState" class="note">游客模式 · 登录后历史总分/战绩存账号，换手机还在</div>
+      <div id="accountForm">
+        <input id="accUser" maxlength="20" autocomplete="username" placeholder="账号（2-20个字，不能有空格）">
+        <input id="accPass" type="password" maxlength="72" autocomplete="current-password" placeholder="密码（至少6位）">
+        <div class="row"><button class="btn" id="accLoginBtn" type="button" style="flex:1" onclick="accountLogin()">登录</button><button class="btn2" id="accRegisterBtn" type="button" style="flex:1" onclick="accountRegister()">注册</button></div>
+      </div>
+      <div id="accountInfo" style="display:none">
+        <div id="accountStats" class="note"></div>
+        <div class="row"><button class="btn2" type="button" onclick="accountLogout()">退出登录</button></div>
+      </div>
+      <div id="accountWarn" class="note"></div>
+      <div id="accountMsg" class="note"></div>
+    </div>
     <label>你的名字</label><input id="name" value="玩家" maxlength="12" oninput="syncName()">
     <div class="row"><img id="avatarPreview" alt="头像"><label class="btn2 uploadBtn" for="avatarFile">上传头像</label><label class="btn2 uploadBtn" for="avatarCam">拍一张</label><span id="avatarMsg" style="font-size:12px;color:#4a6b7a"></span></div>
     <p class="note">选照片时直接点照片本身，不要点右下角的勾。相册选不了就用下面现成的头像，点一下就行：</p>
@@ -1648,7 +1776,7 @@ body.layoutEdit .seat{min-height:82px}
   <div id="mjWait"><div class="box" id="mjWaitBox"></div></div>
   <div id="mjSettle"><div class="box" id="mjSettleBox"></div></div>
 </div>
-<div id="gameDialog"><div class="gdBox"><div class="gdTitle" id="gdTitle"></div><div class="gdMsg" id="gdMsg"></div><div class="gdBtns"><button type="button" class="gdCancel" id="gdCancel">取消</button><button type="button" class="gdOk" id="gdOk">确定</button></div></div></div><div id="toast"></div><div id="specBar"></div><div id="specPick"></div>
+<div id="gameDialog"><div class="gdBox"><div class="gdTitle" id="gdTitle"></div><div class="gdMsg" id="gdMsg"></div><input id="gdInput" type="password" placeholder="输入解锁码" autocomplete="off" style="display:none;width:100%;box-sizing:border-box;margin-top:14px;padding:11px 14px;font-size:17px;font-weight:700;text-align:center;color:#6b4a1e;background:#fff;border:2px solid #e8b94a;border-radius:14px;outline:none"><div class="gdBtns"><button type="button" class="gdCancel" id="gdCancel">取消</button><button type="button" class="gdOk" id="gdOk">确定</button></div></div></div><div id="toast"></div><div id="specBar"></div><div id="specPick"></div>
 <input id="avatarFile" class="filePick" type="file" accept="image/*" onchange="pickAvatar(this)">
 <input id="avatarCam" class="filePick" type="file" accept="image/*" capture="user" onchange="pickAvatar(this)">
 <input id="bgFile" class="filePick" type="file" accept="image/*" onchange="pickBg(this)">
@@ -1699,20 +1827,79 @@ function ruleText(o){const on=b=>b?'开':'关';
 let myAvatar=null;try{myAvatar=localStorage.getItem('xhb_avatar')||null;}catch(e){}
 // 角色系统：牛仔T恤成年一男一女，玩家自选，默认女，存本地；建房/加入带上，服务端同步全房
 let myChar='f';try{myChar=localStorage.getItem('xhb_character')==='m'?'m':'f';}catch(e){}
-const OUTFITS=[['denim','牛仔T恤'],['redgold','中式红金'],['gown','华丽礼服'],['dress','朴素礼服'],['hoodie','卫衣牛仔'],['biker','机车现代装']];
+const OUTFITS=[['beggar','乞丐装'],['denim','牛仔T恤'],['redgold','中式红金'],['gown','华丽礼服'],['dress','朴素礼服'],['hoodie','卫衣牛仔'],['biker','机车现代装']];
 const outfitName=o=>(OUTFITS.find(x=>x[0]===o)||OUTFITS[0])[1];
-const validOutfit=o=>OUTFITS.some(x=>x[0]===o)?o:'denim';
+const validOutfit=o=>OUTFITS.some(x=>x[0]===o)?o:'beggar';
 // 服装权限：普通人只能穿牛仔T恤（服装页可看不可换）；专属链接 ?owner=xhb2026 打开一次后本机记住解锁，可自由换6套
-let isOwner=false;try{
-  if(new URLSearchParams(location.search).get('owner')==='xhb2026'){localStorage.setItem('xhb_owner','1');
-    history.replaceState(null,'',location.pathname+location.hash);} // 解锁后去掉参数，防误分享
-  isOwner=localStorage.getItem('xhb_owner')==='1';}catch(e){}
+let isOwner=false;try{isOwner=localStorage.getItem('xhb_owner')==='1';}catch(e){}
+try{const oq=new URLSearchParams(location.search),oh=new URLSearchParams(location.hash.replace(/^#/,''));
+  if((oq.get('owner')||oh.get('owner')||'').trim()==='xhb2026'){isOwner=true; // 参数对先解锁本次，localStorage存不下(隐私模式/内置浏览器隔离)也不锁
+    try{localStorage.setItem('xhb_owner','1');}catch(e){}
+    try{history.replaceState(null,'',location.pathname);}catch(e){}}}catch(e){} // 解锁后去掉参数，防误分享
+function unlockOwner(){isOwner=true;try{localStorage.setItem('xhb_owner','1');}catch(e){}}
 const ownerKey=()=>isOwner?'xhb2026':undefined;
-let myOutfit='denim';try{myOutfit=isOwner?validOutfit(localStorage.getItem('xhb_outfit')):'denim';}catch(e){}
-function charSrc(c,o){return '/char-'+(c==='m'?'m':'f')+'-'+validOutfit(o)+'.webp?v=20261222e';}
+let myOutfit='beggar';try{myOutfit=isOwner?validOutfit(localStorage.getItem('xhb_outfit')):'beggar';}catch(e){}
+// ===== 账号存分：登录后历史总分/战绩存服务器账号，换设备登录恢复；未登录游客照常玩 =====
+// 服装owner解锁与账号无关（上面xhb_owner保留），账号只管存分。
+let myAccount=null;try{const a=JSON.parse(localStorage.getItem('xhb_account')||'null');
+  if(a&&a.token&&a.username)myAccount=a;}catch(e){}
+const accountToken=()=>myAccount?myAccount.token:undefined;
+function saveAccount(account,token){myAccount={token,...account};
+  try{localStorage.setItem('xhb_account',JSON.stringify(myAccount));}catch(e){}
+  renderAccount();}
+function clearAccount(){myAccount=null;
+  try{localStorage.removeItem('xhb_account');}catch(e){}renderAccount();}
+function renderAccount(){
+  const sub=$('hallSub');
+  if(sub)sub.textContent=myAccount
+    ?`历史总分 ${myAccount.totalScore||0} · ${myAccount.games||0}局 胜${myAccount.wins||0}负${myAccount.losses||0}`
+    :'免费畅玩 · 房间号联网';
+  const st=$('accountState'),form=$('accountForm'),info=$('accountInfo'),stats=$('accountStats'),warn=$('accountWarn');
+  if(st)st.textContent=myAccount?('已登录：'+myAccount.username)
+    :'游客模式 · 登录后历史总分/战绩存账号，换手机还在';
+  if(form)form.style.display=myAccount?'none':'';
+  if(info)info.style.display=myAccount?'':'none';
+  if(stats&&myAccount)stats.textContent=`历史总分 ${myAccount.totalScore||0} · 共${myAccount.games||0}局 · 胜${myAccount.wins||0} 负${myAccount.losses||0}`;
+  if(warn)warn.textContent=(myAccount&&myAccount.storage==='memory')
+    ?'提示：服务器还没接数据库，账号数据重启会丢':'';
+}
+async function accountPost(path,data){
+  const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+  let j={};try{j=await r.json();}catch(e){}
+  return {status:r.status,j};}
+let accountBusy=false;
+async function accountAuth(kind){
+  if(accountBusy)return;
+  const username=$('accUser').value.trim(),password=$('accPass').value,msg=$('accountMsg');
+  if([...username].length<2||[...username].length>20||/\s/.test(username)){msg.textContent='账号要2-20个字，不能有空格';return;}
+  if(password.length<6){msg.textContent='密码至少6位';return;}
+  accountBusy=true;$('accLoginBtn').disabled=true;$('accRegisterBtn').disabled=true;msg.textContent='正在连接…';
+  try{const {j}=await accountPost('/api/account/'+kind,{username,password});
+    if(j.error||!j.token){msg.textContent=j.error||'失败，稍后再试';return;}
+    saveAccount(j.account,j.token);
+    $('accPass').value='';msg.textContent='';
+    $('name').value=j.account.username; // 登录后名字默认用账号名，换设备也一致（个人设置里可改）
+    try{localStorage.setItem('xhb_name',j.account.username);}catch(e){}
+    syncName();toastMsg(kind==='register'?'注册成功，已登录':'登录成功');
+  }catch(e){msg.textContent='连接失败，检查网络后重试（免费服务器休眠唤醒约1分钟）';}
+  finally{accountBusy=false;$('accLoginBtn').disabled=false;$('accRegisterBtn').disabled=false;}}
+function accountRegister(){return accountAuth('register');}
+function accountLogin(){return accountAuth('login');}
+async function accountLogout(){
+  try{if(myAccount)await accountPost('/api/account/logout',{token:myAccount.token});}catch(e){}
+  clearAccount();$('accountMsg').textContent='';toastMsg('已退出登录，游客模式照常玩');}
+async function refreshAccount(){
+  if(!myAccount)return;
+  try{const {status,j}=await accountPost('/api/account/me',{token:myAccount.token});
+    if(status===401){clearAccount();return;}
+    if(j.account)saveAccount(j.account,myAccount.token);
+  }catch(e){/* 没网先用本机缓存的分数显示 */}
+}
+renderAccount();refreshAccount();
+function charSrc(c,o){return '/char-'+(c==='m'?'m':'f')+'-'+validOutfit(o)+'.webp?v=20261222f';}
 // 人物几何：静止图抠像(420x540全帧)，按人物bbox归一（无出场动画，直接静止显示）：
 // 大厅人物高=舞台114%(约占屏高65-70%)、准备105%、服装98%，脚底沉圆台中心。值=[top,bottom,frames]
-const ENTR_META={'f-biker':[32,421,24],'f-denim':[34,502,26],'f-dress':[43,412,24],'f-gown':[26,511,27],'f-hoodie':[18,482,27],'f-redgold':[43,404,26],'m-biker':[32,499,20],'m-denim':[39,456,18],'m-dress':[31,540,20],'m-gown':[8,540,24],'m-hoodie':[46,492,24],'m-redgold':[32,427,12]};
+const ENTR_META={};['f','m'].forEach(c=>OUTFITS.forEach(([o])=>ENTR_META[c+'-'+o]=[30,521,0])); // 新风格图已归一420x540，人物top30/bottom521
 function charGeo(c,o,zoom){const m=ENTR_META[(c==='m'?'m':'f')+'-'+validOutfit(o)]||[30,492,38];
   const personH=(m[1]-m[0])/540,scale=(zoom||0.94)/personH;
   return{h:scale*100,bottom:-(540-m[1])/540*scale*100,frames:m[2]};}
@@ -1721,8 +1908,8 @@ function applyGeo(el,c,o){if(!el)return;
   const g=charGeo(c,o,zoom);el.style.height=g.h+'%';el.style.bottom=g.bottom+'%';}
 function showStaticChar(img,c,o){if(!img)return;
   img.src=charSrc(c,o);applyGeo(img,c,o);img.style.opacity='1';}
-function showChar(){showStaticChar($('hallCharImg'),myChar,myOutfit);
-  const lab=$('hallCharLab');if(lab)lab.textContent='我的角色 · '+(myChar==='m'?'男':'女')+' · '+outfitName(myOutfit);}
+function showChar(){showStaticChar($('hallCharImg'),'f','gown'); // 大厅左侧摆最好看的女华丽礼服展示，不跟默认乞丐装一致
+  const lab=$('hallCharLab');if(lab)lab.textContent='我的角色 · 女 · 华丽礼服';}
 async function syncChar(){if(S.code&&S.view&&S.view.phase==='lobby'&&!S.spectator)
   await act('/api/character',{character:myChar,outfit:myOutfit,owner:ownerKey()});}
 async function toggleChar(){myChar=myChar==='m'?'f':'m';
@@ -1737,18 +1924,24 @@ async function cycleOutfit(){if(!isOwner){toastMsg('服装暂未开放，敬请�
 let wardChar=null,wardOutfit=null;
 function openWardrobe(){wardChar=myChar;wardOutfit=myOutfit;showScreen('outfitScreen');renderWardrobe();}
 function wardTab(c){wardChar=c;renderWardrobe();}
-function wardPick(o){wardOutfit=o;renderWardrobe();}
+function wardPick(o){wardOutfit=o;renderWardrobe();
+  if(!isOwner&&o!=='beggar')promptOwnerUnlock();} // 点锁定卡片弹输入框:内置浏览器与Safari存储隔离时专属链接解锁记不到这边，输码解锁记本机
+async function promptOwnerUnlock(){
+  const v=await gameDialog('服装暂未开放','敬请期待','解锁','取消',true);
+  if(v===false||v==null)return false;
+  if(String(v).trim()==='xhb2026'){unlockOwner();if(wardChar)renderWardrobe();showChar();toastMsg('服装已解锁');return true;}
+  toastMsg('服装暂未开放，敬请期待');return false;}
 function renderWardrobe(){
   $('wardTabF').className=wardChar==='f'?'on':'';$('wardTabM').className=wardChar==='m'?'on':'';
   $('wardName').textContent=($('name').value.trim()||'玩家')+' · '+outfitName(wardOutfit);
   const worn=wardChar===myChar&&wardOutfit===myOutfit;
-  const locked=!isOwner&&wardOutfit!=='denim';
+  const locked=!isOwner&&wardOutfit!=='beggar';
   $('wardWear').textContent=worn?'已穿上 ✓':locked?'暂未开放 · 敬请期待':'穿上这套';
   $('wardGrid').innerHTML=OUTFITS.map(([o,n])=>`<button class="wardCard${o===wardOutfit?' on':''}" type="button" onclick="wardPick('${o}')">
     <span class="wArt"><img src="${charSrc(wardChar,o)}" alt="${n}" loading="lazy" style="height:${charGeo(wardChar,o).h}%;bottom:${charGeo(wardChar,o).bottom}%"></span>
-    <span class="wName">${n}</span><span class="wTag">${wardChar===myChar&&o===myOutfit?'已穿上 ✓':(!isOwner&&o!=='denim'?'🔒 暂未开放':'免费')}</span></button>`).join('');
+    <span class="wName">${n}</span><span class="wTag">${wardChar===myChar&&o===myOutfit?'已穿上 ✓':(!isOwner&&o!=='beggar'?'🔒 暂未开放':'免费')}</span></button>`).join('');
   showStaticChar($('wardImg'),wardChar,wardOutfit);}
-async function wearOutfit(){if(!isOwner&&wardOutfit!=='denim'){toastMsg('服装暂未开放，敬请期待');return;}
+async function wearOutfit(){if(!isOwner&&wardOutfit!=='beggar'){if(!await promptOwnerUnlock())return;}
   myChar=wardChar;myOutfit=wardOutfit;
   try{localStorage.setItem('xhb_character',myChar);localStorage.setItem('xhb_outfit',myOutfit);}catch(e){}
   showChar();renderWardrobe();toastMsg('已穿上：'+outfitName(myOutfit));await syncChar();}
@@ -1810,26 +2003,29 @@ let hallBusy=false;
 function setHallBusy(b){hallBusy=b;document.querySelectorAll('.createBtn,#joinConfirmBtn,#joinBox .btn2').forEach(x=>{x.disabled=b;});}
 
 // 游戏风弹窗替代原生 confirm/alert
-let gdResolve=null;
-function gameDialog(title,msg,okText,cancelText){return new Promise(res=>{gdResolve=res;
+let gdResolve=null,gdInputMode=false;
+function gameDialog(title,msg,okText,cancelText,withInput){return new Promise(res=>{gdResolve=res;gdInputMode=!!withInput;
   $('gdTitle').textContent=title;$('gdMsg').textContent=msg;
   $('gdOk').textContent=okText||'确定';
   $('gdCancel').style.display=cancelText===null?'none':'';
   if(cancelText)$('gdCancel').textContent=cancelText;
+  const inp=$('gdInput');inp.style.display=withInput?'':'none';
+  if(withInput){inp.value='';setTimeout(()=>{try{inp.focus();}catch(e){}},60);}
   $('gameDialog').classList.add('on');});}
-function gdClose(v){$('gameDialog').classList.remove('on');if(gdResolve){const r=gdResolve;gdResolve=null;r(v);}}
-setTimeout(()=>{$('gdOk').onclick=()=>gdClose(true);$('gdCancel').onclick=()=>gdClose(false);$('gameDialog').addEventListener('click',e=>{if(e.target.id==='gameDialog')gdClose(false);});},0);
+function gdClose(v){$('gameDialog').classList.remove('on');if(gdResolve){const r=gdResolve,im=gdInputMode;gdResolve=null;gdInputMode=false;r(im&&v?$('gdInput').value:v);}}
+setTimeout(()=>{$('gdOk').onclick=()=>gdClose(true);$('gdCancel').onclick=()=>gdClose(false);$('gameDialog').addEventListener('click',e=>{if(e.target.id==='gameDialog')gdClose(false);});
+  $('gdInput').addEventListener('keydown',e=>{if(e.key==='Enter')gdClose(true);});},0);
 function gameConfirm(title,msg,okText){return gameDialog(title,msg,okText||'确定','取消');}
 function gameAlert(msg,title){return gameDialog(title||'提示',msg,'知道了',null);}
 async function createRoom(){if(hallBusy)return;setHallBusy(true);toastMsg('正在连接，开房中…');
-  try{const j=await api('/api/create',{name:$('name').value.trim()||'玩家',opts:OPTS,avatar:myAvatar,character:myChar,outfit:myOutfit,owner:ownerKey()});
+  try{const j=await api('/api/create',{name:$('name').value.trim()||'玩家',opts:OPTS,avatar:myAvatar,character:myChar,outfit:myOutfit,owner:ownerKey(),accountToken:accountToken()});
   if(j.error){await gameAlert(j.error);return;}S.code=j.code;S.playerId=j.playerId;S.spectator=false;saveSession();enter(j.view);}
   catch(e){await gameAlert('连接失败，检查网络后重试（免费服务器休眠唤醒约1分钟）');}finally{setHallBusy(false);}}
 async function joinRoom(spectate){if(hallBusy)return;syncCodeBoxes();
   const code=$('joinCode').value.trim();
   if(!/^\d{6}$/.test(code)){await gameAlert('请输入6位房间号');return;}
   setHallBusy(true);toastMsg('正在连接，加入中…');
-  try{const j=await api('/api/join',{code,name:$('name').value.trim()||'玩家',avatar:myAvatar,character:myChar,outfit:myOutfit,owner:ownerKey(),spectate:!!spectate});
+  try{const j=await api('/api/join',{code,name:$('name').value.trim()||'玩家',avatar:myAvatar,character:myChar,outfit:myOutfit,owner:ownerKey(),accountToken:accountToken(),spectate:!!spectate});
   if(j.error){await gameAlert(j.error);return;}closeBox('joinBox');S.code=j.code;S.playerId=j.playerId;S.spectator=!!j.spectator;saveSession();enter(j.view);}
   catch(e){await gameAlert('连接失败，检查网络后重试（免费服务器休眠唤醒约1分钟）');}finally{setHallBusy(false);}}
 function enter(view){$('lobby').style.display='none';const isMj=view.opts&&view.opts.game==='mahjong';if(isMj)loadMjTiles();loadVoice();$('table').style.display=isMj?'none':'flex';$('mjTable').style.display=isMj?'flex':'none';document.body.classList.add('ingame');window.scrollTo(0,0);render(view);syncBgm();
@@ -1854,7 +2050,7 @@ window.addEventListener('online',()=>{if(S.pollOn&&pollAbort)pollAbort.abort();}
 async function checkSavedSession(){
   const sess=loadSession();if(!sess||!sess.code||!sess.playerId)return;
   if(sess.name)$('name').value=sess.name;
-  try{const j=await api('/api/rejoin',{code:sess.code,playerId:sess.playerId,avatar:myAvatar,character:myChar,outfit:myOutfit,owner:ownerKey()});
+  try{const j=await api('/api/rejoin',{code:sess.code,playerId:sess.playerId,avatar:myAvatar,character:myChar,outfit:myOutfit,owner:ownerKey(),accountToken:accountToken()});
     if(j.error||!j.view){clearSession();return;}
     S.pendingSession={...sess,view:j.view};
     $('rejoinInfo').textContent=`房间号 ${j.view.code} · 第${j.view.round}局 · ${j.view.spectator?'观战 · ':''}${{lobby:'房间准备',cut:'切牌',bao:'问包庄',play:'出牌中',settled:'已结算'}[j.view.phase]||''}`;
@@ -2122,7 +2318,7 @@ function setMjBai(m){mjBai=m;document.querySelectorAll('#mjBaiRow .deckCard').fo
 function setMjBirds(n){mjBirds=n;document.querySelectorAll('#mjBirdRow .deckCard').forEach(x=>x.classList.toggle('on',+x.dataset.birds===n));mjSummary();}
 async function createMjRoom(autoStart){
   if(hallBusy)return;setHallBusy(true);toastMsg('正在连接，开房中…');
-  try{const j=await api('/api/create',{name:$('name').value.trim()||'玩家',opts:{...OPTS,game:'mahjong',players:4,rounds:mjRounds,base:mjBase,birds:mjBirds,baiban:mjBai},avatar:myAvatar,character:myChar,outfit:myOutfit,owner:ownerKey()});
+  try{const j=await api('/api/create',{name:$('name').value.trim()||'玩家',opts:{...OPTS,game:'mahjong',players:4,rounds:mjRounds,base:mjBase,birds:mjBirds,baiban:mjBai},avatar:myAvatar,character:myChar,outfit:myOutfit,owner:ownerKey(),accountToken:accountToken()});
     if(j.error){await gameAlert(j.error);return;}
     S.code=j.code;S.playerId=j.playerId;S.spectator=false;saveSession();enter(j.view);
     if(autoStart)await act('/api/start');
@@ -2251,15 +2447,19 @@ function renderReady(v){
   const seats=[];
   for(let i=0;i<o.players;i++){
     const p=v.players.find(x=>x.seat===i);
-    if(!p){seats.push(`<div class="readySeat empty"><div class="readyCharSlot" data-character-slot="${i}" aria-hidden="true"></div><div class="readyPedestal"></div>
-      <div class="readyWho"><span class="readyAva">+</span><span class="readyName">等待加入</span></div>
-      <div class="readyState wait">邀请好友</div></div>`);continue;}
+    if(!p){seats.push(`<div class="readySeat empty"><div class="readyCard">
+      <div class="readyCharSlot" data-character-slot="${i}" aria-hidden="true"><span class="readyEmptyPlus">+</span></div>
+      <div class="readyInfo"><div class="readyLine1"><span class="readyName2">等待加入</span><span class="readyOutfit"></span></div>
+      <div class="readyLine2"><span class="readyBar"><i style="width:0%"></i></span><span class="readyState2 wait">邀请好友</span></div></div>
+      </div></div>`);continue;}
     const mine=!v.spectator&&p.seat===v.mySeat;
     const geo=charGeo(p.character,p.outfit);
     const stage=`<img src="${charSrc(p.character,p.outfit)}" alt="" style="height:${geo.h}%;bottom:${geo.bottom}%">`;
-    seats.push(`<div class="readySeat"><div class="readyCharSlot" data-character-slot="${i}">${stage}</div><div class="readyPedestal"></div>
-      <div class="readyWho"><span class="readyAva">${p.avatar?`<img src="${p.avatar}" alt="">`:esc((p.name||'?')[0])}</span><span class="readyName">${esc(p.name)}${mine?'（我）':''}${p.isBot?'（电脑）':''}</span>${p.host?'<span class="readyHost">房主</span>':''}</div>
-      <div class="readyState ${p.ready?'ok':'no'}">${p.ready?'✓ 已准备':'未准备'}</div></div>`);
+    seats.push(`<div class="readySeat"><div class="readyCard">
+      <div class="readyCharSlot" data-character-slot="${i}">${stage}${p.host?'<span class="readyHost">房主</span>':''}</div>
+      <div class="readyInfo"><div class="readyLine1"><span class="readyName2">${esc(p.name)}${mine?'（我）':''}${p.isBot?'（电脑）':''}</span><span class="readyOutfit">${outfitName(p.outfit)}</span></div>
+      <div class="readyLine2"><span class="readyBar"><i class="${p.ready?'ok':'no'}" style="width:${p.ready?100:35}%"></i></span><span class="readyState2 ${p.ready?'ok':'no'}">${p.ready?'✓ 已准备':'未准备'}</span></div></div>
+      </div></div>`);
   }
   const btn=v.spectator?'<button class="readyBtn" type="button" disabled>观战等待</button>'
     :(me&&me.ready?'<button class="readyBtn cancel" type="button" onclick="toggleReady(false)">取消准备</button>'
@@ -2269,7 +2469,7 @@ function renderReady(v){
     <button class="readyExit" type="button" onclick="leaveRoom()">退出</button></div>
     <div class="readySeats${o.players===2?' two':''}">${seats.join('')}</div>
     <div class="readyBottom"><span class="readyRules">底分${o.base} · 喜分${o.xi?(o.xiMode==='mul'?'乘法':'加法'):'关'} · ${o.players}人</span>
-    <span class="readyHint">${v.spectator?'观战中 · 等玩家准备开局':`已准备 ${readyN}/${humans.length} 人 · 空座电脑补位`}</span>
+    <span class="readyHint">${v.spectator?'观战中 · 等玩家准备开局':`已准备 ${readyN}/${humans.length} 人`}</span>
     ${(!v.spectator&&me&&!me.ready)?'<button class="readyInvite" type="button" onclick="toggleChar()">换角色</button><button class="readyInvite" type="button" onclick="cycleOutfit()">换服装</button>':''}<button class="readyInvite" type="button" onclick="copyCode()">邀请好友</button>${btn}</div>`;
   if(el.dataset.html!==html){el.dataset.html=html;el.innerHTML=html;}
 }
@@ -2305,7 +2505,7 @@ function render(v){fillAvatars(v);S.spectator=!!v.spectator;renderSpec(v);
     const myScore=myT>=0&&v.teamInfo[myT]?v.teamInfo[myT].roundScore:0;
     const foeScore=v.teamInfo.filter((t,i)=>i!==myT).reduce((a,t)=>a+t.roundScore,0);
     $('scoreTable').innerHTML=
-      '<table onclick="showScore()" title="点开记分器"><tr><th></th><th>结算</th><th>抓</th><th>喜</th></tr>'+
+      '<table onclick="showScore()" title="点开记分器"><tr><th class="nm">玩家</th><th>结算</th><th>抓</th><th>喜</th></tr>'+
       v.players.map(pl=>{const settle=(pl.historyTotal??pl.total)||0,cap=(pl.roundCaptured??pl.captured)||0,xi=(pl.roundXi??pl.xi)||0;
         return `<tr class="${myTeamSeats.includes(pl.seat)?'myteam':''}"><td class="nm">${esc(pl.name)}</td><td class="settle ${settle>0?'pos':settle<0?'neg':'zero'}">${fmt(settle)}</td><td class="cap${cap?'':' zero'}">${cap}</td><td class="xi${xi?'':' zero'}">${xi}</td></tr>`;}).join('')+'</table>'+
       `<div class="teamLine" onclick="showScore()" title="点开记分器">我方 ${myScore} : ${foeScore} 对方</div>`;

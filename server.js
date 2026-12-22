@@ -1,6 +1,6 @@
 'use strict';
 // 新化炸弹联网版：Node原生http，零依赖。Render免费版直接 node server.js
-const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto'),zlib=require('zlib');
+const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto'),zlib=require('zlib'),net=require('net'),tls=require('tls');
 const E=require('./engine');
 const MJ=require('./mahjong');
 const PORT=process.env.PORT||3000;
@@ -15,7 +15,7 @@ function clientIp(req){const xf=String(req.headers['x-forwarded-for']||'').split
   return xf||req.socket.remoteAddress||'unknown';}
 // 接口限流（按IP+类别，1分钟窗口）：开房最严防刷房，state长轮询放宽防误伤同WiFi多人
 const rateBuckets=new Map();
-const RATE_LIMITS={create:20,join:60,state:900,api:600};
+const RATE_LIMITS={create:20,join:60,state:900,api:600,auth:30};
 function rateOk(ip,bucket){const now=Date.now(),key=ip+'|'+bucket;
   let b=rateBuckets.get(key);
   if(!b||now>=b.reset){b={n:0,reset:now+60000};rateBuckets.set(key,b);}
@@ -58,16 +58,288 @@ function newRoom(hostName,opts){
   rooms.set(room.code,room);return room;
 }
 function validCharacter(c){return c==='m'?'m':'f';} // 角色：f女/m男，旧客户端不带默认女
-const OUTFITS=['denim','redgold','gown','dress','hoodie','biker'];
-function validOutfit(o){return OUTFITS.includes(o)?o:'denim';} // 服装：旧客户端不带默认牛仔T恤
+const OUTFITS=['beggar','denim','redgold','gown','dress','hoodie','biker'];
+function validOutfit(o){return OUTFITS.includes(o)?o:'beggar';} // 服装：所有人默认乞丐装，旧客户端不带也默认乞丐装
 // 服装权限：不对外开放，普通玩家/电脑强制牛仔T恤；只有带owner解锁标记的设备可换6套（防改本地绕过，服务端说了算）
 const OWNER_KEY='xhb2026';
 function isOwnerReq(b){return !!(b&&b.owner===OWNER_KEY);}
-function gatedOutfit(b,o){return isOwnerReq(b)?validOutfit(o):'denim';}
+function gatedOutfit(b,o){return isOwnerReq(b)?validOutfit(o):'beggar';}
+// ===== 账号存分：注册/登录（scrypt哈希）+ 历史总分/战绩持久化 =====
+// 数据库走环境变量 DATABASE_URL（Postgres连接串，Supabase/Neon免费版均可）；
+// 无DATABASE_URL时内存模式照常玩（服务重启账号数据会丢，接上数据库后自动持久化）。
+// 零依赖：下面是最小Postgres客户端（TLS+SCRAM-SHA-256+扩展查询协议，参数化防注入），
+// 不用装pg包，扁平部署只传server.js即可。
+function pgError(payload){let off=0;const f={};
+  while(off<payload.length&&payload[off]!==0){const code=String.fromCharCode(payload[off]);
+    const end=payload.indexOf(0,off+1);if(end<0)break;f[code]=payload.slice(off+1,end).toString();off=end+1;}
+  const e=new Error(f.M||'数据库错误');e.pgCode=f.C;return e;}
+function pgMsg(type,payload){const b=Buffer.alloc(5+payload.length);
+  b[0]=type.charCodeAt(0);b.writeInt32BE(payload.length+4,1);payload.copy(b,5);return b;}
+const pgCstr=s=>Buffer.from(String(s)+'\0');
+class PgClient{
+  constructor(connStr){const u=new URL(connStr);
+    this.user=decodeURIComponent(u.username||'');this.password=decodeURIComponent(u.password||'');
+    this.database=decodeURIComponent((u.pathname||'').slice(1))||this.user;
+    this.host=u.hostname;this.port=+u.port||5432;
+    this.sslmode=(u.searchParams.get('sslmode')||'').toLowerCase();
+    const local=['localhost','127.0.0.1','::1'].includes(this.host);
+    this.ssl=this.sslmode==='disable'?false:(this.sslmode?true:!local);
+    this.sock=null;this.buf=Buffer.alloc(0);this.handler=null;
+    this.chain=Promise.resolve();this.connecting=null;}
+  query(sql,params=[]){const run=()=>this._query(sql,params);
+    const p=this.chain.then(run,run);this.chain=p.catch(()=>{});return p;}
+  async _ensure(){if(this.sock&&!this.sock.destroyed)return;
+    if(!this.connecting)this.connecting=this._connect().finally(()=>{this.connecting=null;});
+    return this.connecting;}
+  _drop(){if(this.sock){try{this.sock.destroy();}catch(e){}}this.sock=null;this.handler=null;}
+  _send(b){if(!this.sock)throw new Error('数据库未连接');this.sock.write(b);}
+  _onData(d){this.buf=Buffer.concat([this.buf,d]);
+    while(this.buf.length>=5){const len=this.buf.readInt32BE(1);
+      if(len<4||this.buf.length<1+len)break;
+      const type=String.fromCharCode(this.buf[0]),payload=this.buf.slice(5,1+len);
+      this.buf=this.buf.slice(1+len);
+      if(this.handler)this.handler({type,payload});}}
+  _connect(){return new Promise((resolve,reject)=>{
+    let settled=false;
+    const to=setTimeout(()=>fail(new Error('数据库连接超时')),10000);
+    const fail=e=>{if(settled)return;settled=true;clearTimeout(to);this._drop();reject(e);};
+    const done=()=>{if(settled)return;settled=true;clearTimeout(to);resolve();};
+    const attach=sock=>{this.sock=sock;this.buf=Buffer.alloc(0);let scram=null;
+      sock.on('data',d=>this._onData(d));
+      sock.on('error',e=>{if(this.handler)this.handler({type:'_error',error:e});else if(!settled)fail(e);});
+      sock.on('close',()=>{const h=this.handler;this.sock=null;
+        if(h)h({type:'_error',error:new Error('数据库连接已断开')});});
+      this.handler=m=>{
+        if(m.type==='_error')return fail(m.error);
+        if(m.type==='E')return fail(pgError(m.payload));
+        if(m.type==='R'){const code=m.payload.readInt32BE(0);
+          try{
+            if(code===0){/* 认证通过，等ReadyForQuery */}
+            else if(code===3)this._send(pgMsg('p',pgCstr(this.password)));
+            else if(code===5){const salt=m.payload.slice(4,8);
+              const inner=crypto.createHash('md5').update(this.password+this.user).digest('hex');
+              const outer=crypto.createHash('md5').update(Buffer.concat([Buffer.from(inner),salt])).digest('hex');
+              this._send(pgMsg('p',pgCstr('md5'+outer)));}
+            else if(code===10){const nonce=crypto.randomBytes(18).toString('base64');
+              scram={nonce,bare:'n=,r='+nonce};
+              const first=Buffer.from('n,,'+scram.bare),len=Buffer.alloc(4);
+              len.writeInt32BE(first.length);
+              this._send(pgMsg('p',Buffer.concat([pgCstr('SCRAM-SHA-256'),len,first])));}
+            else if(code===11){const s=m.payload.slice(4).toString();
+              const parts={};s.split(',').forEach(x=>{parts[x[0]]=x.slice(2);});
+              if(!scram||!parts.r||!parts.r.startsWith(scram.nonce))return fail(new Error('数据库认证失败'));
+              const salted=crypto.pbkdf2Sync(this.password,Buffer.from(parts.s,'base64'),+parts.i,32,'sha256');
+              const clientKey=crypto.createHmac('sha256',salted).update('Client Key').digest();
+              const storedKey=crypto.createHash('sha256').update(clientKey).digest();
+              const finalNoProof='c=biws,r='+parts.r;
+              const authMsg=scram.bare+','+s+','+finalNoProof;
+              const sig=crypto.createHmac('sha256',storedKey).update(authMsg).digest();
+              const proof=Buffer.from(clientKey.map((v,i)=>v^sig[i])).toString('base64');
+              scram.serverKey=crypto.createHmac('sha256',salted).update('Server Key').digest();
+              scram.authMsg=authMsg;
+              this._send(pgMsg('p',pgCstr(finalNoProof+',p='+proof)));}
+            else if(code===12){const s=m.payload.slice(4).toString();
+              const parts={};s.split(',').forEach(x=>{parts[x[0]]=x.slice(2);});
+              if(parts.e||!scram)return fail(new Error('数据库认证失败'));
+              const expect=crypto.createHmac('sha256',scram.serverKey).update(scram.authMsg).digest('base64');
+              if(parts.v!==expect)return fail(new Error('数据库认证校验失败'));}
+            else return fail(new Error('数据库认证方式不支持:'+code));
+          }catch(e){fail(e);}}
+        else if(m.type==='Z'){this.handler=null;done();}};
+      const params=Buffer.concat([pgCstr('user'),pgCstr(this.user),pgCstr('database'),pgCstr(this.database),
+        pgCstr('client_encoding'),pgCstr('UTF8'),Buffer.from([0])]);
+      const head=Buffer.alloc(8);head.writeInt32BE(params.length+8,0);head.writeInt32BE(196608,4);
+      sock.write(Buffer.concat([head,params]));};
+    const plain=net.connect(this.port,this.host);
+    plain.once('error',fail);
+    plain.once('connect',()=>{
+      if(!this.ssl){plain.removeListener('error',fail);attach(plain);return;}
+      const req=Buffer.alloc(8);req.writeInt32BE(8,0);req.writeInt32BE(80877103,4);plain.write(req);
+      plain.once('data',d=>{
+        if(String.fromCharCode(d[0])!=='S'){
+          if(['require','verify-ca','verify-full'].includes(this.sslmode))return fail(new Error('数据库不支持SSL'));
+          plain.removeListener('error',fail);attach(plain);return;}
+        const secure=tls.connect({socket:plain,servername:this.host,
+          rejectUnauthorized:this.sslmode!=='no-verify'});
+        secure.once('error',fail);
+        secure.once('secureConnect',()=>{secure.removeListener('error',fail);attach(secure);});});});
+  });}
+  async _query(sql,params){
+    await this._ensure();
+    return new Promise((resolve,reject)=>{
+      const rows=[];let fields=[],err=null,settled=false;
+      const to=setTimeout(()=>{finish(new Error('数据库查询超时'));this._drop();},10000);
+      const finish=e=>{if(settled)return;settled=true;clearTimeout(to);this.handler=null;
+        if(e)reject(e);else resolve(rows);};
+      this.handler=m=>{
+        if(m.type==='_error')return finish(m.error);
+        if(m.type==='T'){let off=2;const n=m.payload.readInt16BE(0);fields=[];
+          for(let i=0;i<n;i++){const end=m.payload.indexOf(0,off);
+            fields.push(m.payload.slice(off,end).toString());off=end+1+18;}}
+        else if(m.type==='D'){let off=2;const n=m.payload.readInt16BE(0);const row={};
+          for(let i=0;i<n;i++){const len=m.payload.readInt32BE(off);off+=4;
+            row[fields[i]]=len<0?null:m.payload.slice(off,off+len).toString();
+            off+=Math.max(0,len);}
+          rows.push(row);}
+        else if(m.type==='E')err=pgError(m.payload);
+        else if(m.type==='Z')finish(err);};
+      try{
+        const parse=Buffer.concat([pgCstr(''),pgCstr(sql),Buffer.from([0,0])]);
+        let bind=Buffer.concat([pgCstr(''),pgCstr(''),Buffer.from([0,0])]);
+        const cnt=Buffer.alloc(2);cnt.writeInt16BE(params.length);bind=Buffer.concat([bind,cnt]);
+        for(const v of params){const pb=v==null?null:Buffer.from(String(v));
+          const l=Buffer.alloc(4);l.writeInt32BE(pb?pb.length:-1);
+          bind=Buffer.concat([bind,l,pb||Buffer.alloc(0)]);}
+        bind=Buffer.concat([bind,Buffer.from([0,0])]);
+        const describe=Buffer.concat([Buffer.from('P'),pgCstr('')]);
+        const execute=Buffer.concat([pgCstr(''),Buffer.from([0,0,0,0])]);
+        this._send(Buffer.concat([pgMsg('P',parse),pgMsg('B',bind),pgMsg('D',describe),
+          pgMsg('E',execute),pgMsg('S',Buffer.alloc(0))]));
+      }catch(e){finish(e);}});
+  }
+}
+const accountDbUrl=process.env.DATABASE_URL||'';
+const accountStore={mode:accountDbUrl?'postgres':'memory',
+  accounts:new Map(),sessions:new Map(),pg:null,initPromise:null,
+  async init(){if(this.mode==='memory')return;
+    if(!this.initPromise){this.pg=this.pg||new PgClient(accountDbUrl);
+      this.initPromise=(async()=>{
+        await this.pg.query('CREATE TABLE IF NOT EXISTS xhb_accounts(username_key TEXT PRIMARY KEY,username TEXT NOT NULL,pass_hash TEXT NOT NULL,total_score BIGINT NOT NULL DEFAULT 0,games INTEGER NOT NULL DEFAULT 0,wins INTEGER NOT NULL DEFAULT 0,losses INTEGER NOT NULL DEFAULT 0,created_at TIMESTAMPTZ NOT NULL DEFAULT now(),updated_at TIMESTAMPTZ NOT NULL DEFAULT now())');
+        await this.pg.query('CREATE TABLE IF NOT EXISTS xhb_sessions(token_hash TEXT PRIMARY KEY,username_key TEXT NOT NULL REFERENCES xhb_accounts(username_key) ON DELETE CASCADE,expires_at TIMESTAMPTZ NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now())');
+        await this.pg.query('DELETE FROM xhb_sessions WHERE expires_at<=now()');
+      })().catch(e=>{this.initPromise=null;throw e;});}
+    return this.initPromise;},
+  rowToAccount(r){return r?{key:r.username_key,username:r.username,passHash:r.pass_hash,
+    totalScore:+r.total_score||0,games:+r.games||0,wins:+r.wins||0,losses:+r.losses||0}:null;},
+  async create(a){await this.init();
+    if(this.mode==='memory'){if(this.accounts.has(a.key))return null;
+      const rec={...a,totalScore:0,games:0,wins:0,losses:0};this.accounts.set(a.key,rec);return {...rec};}
+    try{const rows=await this.pg.query(
+      'INSERT INTO xhb_accounts(username_key,username,pass_hash) VALUES($1,$2,$3) RETURNING *',
+      [a.key,a.username,a.passHash]);return this.rowToAccount(rows[0]);}
+    catch(e){if(e.pgCode==='23505')return null;throw e;}},
+  async get(key){await this.init();
+    if(this.mode==='memory'){const a=this.accounts.get(key);return a?{...a}:null;}
+    const rows=await this.pg.query('SELECT * FROM xhb_accounts WHERE username_key=$1',[key]);
+    return this.rowToAccount(rows[0]);},
+  async createSession(tokenHash,key,expires){await this.init();
+    if(this.mode==='memory'){this.sessions.set(tokenHash,{key,expires});return;}
+    await this.pg.query('INSERT INTO xhb_sessions(token_hash,username_key,expires_at) VALUES($1,$2,$3)',
+      [tokenHash,key,new Date(expires).toISOString()]);},
+  async getByToken(tokenHash){await this.init();
+    if(this.mode==='memory'){const s=this.sessions.get(tokenHash);
+      if(!s||s.expires<=Date.now()){this.sessions.delete(tokenHash);return null;}
+      const a=this.accounts.get(s.key);return a?{...a}:null;}
+    const rows=await this.pg.query(
+      'SELECT a.* FROM xhb_sessions s JOIN xhb_accounts a ON a.username_key=s.username_key WHERE s.token_hash=$1 AND s.expires_at>now()',
+      [tokenHash]);return this.rowToAccount(rows[0]);},
+  async deleteSession(tokenHash){await this.init();
+    if(this.mode==='memory'){this.sessions.delete(tokenHash);return;}
+    await this.pg.query('DELETE FROM xhb_sessions WHERE token_hash=$1',[tokenHash]);},
+  async applyResult(key,delta,win,lose){await this.init();
+    if(this.mode==='memory'){const a=this.accounts.get(key);if(!a)return null;
+      a.totalScore+=delta;a.games++;a.wins+=win;a.losses+=lose;return {...a};}
+    const rows=await this.pg.query(
+      'UPDATE xhb_accounts SET total_score=total_score+$2,games=games+1,wins=wins+$3,losses=losses+$4,updated_at=now() WHERE username_key=$1 RETURNING *',
+      [key,delta,win,lose]);return this.rowToAccount(rows[0]);}
+};
+function cleanUsername(u){const t=String(u??'').trim();
+  if([...t].length<2||[...t].length>20||/[\s\u0000-\u001f\u007f<>'"\\]/.test(t))return null;return t;}
+const usernameKey=u=>u.toLowerCase();
+function validPassword(p){return typeof p==='string'&&p.length>=6&&p.length<=72;}
+const scryptAsync=(pw,salt)=>new Promise((res,rej)=>
+  crypto.scrypt(pw,salt,64,{N:16384,r:8,p:1,maxmem:64*1024*1024},(e,k)=>e?rej(e):res(k)));
+async function hashPassword(pw){const salt=crypto.randomBytes(16);
+  const key=await scryptAsync(pw,salt);
+  return 'scrypt$16384$8$1$'+salt.toString('base64')+'$'+key.toString('base64');}
+async function verifyPassword(pw,stored){try{
+  const parts=String(stored||'').split('$');
+  if(parts.length!==6||parts[0]!=='scrypt')return false;
+  const salt=Buffer.from(parts[4],'base64'),expect=Buffer.from(parts[5],'base64');
+  const key=await scryptAsync(pw,salt);
+  return key.length===expect.length&&crypto.timingSafeEqual(key,expect);
+}catch(e){return false;}}
+const tokenHashOf=t=>crypto.createHash('sha256').update(String(t)).digest('hex');
+function publicAccount(a){return a?{username:a.username,totalScore:a.totalScore,
+  games:a.games,wins:a.wins,losses:a.losses,storage:accountStore.mode}:null;}
+async function issueSession(account){const token=crypto.randomBytes(32).toString('base64url');
+  await accountStore.createSession(tokenHashOf(token),account.key,Date.now()+30*24*3600e3);
+  return token;}
+async function accountFromToken(token){
+  if(!token||typeof token!=='string'||token.length>200)return null;
+  return accountStore.getByToken(tokenHashOf(token));}
+async function resolveAccountForRoom(b){
+  if(!b||!b.accountToken)return null;
+  const a=await accountFromToken(b.accountToken);
+  if(!a){const e=new Error('登录已过期，请重新登录');e.status=401;throw e;}
+  return a;}
+function bindAccountToPlayer(room,p,account){
+  p.accountKey=account?account.key:null;
+  if(account){room.scores[p.id]=account.totalScore;
+    room.historySnapshot[p.id]=account.totalScore;
+    room.stats[p.id]={win:account.wins,lose:account.losses};}}
+// 结算存分队列：settle是同步的，存分异步排队写库（失败重试3次），不卡牌局
+let accountWriteChain=Promise.resolve();
+function queueAccountResults(entries){if(!entries.length)return accountWriteChain;
+  const run=async()=>{for(const e of entries){let lastErr=null;
+    for(let attempt=0;attempt<3;attempt++){
+      try{await accountStore.applyResult(e.key,e.delta,e.win?1:0,e.lose?1:0);lastErr=null;break;}
+      catch(err){lastErr=err;if(attempt<2)await new Promise(r=>setTimeout(r,300*(attempt+1)));}}
+    if(lastErr)console.error('账号存分失败',e.key,lastErr.message);}};
+  accountWriteChain=accountWriteChain.then(run,run);return accountWriteChain;}
+function flushAccountWrites(){return accountWriteChain;}
+function queueRoomAccountResults(room,deltas,winSeats,loseSeats){
+  const entries=[];
+  room.players.forEach(p=>{if(p.accountKey)entries.push({key:p.accountKey,
+    delta:deltas[p.seat]||0,win:winSeats.includes(p.seat),lose:loseSeats.includes(p.seat)});});
+  return queueAccountResults(entries);}
+function maybeQueueMahjongAccountResults(room){
+  if(!room||room.phase!=='settled'||!room.settlement||room.settlement.game!=='mahjong')return;
+  if(room._accountAppliedRound===room.round)return;
+  room._accountAppliedRound=room.round;
+  const w=room.settlement.winner;
+  queueRoomAccountResults(room,room.settlement.deltas||[],
+    w>=0?[w]:[],w>=0?[0,1,2,3].filter(s=>s!==w):[]);}
+// 账号接口：注册/登录/查我/退出。游客不带token照常玩，服装owner解锁与账号无关、保留原样
+async function handleAccountApi(res,url,b){
+  try{
+    if(url.pathname==='/api/account/register'){
+      const username=cleanUsername(b.username);
+      if(!username)return send(res,{error:'账号要2-20个字，不能有空格'},400);
+      if(!validPassword(b.password))return send(res,{error:'密码至少6位'},400);
+      const passHash=await hashPassword(b.password);
+      const account=await accountStore.create({key:usernameKey(username),username,passHash});
+      if(!account)return send(res,{error:'这个账号已注册，换一个或直接登录'},409);
+      const token=await issueSession(account);
+      return send(res,{ok:true,token,account:publicAccount(account)});}
+    if(url.pathname==='/api/account/login'){
+      const username=cleanUsername(b.username);
+      if(!username||!validPassword(b.password))return send(res,{error:'账号或密码不对'},401);
+      const account=await accountStore.get(usernameKey(username));
+      const ok=account?await verifyPassword(b.password,account.passHash)
+        :(await hashPassword(b.password),false); // 不存在的账号也算一次哈希，防时序枚举
+      if(!ok)return send(res,{error:'账号或密码不对'},401);
+      const token=await issueSession(account);
+      return send(res,{ok:true,token,account:publicAccount(account)});}
+    if(url.pathname==='/api/account/me'){
+      const account=await accountFromToken(b.token||b.accountToken);
+      if(!account)return send(res,{error:'登录已过期，请重新登录'},401);
+      return send(res,{ok:true,account:publicAccount(account)});}
+    if(url.pathname==='/api/account/logout'){
+      const t=b.token||b.accountToken;
+      if(t&&typeof t==='string')await accountStore.deleteSession(tokenHashOf(t));
+      return send(res,{ok:true});}
+    return send(res,{error:'未知接口'},404);
+  }catch(e){console.error('账号接口失败',url.pathname,e.message);
+    return send(res,{error:'账号服务暂不可用，稍后再试'},503);}
+}
+
 function validAvatar(a){return (typeof a==='string'&&a.length<=70000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(a))?a:null;}
-function addPlayer(room,name,isBot=false,avatar=null,character=null,outfit=null,owner=false){
-  const p={id:uid(),name:isBot?(name||'电脑'):cleanName(name),isBot,avatar:isBot?null:validAvatar(avatar),character:isBot?(room.players.length%2?'m':'f'):validCharacter(character),outfit:(!isBot&&owner)?validOutfit(outfit):'denim',ownerUnlocked:!!(!isBot&&owner),seat:room.players.length,hand:[],captured:0,finished:0,dealtJokers:0,jokerXi:0,auto:isBot,ready:!!isBot,connected:true,lastSeen:Date.now()};
-  room.players.push(p);room.scores[p.id]=room.scores[p.id]||0;room.historySnapshot[p.id]=room.historySnapshot[p.id]||0;room.stats[p.id]=room.stats[p.id]||{win:0,lose:0};return p;
+function addPlayer(room,name,isBot=false,avatar=null,character=null,outfit=null,owner=false,account=null){
+  const p={id:uid(),name:isBot?(name||'电脑'):cleanName(name),isBot,avatar:isBot?null:validAvatar(avatar),character:isBot?(room.players.length%2?'m':'f'):validCharacter(character),outfit:(!isBot&&owner)?validOutfit(outfit):'beggar',ownerUnlocked:!!(!isBot&&owner),accountKey:(!isBot&&account)?account.key:null,seat:room.players.length,hand:[],captured:0,finished:0,dealtJokers:0,jokerXi:0,auto:isBot,ready:!!isBot,connected:true,lastSeen:Date.now()};
+  room.players.push(p);room.scores[p.id]=room.scores[p.id]||0;room.historySnapshot[p.id]=room.historySnapshot[p.id]||0;room.stats[p.id]=room.stats[p.id]||{win:0,lose:0};
+  if(!isBot&&account)bindAccountToPlayer(room,p,account); // 登录玩家历史总分/战绩带进房间
+  return p;
 }
 // 观战：不占座位、不影响开局/补电脑/结算；每局只能选一家看手牌，选定锁定，下一局重选
 function specList(room){return room.spectators=room.spectators||[];}
@@ -396,11 +668,12 @@ function settle(room,opts={}){
   room.teams[winTeam].forEach(seat=>room.stats[room.players[seat].id].win++);
   room.teams[loseTeam].forEach(seat=>room.stats[room.players[seat].id].lose++);
   room.players.forEach((p,i)=>{room.scores[p.id]+=deltas[i];});
+  queueRoomAccountResults(room,deltas,room.teams[winTeam],room.teams[loseTeam]); // 登录玩家结算分/胜负存账号（游客不存）
   const teamDeltas=room.teams.map(t=>t.reduce((sum,seat)=>sum+deltas[seat],0));
   const teamTotals=room.teams.map(t=>t.reduce((sum,seat)=>sum+room.scores[room.players[seat].id],0));
   room.settlement={finishOrder:room.finishOrder,teamCaptured,teamScore,winTeam,deltas,breakdown,notes,pull,pullBase,teamDeltas,teamTotals,teams:room.teams,
     earlyEnd:opts.earlyEnd?{...opts.earlyEnd,bySeat:opts.bySeat}:null,tailGrab:opts.tailGrab||null,
-    xiEvents:room.xiEvents,players:room.players.map(p=>({name:p.name,captured:p.captured,finished:p.finished,total:room.scores[p.id],dealtJokers:p.dealtJokers||0,jokerXi:p.jokerXi||0,xi:room.xiEvents.filter(e=>e.seat===p.seat).reduce((s,e)=>s+e.pts,0),stats:room.opts.stats?room.stats[p.id]:undefined}))};
+    xiEvents:room.xiEvents,players:room.players.map(p=>({name:p.name,captured:p.captured,finished:p.finished,total:room.scores[p.id],dealtJokers:p.dealtJokers||0,jokerXi:p.jokerXi||0,xi:room.xiEvents.filter(e=>e.seat===p.seat).reduce((s,e)=>s+e.pts,0),account:!!p.accountKey,stats:room.opts.stats?room.stats[p.id]:undefined}))};
   room.phase='settled';
   room.log.push('本局结算');
 }
@@ -476,7 +749,7 @@ function botAct(room){
 }
 function tickRoom(room){
   try{
-    if(room.opts.game==='mahjong'){MJ.tick(room);return;}
+    if(room.opts.game==='mahjong'){MJ.tick(room);maybeQueueMahjongAccountResults(room);return;}
     if(room.phase==='cut'){const c=room.players[room.cutter];if(c&&(c.isBot||c.auto))doCut(room,randInt(1000000)/1000000);return;}
     if(room.phase==='bao'){const p=room.players[room.turn];
       if(p&&(p.isBot||p.auto))decideBao(room,room.turn,E.shouldBao(p.hand,room.opts.decks,room.opts));return;}
@@ -553,7 +826,7 @@ function view(room,playerId,knownAva){
       jokers:t.reduce((sum,seat)=>sum+room.players[seat].hand.filter(c=>c.rank===16).length,0),
       total:t.reduce((sum,seat)=>sum+historyOf(room.players[seat]),0),
       historyTotal:t.reduce((sum,seat)=>sum+historyOf(room.players[seat]),0)};}):null,
-    players:room.players.map(p=>{const ah=avatarHashOf(p);return {name:p.name,isBot:p.isBot,seat:p.seat,ready:!!p.ready,host:room.hostId===p.id,character:p.character||'f',outfit:validOutfit(p.outfit),avatar:(knownAva&&ah&&knownAva.has(ah))?null:(p.avatar||null),avatarHash:ah,
+    players:room.players.map(p=>{const ah=avatarHashOf(p);return {name:p.name,isBot:p.isBot,seat:p.seat,ready:!!p.ready,host:room.hostId===p.id,account:!!p.accountKey,character:p.character||'f',outfit:validOutfit(p.outfit),avatar:(knownAva&&ah&&knownAva.has(ah))?null:(p.avatar||null),avatarHash:ah,
       handCount:(room.opts.showRemain||p.id===playerId||(spec&&watchSeat===p.seat))?p.hand.length:null,
       // 王明摆：发牌后每人当前手里王数+抓到的王数+已算王喜，所有人可见，不受余牌开关影响
       jokers:(room.phase==='lobby'||room.phase==='cut')?null:p.hand.filter(c=>c.rank===16).length,
@@ -585,18 +858,23 @@ const server=http.createServer(async(req,res)=>{
   const url=new URL(req.url,'http://x');
   if(url.pathname.startsWith('/api/')){
     const ip=clientIp(req);
-    const bucket=url.pathname==='/api/create'?'create'
+    const bucket=url.pathname.startsWith('/api/account/')?'auth'
+      :url.pathname==='/api/create'?'create'
       :(url.pathname==='/api/join'||url.pathname==='/api/rejoin')?'join'
       :url.pathname==='/api/state'?'state':'api';
     if(!rateOk(ip,bucket))return send(res,{error:'操作太频繁，稍后再试'},429);
     const b=req.method==='POST'?await body(req):{};
     if(b&&b.__tooLarge)return send(res,{error:'请求太大了'},413);
+    if(url.pathname.startsWith('/api/account/'))return handleAccountApi(res,url,b);
     const room=rooms.get(b.code||url.searchParams.get('code'));if(room)room.lastActive=Date.now();
     const knownAva=new Set(String(b._ava||'').split(',').filter(Boolean)); // 客户端已缓存的头像hash，响应不再重发头像原文
     if(req.method==='POST'&&room)res.on('finish',()=>notifyRoom(room)); // 任何动作完成立刻唤醒其他人长轮询
     if(url.pathname==='/api/create'){
       if(rooms.size>=MAX_ROOMS)return send(res,{error:'房间太多，稍后再试'},429);
-      const r=newRoom(b.name,b.opts||{});const p=addPlayer(r,b.name,false,b.avatar,b.character,b.outfit,isOwnerReq(b));r.hostId=p.id;
+      let account=null;
+      try{account=await resolveAccountForRoom(b);}
+      catch(e){return send(res,{error:e.status?e.message:'账号服务暂不可用，稍后再试'},e.status||503);}
+      const r=newRoom(b.name,b.opts||{});const p=addPlayer(r,b.name,false,b.avatar,b.character,b.outfit,isOwnerReq(b),account);r.hostId=p.id;
       return send(res,{code:r.code,playerId:p.id,...viewResp(r,p.id,knownAva)});
     }
     if(!room)return send(res,{error:'房间不存在'},404);
@@ -606,11 +884,16 @@ const server=http.createServer(async(req,res)=>{
         const sp=addSpectator(room,b.name,b.avatar,ip);
         return send(res,{code:room.code,playerId:sp.id,spectator:true,...viewResp(room,sp.id,knownAva)});}
       if(room.players.filter(p=>!p.isBot).length>=room.opts.players)return send(res,{error:'房间已满，可观战加入'},400);
+      let account=null;
+      try{account=await resolveAccountForRoom(b);}
+      catch(e){return send(res,{error:e.status?e.message:'账号服务暂不可用，稍后再试'},e.status||503);}
+      if(account&&room.players.some(x=>x.accountKey===account.key))
+        return send(res,{error:'该账号已在本房间，不能重复加入'},400); // 同账号一房一座，防重复计分
       // 顶替电脑
       const botIdx=room.players.findIndex(p=>p.isBot);
       let p;
-      if(botIdx>=0&&(room.phase!=='lobby'||room.players.length>=room.opts.players)){p=room.players[botIdx];p.isBot=false;p.auto=false;p.ready=false;p.name=cleanName(b.name);p.avatar=validAvatar(b.avatar);p.character=validCharacter(b.character);p.ownerUnlocked=isOwnerReq(b);p.outfit=gatedOutfit(b,b.outfit);p.id=uid();room.scores[p.id]=0;room.historySnapshot[p.id]=0;room.stats[p.id]={win:0,lose:0};}
-      else if(room.players.length<room.opts.players)p=addPlayer(room,b.name,false,b.avatar,b.character,b.outfit,isOwnerReq(b));
+      if(botIdx>=0&&(room.phase!=='lobby'||room.players.length>=room.opts.players)){p=room.players[botIdx];p.isBot=false;p.auto=false;p.ready=false;p.name=cleanName(b.name);p.avatar=validAvatar(b.avatar);p.character=validCharacter(b.character);p.ownerUnlocked=isOwnerReq(b);p.outfit=gatedOutfit(b,b.outfit);p.id=uid();room.scores[p.id]=0;room.historySnapshot[p.id]=0;room.stats[p.id]={win:0,lose:0};bindAccountToPlayer(room,p,account);}
+      else if(room.players.length<room.opts.players)p=addPlayer(room,b.name,false,b.avatar,b.character,b.outfit,isOwnerReq(b),account);
       else return send(res,{error:'房间已满'},400);
       return send(res,{code:room.code,playerId:p.id,...viewResp(room,p.id,knownAva)});
     }
@@ -622,6 +905,11 @@ const server=http.createServer(async(req,res)=>{
       if(!p)return send(res,{error:'对局已结束或已退出'},404);
       p.connected=true;p.lastSeen=Date.now();p.auto=false;if(b.avatar!==undefined) // 重进取消托管，防残留自动不要
       p.avatar=validAvatar(b.avatar);if(b.character!==undefined)p.character=validCharacter(b.character);p.ownerUnlocked=isOwnerReq(b);p.outfit=gatedOutfit(b,b.outfit!==undefined?b.outfit:p.outfit);
+      if(b.accountToken&&room.phase==='lobby'&&room.round===0){ // 开局前重进：补绑账号/刷新历史总分；token失效不挡重进
+        try{const account=await accountFromToken(b.accountToken);
+          if(account&&(!p.accountKey||p.accountKey===account.key)&&
+             !room.players.some(x=>x!==p&&x.accountKey===account.key))bindAccountToPlayer(room,p,account);}
+        catch(e){/* 账号服务不可用不挡牌局 */}}
       return send(res,{code:room.code,playerId:p.id,...viewResp(room,p.id,knownAva)});
     }
     const me=room.players.find(p=>p.id===b.playerId);
@@ -696,6 +984,7 @@ const server=http.createServer(async(req,res)=>{
       const r=pass(room,me.seat);
       return send(res,r.error?{error:r.error,...viewResp(room,me.id,knownAva)}:viewResp(room,me.id,knownAva));}
     if(url.pathname==='/api/mj'){const r=room.opts.game==='mahjong'?MJ.act(room,me.seat,b.action,typeof b.tile==='number'?b.tile:undefined):{error:'不是麻将房间'};
+      maybeQueueMahjongAccountResults(room);
       return send(res,r.error?{error:r.error,...viewResp(room,me.id,knownAva)}:viewResp(room,me.id,knownAva));}
     if(url.pathname==='/api/earlyEnd'){const r=earlyEnd(room,me.seat);
       return send(res,r.error?{error:r.error,...viewResp(room,me.id,knownAva)}:viewResp(room,me.id,knownAva));}
@@ -730,7 +1019,7 @@ const server=http.createServer(async(req,res)=>{
     if(url.pathname==='/api/next'){
       if(room.phase==='settled'&&room.opts.rounds>0&&room.round>=room.opts.rounds)
         return send(res,{error:`已打满${room.opts.rounds}局`,...viewResp(room,me.id,knownAva)});
-      if(room.phase==='settled')startRound(room);return send(res,viewResp(room,me.id,knownAva));}
+      if(room.phase==='settled'){maybeQueueMahjongAccountResults(room);startRound(room);}return send(res,viewResp(room,me.id,knownAva));}
     return send(res,{error:'未知接口'},404);
   }
   // 静态文件：只serve public目录；扁平部署（文件在根目录）只白名单前端文件，server/engine/test等源码不外发
@@ -769,4 +1058,4 @@ const server=http.createServer(async(req,res)=>{
 });
 server.keepAliveTimeout=65000;server.headersTimeout=66000;
 if(require.main===module)server.listen(PORT,()=>console.log('新化炸弹 listening on',PORT));
-module.exports={server,rooms,newRoom,addPlayer,addSpectator,specList,fillBots,startRound,tryStartReady,doCut,decideBao,playCards,pass,tickRoom,view,sanitizeOpts,aiCtx,settle,earlyEndInfo,earlyEnd,tailChoice};
+module.exports={server,rooms,newRoom,addPlayer,addSpectator,specList,fillBots,startRound,tryStartReady,doCut,decideBao,playCards,pass,tickRoom,view,sanitizeOpts,aiCtx,settle,earlyEndInfo,earlyEnd,tailChoice,accountStore,flushAccountWrites,maybeQueueMahjongAccountResults};
