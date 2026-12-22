@@ -709,14 +709,14 @@ const server=http.createServer(async(req,res)=>{
   const pubRoot=path.join(__dirname,'public');
   let fp=path.join(pubRoot,'.'+rel);
   if(!(fp.startsWith(pubRoot+path.sep)&&fs.existsSync(fp)&&fs.statSync(fp).isFile())){
-    const FLAT_OK=new Set(['index.html','voice.js','mjtiles.js','cards.webp','sw.js','manifest.json','icon.svg','icon-192.png','icon-512.png','apple-touch-icon.png',
+    const FLAT_OK=new Set(['index.html','voice.js','mjtiles.js','cards.webp','table-bg.webp','sw.js','manifest.json','icon.svg','icon-192.png','icon-512.png','apple-touch-icon.png',
       'splash-1179x2556.png','splash-1290x2796.png','splash-2556x1179.png','splash-2796x1290.png']);
     const baseName=path.basename(rel);
     fp=(rel==='/'+baseName&&FLAT_OK.has(baseName))?path.join(__dirname,baseName):null;
     if(!fp||!fs.existsSync(fp)){res.writeHead(404);return res.end('not found');}}
   const st=fs.statSync(fp),etag='"'+st.size+'-'+Math.floor(st.mtimeMs)+'"';
   const base=path.basename(fp);
-  const cache=(base==='index.html'||base==='sw.js'||base==='manifest.json')?'no-cache':(base==='voice.js'||base==='mjtiles.js'||base==='cards.webp')?'public, max-age=604800':'public, max-age=86400';
+  const cache=(base==='index.html'||base==='sw.js'||base==='manifest.json')?'no-cache':(base==='voice.js'||base==='mjtiles.js'||base==='cards.webp'||base==='table-bg.webp')?'public, max-age=604800':'public, max-age=86400';
   if(req.headers['if-none-match']===etag){res.writeHead(304,{'ETag':etag,'Cache-Control':cache});return res.end();}
   const type=MIME[path.extname(fp)]||'application/octet-stream';
   const ae=req.headers['accept-encoding']||'';

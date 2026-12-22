@@ -1070,6 +1070,15 @@ body.layoutEdit #sideBtns{outline-offset:4px}
 /* 出的牌被特效震一下/弹出（牌始终完整可见，特效在牌周围不遮牌面） */
 .playzone.fxOn .played{animation:fxCardPop .55s ease-out}
 @keyframes fxCardPop{0%{transform:scale(1)}30%{transform:scale(1.09) translateY(-3px)}55%{transform:scale(.985)}100%{transform:scale(1)}}
+
+/* ===== 蓝天绿桌背景（2026-12-22用户批准预览）：背景图单独文件，规则水印字去掉 ===== */
+#table{background:#0a6b4f url('/table-bg.webp?v=20261222') center/cover no-repeat}
+#watermark{top:35%}
+#watermark .big,#watermark .rules{display:none!important}
+#watermark #turnHint{color:rgba(5,80,58,.82);text-shadow:0 1px 2px rgba(255,255,255,.65)}
+#watermark #turnHint.mine{color:#065a42;font-weight:900}
+#watermark #msg{color:#8a4d00;text-shadow:0 1px 2px rgba(255,255,255,.7)}
+#roomInfo,#phaseInfo{text-shadow:0 1px 3px rgba(0,60,110,.75)}
 </style></head><body><script>fitApp();setTimeout(fitApp,60);setTimeout(fitApp,400);</script>
 <div id="lobby">
   <div id="hallTop">
@@ -1392,7 +1401,7 @@ function applyBg(){const t=$('table');
   if(myBg){t.style.backgroundImage='url('+myBg+')';t.style.backgroundSize='cover';t.style.backgroundPosition='center';}
   else{t.style.backgroundImage='';}
   const r=$('bgReset');if(r)r.style.display=myBg?'':'none';
-  const m=$('bgMsg');if(m)m.textContent=myBg?'已设置自定义背景':'默认青蓝桌面';}
+  const m=$('bgMsg');if(m)m.textContent=myBg?'已设置自定义背景':'默认蓝天绿桌';}
 async function pickBg(input){const f=input.files&&input.files[0];if(!f){input.value='';return;}
   $('bgMsg').textContent='正在处理背景…';
   let img=null;try{img=shrinkCanvas(await decodePicked(f,1280),1280);
