@@ -67,7 +67,7 @@ function gatedOutfit(b,o){return isOwnerReq(b)?validOutfit(o):'beggar';}
 // ===== 账号存分：注册/登录（scrypt哈希）+ 历史总分/战绩持久化 =====
 // 数据库走环境变量 DATABASE_URL（Postgres连接串，Supabase/Neon免费版均可）；
 // 无DATABASE_URL时内存模式照常玩（服务重启账号数据会丢，接上数据库后自动持久化）。
-// 零依赖：下面是最小Postgres客户端（TLS+SCRAM-SHA-256+扩展查询协议，参数化防注入），
+// 零依赖：下面是最小Postgres客户端（TLS+SCRAM-SHA-256+简单查询协议，参数转义防注入），
 // 不用装pg包，扁平部署只传server.js即可。
 function pgError(payload){let off=0;const f={};
   while(off<payload.length&&payload[off]!==0){const code=String.fromCharCode(payload[off]);
@@ -170,7 +170,10 @@ class PgClient{
               const proof=Buffer.from(clientKey.map((v,i)=>v^sig[i])).toString('base64');
               scram.serverKey=crypto.createHmac('sha256',salted).update('Server Key').digest();
               scram.authMsg=authMsg;
-              this._send(pgMsg('p',pgCstr(finalNoProof+',p='+proof)));}
+              // SASLResponse是裸字节串、不是NUL结尾字符串（与明文密码消息不同）：
+              // 多带一个'\0'会让Postgres/Supavisor判inputlen!=strlen(input)，
+              // 直接08P01 protocol violation during authentication，proof根本轮不到校验。
+              this._send(pgMsg('p',Buffer.from(finalNoProof+',p='+proof)));}
             else if(code===12){const s=m.payload.slice(4).toString();
               const parts={};s.split(',').forEach(x=>{parts[x[0]]=x.slice(2);});
               if(parts.e||!scram)return fail(new Error('数据库认证失败'));
@@ -1118,4 +1121,4 @@ const server=http.createServer(async(req,res)=>{
 });
 server.keepAliveTimeout=65000;server.headersTimeout=66000;
 if(require.main===module)server.listen(PORT,()=>console.log('新化炸弹 listening on',PORT));
-module.exports={server,rooms,newRoom,addPlayer,addSpectator,specList,fillBots,startRound,tryStartReady,doCut,decideBao,playCards,pass,tickRoom,view,sanitizeOpts,aiCtx,settle,earlyEndInfo,earlyEnd,tailChoice,accountStore,flushAccountWrites,maybeQueueMahjongAccountResults,parsePgConn};
+module.exports={server,rooms,newRoom,addPlayer,addSpectator,specList,fillBots,startRound,tryStartReady,doCut,decideBao,playCards,pass,tickRoom,view,sanitizeOpts,aiCtx,settle,earlyEndInfo,earlyEnd,tailChoice,accountStore,flushAccountWrites,maybeQueueMahjongAccountResults,parsePgConn,PgClient};
