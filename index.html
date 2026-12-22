@@ -1110,7 +1110,7 @@ body.layoutEdit #sideBtns{outline-offset:4px}
 @keyframes fxCardPop{0%{transform:scale(1)}30%{transform:scale(1.09) translateY(-3px)}55%{transform:scale(.985)}100%{transform:scale(1)}}
 
 /* ===== 蓝天绿桌背景（2026-12-22用户批准预览）：背景图单独文件，规则水印字去掉 ===== */
-#table{background:#0a6b4f url('/table-bg.webp?v=20261222chromahard') center/cover no-repeat}
+#table{background:#0a6b4f url('/table-bg.webp?v=20261222hair') center/cover no-repeat}
 #watermark{top:35%}
 #watermark .big,#watermark .rules{display:none!important}
 #watermark #turnHint{color:rgba(5,80,58,.82);text-shadow:0 1px 2px rgba(255,255,255,.65)}
@@ -1152,7 +1152,7 @@ body.layoutEdit .seat{min-height:82px}
 /* ===== 准备界面（2026-12-22）：角色位先空白，只留金色圆台/空位框，不上角色图/剪影 =====
    以后角色系统往 .readyCharSlot（全身）里放角色 */
 #readyScreen{display:none;position:absolute;inset:0;z-index:60;flex-direction:column;
- background:#0a6b4f url('/table-bg.webp?v=20261222chromahard') center/cover no-repeat;overflow:hidden}
+ background:#0a6b4f url('/table-bg.webp?v=20261222hair') center/cover no-repeat;overflow:hidden}
 #readyScreen.on{display:flex}
 .readyTop{display:flex;align-items:center;gap:10px;padding:8px 12px 2px;flex:none}
 .readyRoom{background:rgba(4,52,84,.78);border:1.5px solid rgba(255,217,77,.75);color:#fff;font-weight:900;
@@ -1238,7 +1238,7 @@ body.layoutEdit .seat{min-height:82px}
 .module .lockPill{font-size:min(13px,calc(2.4*var(--u)))}
 
 /* ===== 大厅主页照预览图：蓝天绿桌背景+顶部胶囊/标题/橙按钮+四卡金边缎带名牌（只改大厅主页样式） ===== */
-#lobby{background:#7cc7f2 url('/table-bg.webp?v=20261222chromahard') center/cover no-repeat}
+#lobby{background:#7cc7f2 url('/table-bg.webp?v=20261222hair') center/cover no-repeat}
 #hallTop{position:relative;z-index:5}
 #hallAvatarBtn{background:linear-gradient(180deg,rgba(9,74,92,.92),rgba(6,52,72,.94));border:2px solid #f3c94f;border-radius:999px;padding:3px 26px 3px 4px;box-shadow:0 5px 14px rgba(6,52,72,.45),inset 0 2px 0 rgba(255,255,255,.25);min-width:min(300px,34%)}
 #hallAvatarBtn .ava{border-radius:12px;border-color:#f3c94f;background:linear-gradient(160deg,#fff3cf,#f3c94f);color:#7a4a00}
@@ -1319,7 +1319,7 @@ body.layoutEdit .seat{min-height:82px}
  border-radius:999px;padding:5px 22px;white-space:nowrap}
 #wardTabs button.on{background:linear-gradient(180deg,#ffb03a,#f07818);box-shadow:inset 0 2px 0 rgba(255,255,255,.6)}
 #wardStageBox{flex:1;min-height:0;width:100%;position:relative;overflow:hidden;border-radius:min(24px,calc(4*var(--u)));
- border:3px solid #f3c94f;box-shadow:0 12px 28px rgba(6,52,72,.5);background:#7cc7f2 url('/table-bg.webp?v=20261222chromahard') center/cover}
+ border:3px solid #f3c94f;box-shadow:0 12px 28px rgba(6,52,72,.5);background:#7cc7f2 url('/table-bg.webp?v=20261222hair') center/cover}
 #wardName{flex:none;margin-top:8px;background:linear-gradient(180deg,rgba(13,47,86,.94),rgba(8,32,64,.96));
  border:1.5px solid #f3c94f;color:#fff;font-weight:900;font-size:min(15px,calc(2.6*var(--u)));
  border-radius:999px;padding:5px 20px;white-space:nowrap}
@@ -1526,7 +1526,7 @@ body.layoutEdit .seat{min-height:82px}
 #hallChar{width:30%;--charSink:0px}
 #hallCharImg{aspect-ratio:630/840;height:104%;bottom:-2%}
 /* ===== 准备界面精致版（2026-12-22）：与大厅同风格蓝天绿桌+金边+奶油面板，角色近景特写卡 ===== */
-#readyScreen{background:#7cc7f2 url('/table-bg.webp?v=20261222chromahard') center/cover no-repeat}
+#readyScreen{background:#7cc7f2 url('/table-bg.webp?v=20261222hair') center/cover no-repeat}
 .readyTop{padding:10px 18px 2px}
 .readyRoom{background:linear-gradient(180deg,#fff8e2,#ffe9b8);border:1.5px solid #e8b94a;color:#6b4200;font-size:13px;font-weight:900;padding:5px 16px;border-radius:999px;box-shadow:0 3px 8px rgba(6,52,72,.35)}
 .readyTitle{color:#ffb03a;font-size:24px;font-weight:900;letter-spacing:6px;text-shadow:0 2px 0 #8a3d00,0 4px 10px rgba(6,52,72,.55)}
@@ -1558,14 +1558,14 @@ body.layoutEdit .seat{min-height:82px}
 
 /* ===== 准备卡服装场景背景 + 大厅用户整图热区（2026-12-22） ===== */
 .readySeat .readyCharSlot{background-size:cover!important;background-position:center 28%!important;background-repeat:no-repeat!important}
-.readySeat .readyCharSlot.bg-beggar{background-image:url('/bg-beggar.webp?v=20261222chromahard')!important}
-.readySeat .readyCharSlot.bg-denim{background-image:url('/bg-denim.webp?v=20261222chromahard')!important}
-.readySeat .readyCharSlot.bg-redgold{background-image:url('/bg-redgold.webp?v=20261222chromahard')!important}
-.readySeat .readyCharSlot.bg-gown{background-image:url('/bg-gown.webp?v=20261222chromahard')!important}
-.readySeat .readyCharSlot.bg-dress{background-image:url('/bg-dress.webp?v=20261222chromahard')!important}
-.readySeat .readyCharSlot.bg-hoodie{background-image:url('/bg-hoodie.webp?v=20261222chromahard')!important}
-.readySeat .readyCharSlot.bg-biker{background-image:url('/bg-biker.webp?v=20261222chromahard')!important}
-#lobby.artHall{padding:0;background:#79c7ef url('/lobby-art.webp?v=20261222chromahard') center/cover no-repeat}
+.readySeat .readyCharSlot.bg-beggar{background-image:url('/bg-beggar.webp?v=20261222hair')!important}
+.readySeat .readyCharSlot.bg-denim{background-image:url('/bg-denim.webp?v=20261222hair')!important}
+.readySeat .readyCharSlot.bg-redgold{background-image:url('/bg-redgold.webp?v=20261222hair')!important}
+.readySeat .readyCharSlot.bg-gown{background-image:url('/bg-gown.webp?v=20261222hair')!important}
+.readySeat .readyCharSlot.bg-dress{background-image:url('/bg-dress.webp?v=20261222hair')!important}
+.readySeat .readyCharSlot.bg-hoodie{background-image:url('/bg-hoodie.webp?v=20261222hair')!important}
+.readySeat .readyCharSlot.bg-biker{background-image:url('/bg-biker.webp?v=20261222hair')!important}
+#lobby.artHall{padding:0;background:#79c7ef url('/lobby-art.webp?v=20261222hair') center/cover no-repeat}
 #lobby.artHall #hallTop{position:absolute;inset:0;height:auto;z-index:6;pointer-events:none;padding:0}
 #lobby.artHall #hallTop>*{pointer-events:auto}
 #lobby.artHall #hallTitle,#lobby.artHall #lobbySoundBtn,#lobby.artHall #lobbyRulesBtn{display:none}
@@ -1582,22 +1582,22 @@ body.layoutEdit .seat{min-height:82px}
 #lobby.artHall #modules{position:absolute;inset:0;display:block}
 #lobby.artHall .module{position:absolute;background:transparent!important;border:0!important;box-shadow:none!important;padding:0}
 #lobby.artHall .module>*{visibility:hidden}
-#lobby.artHall .module.bomb{left:36.8%;top:16.5%;width:33%;height:37%}
-#lobby.artHall .module.majiang{left:70.8%;top:16.5%;width:27.8%;height:37%}
-#lobby.artHall .module.zipai{left:36.8%;top:56.5%;width:33%;height:37%}
-#lobby.artHall .module.poker{left:70.8%;top:56.5%;width:27.8%;height:37%}
+#lobby.artHall .module.bomb{left:40.8%;top:14.5%;width:27%;height:32.5%}
+#lobby.artHall .module.majiang{left:68.9%;top:14.5%;width:25.1%;height:32.5%}
+#lobby.artHall .module.zipai{left:40.8%;top:48.5%;width:27%;height:32.5%}
+#lobby.artHall .module.poker{left:68.9%;top:48.5%;width:25.1%;height:32.5%}
 #lobby.artHall #hallNav{position:absolute;left:50%;bottom:.6%;transform:translateX(-50%);z-index:7;margin:0;padding:3px 10px;opacity:.96}
 #lobby.artHall #hallNav button{font-size:12px;padding:4px 15px}
 #lobby.artHall #rejoinBox{position:relative;z-index:8;margin:12% auto 0;width:max-content;max-width:92%}
 
 /* ===== 所有角色场景背景（2026-12-22）：服装页卡片/大舞台、打牌小露、大厅角色统一复用bg-* ===== */
-.bg-beggar{background-image:url('/bg-beggar.webp?v=20261222chromahard')!important}
-.bg-denim{background-image:url('/bg-denim.webp?v=20261222chromahard')!important}
-.bg-redgold{background-image:url('/bg-redgold.webp?v=20261222chromahard')!important}
-.bg-gown{background-image:url('/bg-gown.webp?v=20261222chromahard')!important}
-.bg-dress{background-image:url('/bg-dress.webp?v=20261222chromahard')!important}
-.bg-hoodie{background-image:url('/bg-hoodie.webp?v=20261222chromahard')!important}
-.bg-biker{background-image:url('/bg-biker.webp?v=20261222chromahard')!important}
+.bg-beggar{background-image:url('/bg-beggar.webp?v=20261222hair')!important}
+.bg-denim{background-image:url('/bg-denim.webp?v=20261222hair')!important}
+.bg-redgold{background-image:url('/bg-redgold.webp?v=20261222hair')!important}
+.bg-gown{background-image:url('/bg-gown.webp?v=20261222hair')!important}
+.bg-dress{background-image:url('/bg-dress.webp?v=20261222hair')!important}
+.bg-hoodie{background-image:url('/bg-hoodie.webp?v=20261222hair')!important}
+.bg-biker{background-image:url('/bg-biker.webp?v=20261222hair')!important}
 .wardCard .wArt,#wardStageBox,#hallChar .charStage{background-size:cover!important;background-position:center 28%!important;background-repeat:no-repeat!important}
 #hallChar .charStage{border-radius:18px;overflow:hidden}
 
@@ -1615,6 +1615,26 @@ body.layoutEdit .seat{min-height:82px}
 #dissolveBar button{border:0;border-radius:999px;padding:9px 22px;font-size:15px;font-weight:900;color:#fff;cursor:pointer}
 #dissolveBar .dAgree{background:linear-gradient(180deg,#ff7a45,#e83a1e)}
 #dissolveBar .dReject{background:linear-gradient(180deg,#3f9be0,#1d6fc4)}
+
+/* ===== 准备界面选角色/选服装选择页 + 全屏铺满去黑边（2026-12-22） ===== */
+#readyScreen{position:fixed!important;inset:0!important;width:100dvw;height:100dvh;padding:0!important}
+.readyTop{padding-left:calc(18px + env(safe-area-inset-left));padding-right:calc(18px + env(safe-area-inset-right))}
+.readyBottom{padding-left:calc(18px + env(safe-area-inset-left));padding-right:calc(18px + env(safe-area-inset-right))}
+#pickScreen{display:none;position:fixed;inset:0;width:100dvw;height:100dvh;z-index:120;flex-direction:column;background:#7cc7f2 url('/table-bg.webp?v=20261222hair') center/cover no-repeat}
+#pickScreen.on{display:flex}
+.pickTop{display:flex;align-items:center;padding:10px calc(18px + env(safe-area-inset-right)) 4px calc(18px + env(safe-area-inset-left))}
+.pickBack{background:linear-gradient(180deg,#5db9f5,#1d84d6);border:2px solid #cdeeff;color:#fff;font-size:14px;font-weight:900;padding:8px 20px;border-radius:999px;box-shadow:0 4px 0 #14639e}
+.pickTitle{margin:0 auto;color:#ffb03a;font-size:24px;font-weight:900;letter-spacing:6px;text-shadow:0 2px 0 #8a3d00,0 4px 10px rgba(6,52,72,.55)}
+.pickGrid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(7,1fr);gap:12px;padding:8px calc(3.4% + env(safe-area-inset-right)) 16px calc(3.4% + env(safe-area-inset-left))}
+.pickGrid.char{grid-template-columns:repeat(2,1fr);padding-left:22%;padding-right:22%}
+.pickCard{position:relative;display:flex;flex-direction:column;overflow:hidden;border:2.5px solid #f3c94f;border-radius:16px;background:linear-gradient(180deg,#fffdf4,#fff3d6);padding:0;cursor:pointer;min-width:0}
+.pickCard.on{border-color:#ff7a1a;box-shadow:0 0 0 3px #ffd94d,0 8px 18px rgba(6,52,72,.45)}
+.pickCard .pArt{flex:1;min-height:0;position:relative;overflow:hidden;background:#dff6ff}
+.pickCard .pArt img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 18%}
+.pickCard .pName{flex:none;color:#6b4200;font-size:13px;font-weight:900;padding:6px 4px 2px;text-align:center;white-space:nowrap}
+.pickCard .pTag{flex:none;color:#a8761a;font-size:11px;font-weight:800;padding:0 4px 7px;text-align:center;white-space:nowrap}
+.pickCard.on .pTag{color:#159947}
+@media(max-width:760px){.pickTitle{font-size:18px}.pickGrid{gap:8px}.pickCard .pName{font-size:11px}}
 </style></head><body><script>fitApp();setTimeout(fitApp,60);setTimeout(fitApp,400);</script>
 <div id="lobby" class="artHall">
   <div id="hallTop">
@@ -1635,7 +1655,7 @@ body.layoutEdit .seat{min-height:82px}
 
   <section id="hallScreen" class="screen on">
     <div id="hallChar">
-      <div class="charStage bg-gown"><img id="hallCharImg" src="/hall-closeup.webp?v=20261222chromahard" alt="角色近景特写"></div>
+      <div class="charStage bg-gown"><img id="hallCharImg" src="/hall-closeup.webp?v=20261222hair" alt="角色近景特写"></div>
     </div>
     <div id="modules">
       <button class="module bomb" type="button" onclick="showScreen('bombScreen')">
@@ -1877,7 +1897,7 @@ body.layoutEdit .seat{min-height:82px}
   <div id="mjWait"><div class="box" id="mjWaitBox"></div></div>
   <div id="mjSettle"><div class="box" id="mjSettleBox"></div></div>
 </div>
-<div id="gameDialog"><div class="gdBox"><div class="gdTitle" id="gdTitle"></div><div class="gdMsg" id="gdMsg"></div><input id="gdInput" type="password" placeholder="输入解锁码" autocomplete="off" style="display:none;width:100%;box-sizing:border-box;margin-top:14px;padding:11px 14px;font-size:17px;font-weight:700;text-align:center;color:#6b4a1e;background:#fff;border:2px solid #e8b94a;border-radius:14px;outline:none"><div class="gdBtns"><button type="button" class="gdCancel" id="gdCancel">取消</button><button type="button" class="gdOk" id="gdOk">确定</button></div></div></div><div id="dissolveBar"></div><div id="toast"></div><div id="specBar"></div><div id="specPick"></div>
+<div id="gameDialog"><div class="gdBox"><div class="gdTitle" id="gdTitle"></div><div class="gdMsg" id="gdMsg"></div><input id="gdInput" type="password" placeholder="输入解锁码" autocomplete="off" style="display:none;width:100%;box-sizing:border-box;margin-top:14px;padding:11px 14px;font-size:17px;font-weight:700;text-align:center;color:#6b4a1e;background:#fff;border:2px solid #e8b94a;border-radius:14px;outline:none"><div class="gdBtns"><button type="button" class="gdCancel" id="gdCancel">取消</button><button type="button" class="gdOk" id="gdOk">确定</button></div></div></div><div id="pickScreen"></div><div id="dissolveBar"></div><div id="toast"></div><div id="specBar"></div><div id="specPick"></div>
 <input id="avatarFile" class="filePick" type="file" accept="image/*" onchange="pickAvatar(this)">
 <input id="avatarCam" class="filePick" type="file" accept="image/*" capture="user" onchange="pickAvatar(this)">
 <input id="bgFile" class="filePick" type="file" accept="image/*" onchange="pickBg(this)">
@@ -1997,8 +2017,8 @@ async function refreshAccount(){
   }catch(e){/* 没网先用本机缓存的分数显示 */}
 }
 renderAccount();refreshAccount();
-function charSrc(c,o){return '/char-'+(c==='m'?'m':'f')+'-'+validOutfit(o)+'.webp?v=20261222chromahard';}
-function cardSrc(c,o){return '/card-'+(c==='m'?'m':'f')+'-'+validOutfit(o)+'.webp?v=20261222chromahard';}
+function charSrc(c,o){return '/char-'+(c==='m'?'m':'f')+'-'+validOutfit(o)+'.webp?v=20261222hair';}
+function cardSrc(c,o){return '/card-'+(c==='m'?'m':'f')+'-'+validOutfit(o)+'.webp?v=20261222hair';}
 // 人物几何：静止图抠像(420x540全帧)，按人物bbox归一（无出场动画，直接静止显示）：
 // 大厅人物特写高=舞台110%、准备105%、服装98%，脚底沉圆台中心。值=[top,bottom,frames]
 const ENTR_META={};['f','m'].forEach(c=>OUTFITS.forEach(([o])=>ENTR_META[c+'-'+o]=[30,521,0])); // 新风格图已归一420x540，人物top30/bottom521
@@ -2010,17 +2030,28 @@ function applyGeo(el,c,o){if(!el)return;
   const g=charGeo(c,o,zoom);el.style.height=g.h+'%';el.style.bottom=g.bottom+'%';}
 function showStaticChar(img,c,o){if(!img)return;
   img.src=charSrc(c,o);applyGeo(img,c,o);img.style.opacity='1';}
-function showChar(){const img=$('hallCharImg');if(img){img.src='/hall-closeup.webp?v=20261222chromahard';img.style.height='104%';img.style.bottom='-2%';img.style.opacity='1';}} // 大厅左侧只留女华丽礼服上半身近景特写（头到腰），不要全身图
+function showChar(){const img=$('hallCharImg');if(img){img.src='/hall-closeup.webp?v=20261222hair';img.style.height='104%';img.style.bottom='-2%';img.style.opacity='1';}} // 大厅左侧只留女华丽礼服上半身近景特写（头到腰），不要全身图
 async function syncChar(){if(S.code&&S.view&&S.view.phase==='lobby'&&!S.spectator)
   await act('/api/character',{character:myChar,outfit:myOutfit,owner:ownerKey()});}
-async function toggleChar(){myChar=myChar==='m'?'f':'m';
-  try{localStorage.setItem('xhb_character',myChar);}catch(e){}
-  showChar();await syncChar();}
-async function cycleOutfit(){if(!isOwner){if(!await promptOwnerUnlock())return;}
-  const i=OUTFITS.findIndex(x=>x[0]===myOutfit);
-  myOutfit=OUTFITS[(i+1)%OUTFITS.length][0];
-  try{localStorage.setItem('xhb_outfit',myOutfit);}catch(e){}
-  toastMsg('换上：'+outfitName(myOutfit));await syncChar();}
+// 准备界面选择页：点开选角色/选服装（不轮换），选完回准备界面并同步全房
+let pickKind=null;
+function openPick(kind){pickKind=kind;renderPick();$('pickScreen').classList.add('on');}
+function closePick(){$('pickScreen').classList.remove('on');pickKind=null;}
+function renderPick(){const el=$('pickScreen');if(!el||!pickKind)return;
+  if(pickKind==='char'){
+    el.innerHTML=`<div class="pickTop"><button class="pickBack" type="button" onclick="closePick()">‹ 返回</button><span class="pickTitle">选角色</span><span style="width:86px"></span></div>
+    <div class="pickGrid char">${[['f','♀ 女角色'],['m','♂ 男角色']].map(([c,n])=>`<button class="pickCard${c===myChar?' on':''}" type="button" onclick="pickChar('${c}')">
+      <span class="pArt"><img src="${cardSrc(c,myOutfit)}" alt="${n}"></span><span class="pName">${n}</span><span class="pTag">${c===myChar?'当前角色 ✓':'点选这个'}</span></button>`).join('')}</div>`;
+  }else{
+    el.innerHTML=`<div class="pickTop"><button class="pickBack" type="button" onclick="closePick()">‹ 返回</button><span class="pickTitle">选服装</span><span style="width:86px"></span></div>
+    <div class="pickGrid">${OUTFITS.map(([o,n])=>{const locked=!isOwner&&o!=='beggar';return `<button class="pickCard${o===myOutfit?' on':''}" type="button" onclick="pickOutfit('${o}')">
+      <span class="pArt"><img src="${cardSrc(myChar,o)}" alt="${n}" loading="lazy"></span><span class="pName">${n}</span><span class="pTag">${o===myOutfit?'已穿上 ✓':locked?'🔒 暂未开放':'点选这套'}</span></button>`;}).join('')}</div>`;
+  }}
+async function pickChar(c){myChar=c;try{localStorage.setItem('xhb_character',myChar);}catch(e){}
+  closePick();showChar();toastMsg('角色：'+(c==='m'?'男角色':'女角色'));await syncChar();}
+async function pickOutfit(o){if(!isOwner&&o!=='beggar'){if(!await promptOwnerUnlock())return;renderPick();}
+  myOutfit=o;try{localStorage.setItem('xhb_outfit',myOutfit);}catch(e){}
+  closePick();toastMsg('换上：'+outfitName(myOutfit));await syncChar();}
 // ===== 服装页面 =====
 let wardChar=null,wardOutfit=null;
 function openWardrobe(){wardChar=myChar;wardOutfit=myOutfit;showScreen('outfitScreen');renderWardrobe();}
@@ -2583,7 +2614,7 @@ function renderReady(v){
     <div class="readySeats${o.players===2?' two':''}">${seats.join('')}</div>
     <div class="readyBottom"><span class="readyRules">底分${o.base} · 喜分${o.xi?(o.xiMode==='mul'?'乘法':'加法'):'关'} · ${o.players}人</span>
     <span class="readyHint">${v.spectator?'观战中 · 等玩家准备开局':`已准备 ${readyN}/${humans.length} 人`}</span>
-    ${(!v.spectator&&me&&!me.ready)?'<button class="readyInvite" type="button" onclick="toggleChar()">换角色</button><button class="readyInvite" type="button" onclick="cycleOutfit()">换服装</button>':''}<button class="readyInvite" type="button" onclick="copyCode()">邀请好友</button>${btn}</div>`;
+    ${(!v.spectator&&me&&!me.ready)?'<button class="readyInvite" type="button" onclick="openPick(\'char\')">选角色</button><button class="readyInvite" type="button" onclick="openPick(\'outfit\')">选服装</button>':''}<button class="readyInvite" type="button" onclick="copyCode()">邀请好友</button>${btn}</div>`;
   if(el.dataset.html!==html){el.dataset.html=html;el.innerHTML=html;}
 }
 async function toggleReady(ready){await act('/api/ready',{ready:!!ready});}
@@ -2806,8 +2837,8 @@ document.addEventListener('click',e=>{if(Date.now()<suppressClickUntil&&e.target
 // ===== 点牌桌空地取消全部选牌：按钮/头像座位/记分牌/看分条/手牌不误取消，滑动不取消 =====
 // EMPTY-TAP-LOGIC-START（纯逻辑，可抽出单测）
 function isTableEmptyTarget(t){if(!t||!t.closest)return false;
-  if(!t.closest('#board,#handwrap'))return false;
-  return !t.closest('button,input,textarea,select,a,.seat,#scoreTable,#deskScore,#hand,#controls,#sideBtns,#modal,#specPick,#cutDeck,.bombtag,.pcard,#topbar,#rotate');}
+  if(!t.closest('#table'))return false;
+  return !t.closest('button,input,textarea,select,a,.seat,#scoreTable,#deskScore,#hand,#controls,#sideBtns,#modal,#specPick,#cutDeck,.bombtag,.pcard,#rotate,#readyScreen,#pickScreen,#layoutBar');}
 function isEmptyTap(start,end){return !!start&&!!end&&start.pid===end.pid&&Math.hypot(end.x-start.x,end.y-start.y)<12;}
 // EMPTY-TAP-LOGIC-END
 let emptyTapStart=null;
@@ -2822,7 +2853,7 @@ document.addEventListener('pointerup',e=>{
   const start=emptyTapStart;emptyTapStart=null;
   if(!isEmptyTap(start,{pid:e.pointerId,x:e.clientX,y:e.clientY}))return;
   if(S.spectator||!S.selected.size||!isTableEmptyTarget(e.target))return;
-  S.selected.clear();renderHand(S.view);
+  S.selected.clear();S.splitIntent=null;renderHand(S.view);
 });
 document.addEventListener('pointercancel',()=>{emptyTapStart=null;});
 // ===== 切牌：两排牌背滑动选位置，点确定切牌才切 =====
