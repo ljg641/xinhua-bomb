@@ -1512,6 +1512,9 @@ body.layoutEdit .seat{min-height:82px}
 .readyBtn:disabled{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.18);color:#9aa7b8;box-shadow:none}
 @media(max-width:760px){.readyTitle{font-size:16px;letter-spacing:5px}.readySeats{gap:9px;padding:4px 2.6% 2px}
  .readyName2{font-size:13px}.readyInvite{font-size:12.5px;padding:7px 14px}.readyBtn{font-size:14px;padding:8px 28px}}
+/* 大厅左大角色特写+右2×2模版卡（照旧预览版式）：无换角色按钮/角色标签/服装钮，服装走底部导航 */
+#hallChar{width:30%}
+#hallChar .pedestal{margin-bottom:2px}
 </style></head><body><script>fitApp();setTimeout(fitApp,60);setTimeout(fitApp,400);</script>
 <div id="lobby">
   <div id="hallTop">
@@ -1532,9 +1535,8 @@ body.layoutEdit .seat{min-height:82px}
 
   <section id="hallScreen" class="screen on">
     <div id="hallChar">
-      <div class="charStage"><img id="hallCharImg" src="/char-f-gown.webp?v=20261222f" alt="我的角色"></div>
+      <div class="charStage"><img id="hallCharImg" src="/char-f-gown.webp?v=20261222f" alt="角色特写"></div>
       <div class="pedestal"></div>
-      <div id="hallCharBar"><span id="hallCharLab">我的角色 · 女</span><button id="hallCharSwap" type="button" onclick="toggleChar()">换角色</button><button id="hallOutfitBtn" type="button" onclick="openWardrobe()">服装</button></div>
     </div>
     <div id="modules">
       <button class="module bomb" type="button" onclick="showScreen('bombScreen')">
@@ -1898,18 +1900,17 @@ async function refreshAccount(){
 renderAccount();refreshAccount();
 function charSrc(c,o){return '/char-'+(c==='m'?'m':'f')+'-'+validOutfit(o)+'.webp?v=20261222f';}
 // 人物几何：静止图抠像(420x540全帧)，按人物bbox归一（无出场动画，直接静止显示）：
-// 大厅人物高=舞台114%(约占屏高65-70%)、准备105%、服装98%，脚底沉圆台中心。值=[top,bottom,frames]
+// 大厅人物特写高=舞台110%、准备105%、服装98%，脚底沉圆台中心。值=[top,bottom,frames]
 const ENTR_META={};['f','m'].forEach(c=>OUTFITS.forEach(([o])=>ENTR_META[c+'-'+o]=[30,521,0])); // 新风格图已归一420x540，人物top30/bottom521
 function charGeo(c,o,zoom){const m=ENTR_META[(c==='m'?'m':'f')+'-'+validOutfit(o)]||[30,492,38];
   const personH=(m[1]-m[0])/540,scale=(zoom||0.94)/personH;
   return{h:scale*100,bottom:-(540-m[1])/540*scale*100,frames:m[2]};}
 function applyGeo(el,c,o){if(!el)return;
-  const zoom=el.closest('#hallChar')?1.14:el.closest('.readyCharSlot')?1.05:el.closest('#wardStageBox')?0.98:0.94;
+  const zoom=el.closest('#hallChar')?1.10:el.closest('.readyCharSlot')?1.05:el.closest('#wardStageBox')?0.98:0.94;
   const g=charGeo(c,o,zoom);el.style.height=g.h+'%';el.style.bottom=g.bottom+'%';}
 function showStaticChar(img,c,o){if(!img)return;
   img.src=charSrc(c,o);applyGeo(img,c,o);img.style.opacity='1';}
-function showChar(){showStaticChar($('hallCharImg'),'f','gown'); // 大厅左侧摆最好看的女华丽礼服展示，不跟默认乞丐装一致
-  const lab=$('hallCharLab');if(lab)lab.textContent='我的角色 · 女 · 华丽礼服';}
+function showChar(){showStaticChar($('hallCharImg'),'f','gown');} // 大厅左侧只留女华丽礼服角色特写，无标签/换角色按钮，服装走底部导航
 async function syncChar(){if(S.code&&S.view&&S.view.phase==='lobby'&&!S.spectator)
   await act('/api/character',{character:myChar,outfit:myOutfit,owner:ownerKey()});}
 async function toggleChar(){myChar=myChar==='m'?'f':'m';
