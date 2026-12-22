@@ -1098,7 +1098,7 @@ body.layoutEdit #sideBtns{outline-offset:4px}
 @keyframes fxCardPop{0%{transform:scale(1)}30%{transform:scale(1.09) translateY(-3px)}55%{transform:scale(.985)}100%{transform:scale(1)}}
 
 /* ===== 蓝天绿桌背景（2026-12-22用户批准预览）：背景图单独文件，规则水印字去掉 ===== */
-#table{background:#0a6b4f url('/table-bg.webp?v=20261222') center/cover no-repeat}
+#table{background:#0a6b4f url('/table-bg.webp?v=20261222hd') center/cover no-repeat}
 #watermark{top:35%}
 #watermark .big,#watermark .rules{display:none!important}
 #watermark #turnHint{color:rgba(5,80,58,.82);text-shadow:0 1px 2px rgba(255,255,255,.65)}
@@ -1140,7 +1140,7 @@ body.layoutEdit .seat{min-height:82px}
 /* ===== 准备界面（2026-12-22）：角色位先空白，只留金色圆台/空位框，不上角色图/剪影 =====
    以后角色系统往 .readyCharSlot（全身）/ .charSlot（打牌小露）里放角色 */
 #readyScreen{display:none;position:absolute;inset:0;z-index:60;flex-direction:column;
- background:#0a6b4f url('/table-bg.webp?v=20261222') center/cover no-repeat;overflow:hidden}
+ background:#0a6b4f url('/table-bg.webp?v=20261222hd') center/cover no-repeat;overflow:hidden}
 #readyScreen.on{display:flex}
 .readyTop{display:flex;align-items:center;gap:10px;padding:8px 12px 2px;flex:none}
 .readyRoom{background:rgba(4,52,84,.78);border:1.5px solid rgba(255,217,77,.75);color:#fff;font-weight:900;
@@ -1231,7 +1231,7 @@ body.layoutEdit .seat{min-height:82px}
 .module .lockPill{font-size:min(13px,calc(2.4*var(--u)))}
 
 /* ===== 大厅主页照预览图：蓝天绿桌背景+顶部胶囊/标题/橙按钮+四卡金边缎带名牌（只改大厅主页样式） ===== */
-#lobby{background:#7cc7f2 url('/table-bg.webp?v=20261222') center/cover no-repeat}
+#lobby{background:#7cc7f2 url('/table-bg.webp?v=20261222hd') center/cover no-repeat}
 #hallTop{position:relative;z-index:5}
 #hallAvatarBtn{background:linear-gradient(180deg,rgba(9,74,92,.92),rgba(6,52,72,.94));border:2px solid #f3c94f;border-radius:999px;padding:3px 26px 3px 4px;box-shadow:0 5px 14px rgba(6,52,72,.45),inset 0 2px 0 rgba(255,255,255,.25);min-width:min(300px,34%)}
 #hallAvatarBtn .ava{border-radius:12px;border-color:#f3c94f;background:linear-gradient(160deg,#fff3cf,#f3c94f);color:#7a4a00}
@@ -1313,7 +1313,7 @@ body.layoutEdit .seat{min-height:82px}
  border-radius:999px;padding:5px 22px;white-space:nowrap}
 #wardTabs button.on{background:linear-gradient(180deg,#ffb03a,#f07818);box-shadow:inset 0 2px 0 rgba(255,255,255,.6)}
 #wardStageBox{flex:1;min-height:0;width:100%;position:relative;overflow:hidden;border-radius:min(24px,calc(4*var(--u)));
- border:3px solid #f3c94f;box-shadow:0 12px 28px rgba(6,52,72,.5);background:#7cc7f2 url('/table-bg.webp?v=20261222') center/cover}
+ border:3px solid #f3c94f;box-shadow:0 12px 28px rgba(6,52,72,.5);background:#7cc7f2 url('/table-bg.webp?v=20261222hd') center/cover}
 #wardName{flex:none;margin-top:8px;background:linear-gradient(180deg,rgba(13,47,86,.94),rgba(8,32,64,.96));
  border:1.5px solid #f3c94f;color:#fff;font-weight:900;font-size:min(15px,calc(2.6*var(--u)));
  border-radius:999px;padding:5px 20px;white-space:nowrap}
@@ -1516,7 +1516,7 @@ body.layoutEdit .seat{min-height:82px}
 #hallChar{width:30%;--charSink:0px}
 #hallCharImg{aspect-ratio:630/840;height:104%;bottom:-2%}
 /* ===== 准备界面精致版（2026-12-22）：与大厅同风格蓝天绿桌+金边+奶油面板，角色近景特写卡 ===== */
-#readyScreen{background:#7cc7f2 url('/table-bg.webp?v=20261222') center/cover no-repeat}
+#readyScreen{background:#7cc7f2 url('/table-bg.webp?v=20261222hd') center/cover no-repeat}
 .readyTop{padding:10px 18px 2px}
 .readyRoom{background:linear-gradient(180deg,#fff8e2,#ffe9b8);border:1.5px solid #e8b94a;color:#6b4200;font-size:13px;font-weight:900;padding:5px 16px;border-radius:999px;box-shadow:0 3px 8px rgba(6,52,72,.35)}
 .readyTitle{color:#ffb03a;font-size:24px;font-weight:900;letter-spacing:6px;text-shadow:0 2px 0 #8a3d00,0 4px 10px rgba(6,52,72,.55)}
@@ -1548,14 +1548,14 @@ body.layoutEdit .seat{min-height:82px}
 
 /* ===== 准备卡服装场景背景 + 大厅用户整图热区（2026-12-22） ===== */
 .readySeat .readyCharSlot{background-size:cover!important;background-position:center 28%!important;background-repeat:no-repeat!important}
-.readySeat .readyCharSlot.bg-beggar{background-image:url('/bg-beggar.webp?v=1')!important}
-.readySeat .readyCharSlot.bg-denim{background-image:url('/bg-denim.webp?v=1')!important}
-.readySeat .readyCharSlot.bg-redgold{background-image:url('/bg-redgold.webp?v=1')!important}
-.readySeat .readyCharSlot.bg-gown{background-image:url('/bg-gown.webp?v=1')!important}
-.readySeat .readyCharSlot.bg-dress{background-image:url('/bg-dress.webp?v=1')!important}
-.readySeat .readyCharSlot.bg-hoodie{background-image:url('/bg-hoodie.webp?v=1')!important}
-.readySeat .readyCharSlot.bg-biker{background-image:url('/bg-biker.webp?v=1')!important}
-#lobby.artHall{padding:0;background:#79c7ef url('/lobby-art.webp?v=1') center/cover no-repeat}
+.readySeat .readyCharSlot.bg-beggar{background-image:url('/bg-beggar.webp?v=20261222hd')!important}
+.readySeat .readyCharSlot.bg-denim{background-image:url('/bg-denim.webp?v=20261222hd')!important}
+.readySeat .readyCharSlot.bg-redgold{background-image:url('/bg-redgold.webp?v=20261222hd')!important}
+.readySeat .readyCharSlot.bg-gown{background-image:url('/bg-gown.webp?v=20261222hd')!important}
+.readySeat .readyCharSlot.bg-dress{background-image:url('/bg-dress.webp?v=20261222hd')!important}
+.readySeat .readyCharSlot.bg-hoodie{background-image:url('/bg-hoodie.webp?v=20261222hd')!important}
+.readySeat .readyCharSlot.bg-biker{background-image:url('/bg-biker.webp?v=20261222hd')!important}
+#lobby.artHall{padding:0;background:#79c7ef url('/lobby-art.webp?v=20261222hd') center/cover no-repeat}
 #lobby.artHall #hallTop{position:absolute;inset:0;height:auto;z-index:6;pointer-events:none;padding:0}
 #lobby.artHall #hallTop>*{pointer-events:auto}
 #lobby.artHall #hallTitle,#lobby.artHall #lobbySoundBtn,#lobby.artHall #lobbyRulesBtn{display:none}
@@ -1581,13 +1581,13 @@ body.layoutEdit .seat{min-height:82px}
 #lobby.artHall #rejoinBox{position:relative;z-index:8;margin:12% auto 0;width:max-content;max-width:92%}
 
 /* ===== 所有角色场景背景（2026-12-22）：服装页卡片/大舞台、打牌小露、大厅角色统一复用bg-* ===== */
-.bg-beggar{background-image:url('/bg-beggar.webp?v=1')!important}
-.bg-denim{background-image:url('/bg-denim.webp?v=1')!important}
-.bg-redgold{background-image:url('/bg-redgold.webp?v=1')!important}
-.bg-gown{background-image:url('/bg-gown.webp?v=1')!important}
-.bg-dress{background-image:url('/bg-dress.webp?v=1')!important}
-.bg-hoodie{background-image:url('/bg-hoodie.webp?v=1')!important}
-.bg-biker{background-image:url('/bg-biker.webp?v=1')!important}
+.bg-beggar{background-image:url('/bg-beggar.webp?v=20261222hd')!important}
+.bg-denim{background-image:url('/bg-denim.webp?v=20261222hd')!important}
+.bg-redgold{background-image:url('/bg-redgold.webp?v=20261222hd')!important}
+.bg-gown{background-image:url('/bg-gown.webp?v=20261222hd')!important}
+.bg-dress{background-image:url('/bg-dress.webp?v=20261222hd')!important}
+.bg-hoodie{background-image:url('/bg-hoodie.webp?v=20261222hd')!important}
+.bg-biker{background-image:url('/bg-biker.webp?v=20261222hd')!important}
 .wardCard .wArt,#wardStageBox,.seat .charSlot,#hallChar .charStage{background-size:cover!important;background-position:center 28%!important;background-repeat:no-repeat!important}
 .seat .charSlot{overflow:hidden;border:2px solid #f3c94f;border-radius:12px;box-shadow:0 4px 10px rgba(6,52,72,.45)}
 #hallChar .charStage{border-radius:18px;overflow:hidden}
@@ -1611,7 +1611,7 @@ body.layoutEdit .seat{min-height:82px}
 
   <section id="hallScreen" class="screen on">
     <div id="hallChar">
-      <div class="charStage bg-gown"><img id="hallCharImg" src="/hall-closeup.webp?v=20261222g" alt="角色近景特写"></div>
+      <div class="charStage bg-gown"><img id="hallCharImg" src="/hall-closeup.webp?v=20261222hd" alt="角色近景特写"></div>
     </div>
     <div id="modules">
       <button class="module bomb" type="button" onclick="showScreen('bombScreen')">
@@ -1973,7 +1973,7 @@ async function refreshAccount(){
   }catch(e){/* 没网先用本机缓存的分数显示 */}
 }
 renderAccount();refreshAccount();
-function charSrc(c,o){return '/char-'+(c==='m'?'m':'f')+'-'+validOutfit(o)+'.webp?v=20261222f';}
+function charSrc(c,o){return '/char-'+(c==='m'?'m':'f')+'-'+validOutfit(o)+'.webp?v=20261222hd';}
 // 人物几何：静止图抠像(420x540全帧)，按人物bbox归一（无出场动画，直接静止显示）：
 // 大厅人物特写高=舞台110%、准备105%、服装98%，脚底沉圆台中心。值=[top,bottom,frames]
 const ENTR_META={};['f','m'].forEach(c=>OUTFITS.forEach(([o])=>ENTR_META[c+'-'+o]=[30,521,0])); // 新风格图已归一420x540，人物top30/bottom521
@@ -1985,13 +1985,13 @@ function applyGeo(el,c,o){if(!el)return;
   const g=charGeo(c,o,zoom);el.style.height=g.h+'%';el.style.bottom=g.bottom+'%';}
 function showStaticChar(img,c,o){if(!img)return;
   img.src=charSrc(c,o);applyGeo(img,c,o);img.style.opacity='1';}
-function showChar(){const img=$('hallCharImg');if(img){img.src='/hall-closeup.webp?v=20261222g';img.style.height='104%';img.style.bottom='-2%';img.style.opacity='1';}} // 大厅左侧只留女华丽礼服上半身近景特写（头到腰），不要全身图
+function showChar(){const img=$('hallCharImg');if(img){img.src='/hall-closeup.webp?v=20261222hd';img.style.height='104%';img.style.bottom='-2%';img.style.opacity='1';}} // 大厅左侧只留女华丽礼服上半身近景特写（头到腰），不要全身图
 async function syncChar(){if(S.code&&S.view&&S.view.phase==='lobby'&&!S.spectator)
   await act('/api/character',{character:myChar,outfit:myOutfit,owner:ownerKey()});}
 async function toggleChar(){myChar=myChar==='m'?'f':'m';
   try{localStorage.setItem('xhb_character',myChar);}catch(e){}
   showChar();await syncChar();}
-async function cycleOutfit(){if(!isOwner){toastMsg('服装暂未开放，敬请期待');return;}
+async function cycleOutfit(){if(!isOwner){if(!await promptOwnerUnlock())return;}
   const i=OUTFITS.findIndex(x=>x[0]===myOutfit);
   myOutfit=OUTFITS[(i+1)%OUTFITS.length][0];
   try{localStorage.setItem('xhb_outfit',myOutfit);}catch(e){}
