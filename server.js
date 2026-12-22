@@ -59,7 +59,7 @@ function newRoom(hostName,opts){
 }
 function validAvatar(a){return (typeof a==='string'&&a.length<=70000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(a))?a:null;}
 function addPlayer(room,name,isBot=false,avatar=null){
-  const p={id:uid(),name:isBot?(name||'电脑'):cleanName(name),isBot,avatar:isBot?null:validAvatar(avatar),seat:room.players.length,hand:[],captured:0,finished:0,dealtJokers:0,jokerXi:0,auto:isBot,connected:true,lastSeen:Date.now()};
+  const p={id:uid(),name:isBot?(name||'电脑'):cleanName(name),isBot,avatar:isBot?null:validAvatar(avatar),seat:room.players.length,hand:[],captured:0,finished:0,dealtJokers:0,jokerXi:0,auto:isBot,ready:!!isBot,connected:true,lastSeen:Date.now()};
   room.players.push(p);room.scores[p.id]=room.scores[p.id]||0;room.historySnapshot[p.id]=room.historySnapshot[p.id]||0;room.stats[p.id]=room.stats[p.id]||{win:0,lose:0};return p;
 }
 // 观战：不占座位、不影响开局/补电脑/结算；每局只能选一家看手牌，选定锁定，下一局重选
@@ -84,8 +84,15 @@ function nextBotName(room){const used=new Set(room.players.map(p=>p.name));
   return BOT_NAMES.find(n=>!used.has(n))||('电脑'+(room.players.filter(p=>p.isBot).length+1));}
 function fillBots(room){while(room.players.length<room.opts.players)addPlayer(room,nextBotName(room),true);
   room.players.forEach((p,idx)=>p.seat=idx);}
+// 准备界面：炸弹房全真人准备才开局（空座电脑补位、电脑默认已准备）；
+// 服务端判定开局，phase=lobby才可触发，防重复开局/竞态。麻将沿用房主开局，不走这里。
+function tryStartReady(room){
+  if(!room||room.phase!=='lobby'||room.opts.game==='mahjong')return false;
+  const humans=room.players.filter(p=>!p.isBot);
+  if(!humans.length||!humans.every(p=>p.ready))return false;
+  startRound(room);return true;}
 function startRound(room){
-  fillBots(room);room.players.forEach(p=>{if(!p.isBot)p.auto=false;}); // 每局真人托管自动取消，防误触残留跨局自动不要
+  fillBots(room);room.players.forEach(p=>{if(!p.isBot)p.auto=false;p.ready=!!p.isBot;}); // 每局真人托管自动取消，防误触残留跨局自动不要；准备状态开局即清
   room.round++;room.specLocks={}; // 新一局观战可重新选家，旧锁清掉
   if(room.opts.game==='mahjong'){
     room.historySnapshot={};room.players.forEach(p=>room.historySnapshot[p.id]=room.scores[p.id]||0);
@@ -539,7 +546,7 @@ function view(room,playerId,knownAva){
       jokers:t.reduce((sum,seat)=>sum+room.players[seat].hand.filter(c=>c.rank===16).length,0),
       total:t.reduce((sum,seat)=>sum+historyOf(room.players[seat]),0),
       historyTotal:t.reduce((sum,seat)=>sum+historyOf(room.players[seat]),0)};}):null,
-    players:room.players.map(p=>{const ah=avatarHashOf(p);return {name:p.name,isBot:p.isBot,seat:p.seat,avatar:(knownAva&&ah&&knownAva.has(ah))?null:(p.avatar||null),avatarHash:ah,
+    players:room.players.map(p=>{const ah=avatarHashOf(p);return {name:p.name,isBot:p.isBot,seat:p.seat,ready:!!p.ready,host:room.hostId===p.id,avatar:(knownAva&&ah&&knownAva.has(ah))?null:(p.avatar||null),avatarHash:ah,
       handCount:(room.opts.showRemain||p.id===playerId||(spec&&watchSeat===p.seat))?p.hand.length:null,
       // 王明摆：发牌后每人当前手里王数+抓到的王数+已算王喜，所有人可见，不受余牌开关影响
       jokers:(room.phase==='lobby'||room.phase==='cut')?null:p.hand.filter(c=>c.rank===16).length,
@@ -595,7 +602,7 @@ const server=http.createServer(async(req,res)=>{
       // 顶替电脑
       const botIdx=room.players.findIndex(p=>p.isBot);
       let p;
-      if(botIdx>=0&&(room.phase!=='lobby'||room.players.length>=room.opts.players)){p=room.players[botIdx];p.isBot=false;p.auto=false;p.name=cleanName(b.name);p.avatar=validAvatar(b.avatar);p.id=uid();room.scores[p.id]=0;room.historySnapshot[p.id]=0;room.stats[p.id]={win:0,lose:0};}
+      if(botIdx>=0&&(room.phase!=='lobby'||room.players.length>=room.opts.players)){p=room.players[botIdx];p.isBot=false;p.auto=false;p.ready=false;p.name=cleanName(b.name);p.avatar=validAvatar(b.avatar);p.id=uid();room.scores[p.id]=0;room.historySnapshot[p.id]=0;room.stats[p.id]={win:0,lose:0};}
       else if(room.players.length<room.opts.players)p=addPlayer(room,b.name,false,b.avatar);
       else return send(res,{error:'房间已满'},400);
       return send(res,{code:room.code,playerId:p.id,...viewResp(room,p.id,knownAva)});
@@ -652,9 +659,18 @@ const server=http.createServer(async(req,res)=>{
         return send(res,{ok:true});}
       return send(res,{error:'观战中不能操作',...viewResp(room,spec.id,knownAva)},403);}
     if(!me)return send(res,{error:'不在房间里'},403);
-    if(url.pathname==='/api/start'){if(room.hostId!==me.id)return send(res,{error:'只有房主能开局'},403);
+    if(url.pathname==='/api/ready'){
+      if(room.phase!=='lobby')return send(res,{error:'已开局，不能改准备状态',...viewResp(room,me.id,knownAva)},400);
+      me.ready=!!b.ready; // 只能改自己（me由playerId定位），别人状态改不了
+      tryStartReady(room);
+      return send(res,viewResp(room,me.id,knownAva));}
+    if(url.pathname==='/api/start'){
       if(room.phase!=='lobby')return send(res,{error:'已开局，不能重复开局',...viewResp(room,me.id,knownAva)},400);
-      startRound(room);return send(res,viewResp(room,me.id,knownAva));}
+      if(room.opts.game==='mahjong'){ // 麻将沿用房主开局（入口暂关，规则不动）
+        if(room.hostId!==me.id)return send(res,{error:'只有房主能开局'},403);
+        startRound(room);return send(res,viewResp(room,me.id,knownAva));}
+      // 炸弹旧版客户端兼容：点“开局”=自己准备，全真人准备才真开
+      me.ready=true;tryStartReady(room);return send(res,viewResp(room,me.id,knownAva));}
     if(url.pathname==='/api/cut'){if(room.phase==='cut'&&room.cutter===me.seat)doCut(room,typeof b.pos==='number'?b.pos:undefined);
       return send(res,viewResp(room,me.id,knownAva));}
     if(url.pathname==='/api/bao'){decideBao(room,me.seat,!!b.want);return send(res,viewResp(room,me.id,knownAva));}
@@ -690,8 +706,9 @@ const server=http.createServer(async(req,res)=>{
         room.players.forEach((x,i)=>x.seat=i);
         if(room.hostId===me.id){const h=room.players.find(x=>!x.isBot);room.hostId=h?h.id:null;}
         if(!room.players.some(x=>!x.isBot))rooms.delete(room.code);
+        else tryStartReady(room); // 未准备的人走了，剩下全准备就直接开局
       }else{
-        const oldId=me.id;me.isBot=true;me.auto=true;me.connected=false;me.id=uid();
+        const oldId=me.id;me.isBot=true;me.auto=true;me.ready=true;me.connected=false;me.id=uid();
         room.scores[me.id]=room.scores[oldId]||0;room.historySnapshot[me.id]=(room.historySnapshot&&room.historySnapshot[oldId])??room.scores[me.id];room.stats[me.id]=room.stats[oldId]||{win:0,lose:0};
         if(room.hostId===oldId){const h=room.players.find(x=>!x.isBot);room.hostId=h?h.id:null;}
         room.log.push(`${me.name}退出，电脑托管`);
@@ -732,4 +749,4 @@ const server=http.createServer(async(req,res)=>{
 });
 server.keepAliveTimeout=65000;server.headersTimeout=66000;
 if(require.main===module)server.listen(PORT,()=>console.log('新化炸弹 listening on',PORT));
-module.exports={server,rooms,newRoom,addPlayer,addSpectator,specList,fillBots,startRound,doCut,decideBao,playCards,pass,tickRoom,view,sanitizeOpts,aiCtx,settle,earlyEndInfo,earlyEnd,tailChoice};
+module.exports={server,rooms,newRoom,addPlayer,addSpectator,specList,fillBots,startRound,tryStartReady,doCut,decideBao,playCards,pass,tickRoom,view,sanitizeOpts,aiCtx,settle,earlyEndInfo,earlyEnd,tailChoice};
