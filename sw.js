@@ -1,4 +1,4 @@
-const CACHE='xhb-v10-char';
+const CACHE='xhb-v11-outfit';
 // 流畅缓存策略:
 // - 首页:网络优先但900ms没回来就先用缓存打开(弱网/服务器唤醒不白屏),后台更新缓存;有网时仍是最新版
 // - 语音:网络优先(换语音包立刻生效),断网才用缓存;牌图/图标:缓存优先+后台更新
@@ -7,7 +7,7 @@ self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.add
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',e=>{
   const url=new URL(e.request.url);
-  if(e.request.method!=='GET'||url.pathname.startsWith('/api/')||url.pathname.endsWith('.mp3'))return; // 背景音走HTTP缓存,SW不拦Range
+  if(e.request.method!=='GET'||url.pathname.startsWith('/api/')||url.pathname.endsWith('.mp3')||url.pathname.endsWith('.mp4'))return; // 背景音走HTTP缓存,SW不拦Range
   const isHome=url.pathname==='/'||url.pathname==='/index.html';
   e.respondWith(caches.open(CACHE).then(async cache=>{
     const cached=await cache.match(e.request);

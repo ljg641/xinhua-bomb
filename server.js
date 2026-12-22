@@ -58,9 +58,11 @@ function newRoom(hostName,opts){
   rooms.set(room.code,room);return room;
 }
 function validCharacter(c){return c==='m'?'m':'f';} // 角色：f女/m男，旧客户端不带默认女
+const OUTFITS=['denim','redgold','gown','dress','hoodie','biker'];
+function validOutfit(o){return OUTFITS.includes(o)?o:'denim';} // 服装：旧客户端不带默认牛仔T恤
 function validAvatar(a){return (typeof a==='string'&&a.length<=70000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(a))?a:null;}
-function addPlayer(room,name,isBot=false,avatar=null,character=null){
-  const p={id:uid(),name:isBot?(name||'电脑'):cleanName(name),isBot,avatar:isBot?null:validAvatar(avatar),character:isBot?(room.players.length%2?'m':'f'):validCharacter(character),seat:room.players.length,hand:[],captured:0,finished:0,dealtJokers:0,jokerXi:0,auto:isBot,ready:!!isBot,connected:true,lastSeen:Date.now()};
+function addPlayer(room,name,isBot=false,avatar=null,character=null,outfit=null){
+  const p={id:uid(),name:isBot?(name||'电脑'):cleanName(name),isBot,avatar:isBot?null:validAvatar(avatar),character:isBot?(room.players.length%2?'m':'f'):validCharacter(character),outfit:isBot?OUTFITS[room.players.length%OUTFITS.length]:validOutfit(outfit),seat:room.players.length,hand:[],captured:0,finished:0,dealtJokers:0,jokerXi:0,auto:isBot,ready:!!isBot,connected:true,lastSeen:Date.now()};
   room.players.push(p);room.scores[p.id]=room.scores[p.id]||0;room.historySnapshot[p.id]=room.historySnapshot[p.id]||0;room.stats[p.id]=room.stats[p.id]||{win:0,lose:0};return p;
 }
 // 观战：不占座位、不影响开局/补电脑/结算；每局只能选一家看手牌，选定锁定，下一局重选
@@ -547,7 +549,7 @@ function view(room,playerId,knownAva){
       jokers:t.reduce((sum,seat)=>sum+room.players[seat].hand.filter(c=>c.rank===16).length,0),
       total:t.reduce((sum,seat)=>sum+historyOf(room.players[seat]),0),
       historyTotal:t.reduce((sum,seat)=>sum+historyOf(room.players[seat]),0)};}):null,
-    players:room.players.map(p=>{const ah=avatarHashOf(p);return {name:p.name,isBot:p.isBot,seat:p.seat,ready:!!p.ready,host:room.hostId===p.id,character:p.character||'f',avatar:(knownAva&&ah&&knownAva.has(ah))?null:(p.avatar||null),avatarHash:ah,
+    players:room.players.map(p=>{const ah=avatarHashOf(p);return {name:p.name,isBot:p.isBot,seat:p.seat,ready:!!p.ready,host:room.hostId===p.id,character:p.character||'f',outfit:validOutfit(p.outfit),avatar:(knownAva&&ah&&knownAva.has(ah))?null:(p.avatar||null),avatarHash:ah,
       handCount:(room.opts.showRemain||p.id===playerId||(spec&&watchSeat===p.seat))?p.hand.length:null,
       // 王明摆：发牌后每人当前手里王数+抓到的王数+已算王喜，所有人可见，不受余牌开关影响
       jokers:(room.phase==='lobby'||room.phase==='cut')?null:p.hand.filter(c=>c.rank===16).length,
@@ -574,7 +576,7 @@ function body(req){return new Promise(r=>{let d='',size=0,tooLarge=false;
   req.on('data',c=>{size+=c.length;if(size>128*1024){tooLarge=true;d='';return;}d+=c;}); // 请求体上限128KB（头像最大约70KB够用）
   req.on('end',()=>{if(tooLarge)return r({__tooLarge:true});try{r(JSON.parse(d||'{}'));}catch{r({});}});});}
 const gzipCache={};
-const MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.mp3':'audio/mpeg'};
+const MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.mp3':'audio/mpeg','.mp4':'video/mp4'};
 const server=http.createServer(async(req,res)=>{
   const url=new URL(req.url,'http://x');
   if(url.pathname.startsWith('/api/')){
@@ -590,7 +592,7 @@ const server=http.createServer(async(req,res)=>{
     if(req.method==='POST'&&room)res.on('finish',()=>notifyRoom(room)); // 任何动作完成立刻唤醒其他人长轮询
     if(url.pathname==='/api/create'){
       if(rooms.size>=MAX_ROOMS)return send(res,{error:'房间太多，稍后再试'},429);
-      const r=newRoom(b.name,b.opts||{});const p=addPlayer(r,b.name,false,b.avatar,b.character);r.hostId=p.id;
+      const r=newRoom(b.name,b.opts||{});const p=addPlayer(r,b.name,false,b.avatar,b.character,b.outfit);r.hostId=p.id;
       return send(res,{code:r.code,playerId:p.id,...viewResp(r,p.id,knownAva)});
     }
     if(!room)return send(res,{error:'房间不存在'},404);
@@ -603,8 +605,8 @@ const server=http.createServer(async(req,res)=>{
       // 顶替电脑
       const botIdx=room.players.findIndex(p=>p.isBot);
       let p;
-      if(botIdx>=0&&(room.phase!=='lobby'||room.players.length>=room.opts.players)){p=room.players[botIdx];p.isBot=false;p.auto=false;p.ready=false;p.name=cleanName(b.name);p.avatar=validAvatar(b.avatar);p.character=validCharacter(b.character);p.id=uid();room.scores[p.id]=0;room.historySnapshot[p.id]=0;room.stats[p.id]={win:0,lose:0};}
-      else if(room.players.length<room.opts.players)p=addPlayer(room,b.name,false,b.avatar,b.character);
+      if(botIdx>=0&&(room.phase!=='lobby'||room.players.length>=room.opts.players)){p=room.players[botIdx];p.isBot=false;p.auto=false;p.ready=false;p.name=cleanName(b.name);p.avatar=validAvatar(b.avatar);p.character=validCharacter(b.character);p.outfit=validOutfit(b.outfit);p.id=uid();room.scores[p.id]=0;room.historySnapshot[p.id]=0;room.stats[p.id]={win:0,lose:0};}
+      else if(room.players.length<room.opts.players)p=addPlayer(room,b.name,false,b.avatar,b.character,b.outfit);
       else return send(res,{error:'房间已满'},400);
       return send(res,{code:room.code,playerId:p.id,...viewResp(room,p.id,knownAva)});
     }
@@ -615,7 +617,7 @@ const server=http.createServer(async(req,res)=>{
       const p=room.players.find(x=>x.id===b.playerId&&!x.isBot);
       if(!p)return send(res,{error:'对局已结束或已退出'},404);
       p.connected=true;p.lastSeen=Date.now();p.auto=false;if(b.avatar!==undefined) // 重进取消托管，防残留自动不要
-      p.avatar=validAvatar(b.avatar);if(b.character!==undefined)p.character=validCharacter(b.character);
+      p.avatar=validAvatar(b.avatar);if(b.character!==undefined)p.character=validCharacter(b.character);if(b.outfit!==undefined)p.outfit=validOutfit(b.outfit);
       return send(res,{code:room.code,playerId:p.id,...viewResp(room,p.id,knownAva)});
     }
     const me=room.players.find(p=>p.id===b.playerId);
@@ -668,7 +670,8 @@ const server=http.createServer(async(req,res)=>{
     if(url.pathname==='/api/character'){ // 准备界面未准备时换角色，只能改自己，同步全房
       if(room.phase!=='lobby')return send(res,{error:'已开局，不能换角色',...viewResp(room,me.id,knownAva)},400);
       if(me.ready)return send(res,{error:'已准备，先取消准备再换角色',...viewResp(room,me.id,knownAva)},400);
-      me.character=validCharacter(b.character);
+      if(b.character!==undefined)me.character=validCharacter(b.character);
+      if(b.outfit!==undefined)me.outfit=validOutfit(b.outfit);
       return send(res,viewResp(room,me.id,knownAva));}
     if(url.pathname==='/api/start'){
       if(room.phase!=='lobby')return send(res,{error:'已开局，不能重复开局',...viewResp(room,me.id,knownAva)},400);
@@ -732,14 +735,14 @@ const server=http.createServer(async(req,res)=>{
   const pubRoot=path.join(__dirname,'public');
   let fp=path.join(pubRoot,'.'+rel);
   if(!(fp.startsWith(pubRoot+path.sep)&&fs.existsSync(fp)&&fs.statSync(fp).isFile())){
-    const FLAT_OK=new Set(['index.html','voice.js','mjtiles.js','cards.webp','table-bg.webp','char-f.webp','char-m.webp','lobby-bgm.mp3','table-bgm.mp3','sw.js','manifest.json','icon.svg','icon-192.png','icon-512.png','apple-touch-icon.png',
+    const FLAT_OK=new Set(['index.html','voice.js','mjtiles.js','cards.webp','table-bg.webp','char-f.webp','char-m.webp',...['f','m'].flatMap(g=>OUTFITS.flatMap(o=>[`char-${g}-${o}.webp`,`entr-${g}-${o}.mp4`])),'lobby-bgm.mp3','table-bgm.mp3','sw.js','manifest.json','icon.svg','icon-192.png','icon-512.png','apple-touch-icon.png',
       'splash-1179x2556.png','splash-1290x2796.png','splash-2556x1179.png','splash-2796x1290.png']);
     const baseName=path.basename(rel);
     fp=(rel==='/'+baseName&&FLAT_OK.has(baseName))?path.join(__dirname,baseName):null;
     if(!fp||!fs.existsSync(fp)){res.writeHead(404);return res.end('not found');}}
   const st=fs.statSync(fp),etag='"'+st.size+'-'+Math.floor(st.mtimeMs)+'"';
   const base=path.basename(fp);
-  const cache=(base==='index.html'||base==='sw.js'||base==='manifest.json')?'no-cache':(base==='voice.js'||base==='mjtiles.js'||base==='cards.webp'||base==='table-bg.webp'||base==='char-f.webp'||base==='char-m.webp'||base==='lobby-bgm.mp3'||base==='table-bgm.mp3')?'public, max-age=604800':'public, max-age=86400';
+  const cache=(base==='index.html'||base==='sw.js'||base==='manifest.json')?'no-cache':(base==='voice.js'||base==='mjtiles.js'||base==='cards.webp'||base==='table-bg.webp'||base.startsWith('char-')||base.startsWith('entr-')||base==='lobby-bgm.mp3'||base==='table-bgm.mp3')?'public, max-age=604800':'public, max-age=86400';
   if(req.headers['if-none-match']===etag){res.writeHead(304,{'ETag':etag,'Cache-Control':cache});return res.end();}
   const type=MIME[path.extname(fp)]||'application/octet-stream';
   const ae=req.headers['accept-encoding']||'';
@@ -750,7 +753,14 @@ const server=http.createServer(async(req,res)=>{
     const gz=gzipCache[key].buf;
     res.writeHead(200,{'Content-Type':type,'Content-Encoding':enc,'Content-Length':gz.length,'ETag':etag,'Cache-Control':cache,'Vary':'Accept-Encoding'});
     return res.end(gz);}
-  res.writeHead(200,{'Content-Type':type,'Content-Length':st.size,'ETag':etag,'Cache-Control':cache});
+  const range=req.headers.range&&/^bytes=(\d*)-(\d*)$/.exec(req.headers.range);
+  if(range&&(range[1]||range[2])){
+    let start=range[1]?+range[1]:0,end=range[2]?+range[2]:st.size-1;
+    if(start>=st.size){res.writeHead(416,{'Content-Range':'bytes */'+st.size});return res.end();}
+    end=Math.min(end,st.size-1);
+    res.writeHead(206,{'Content-Type':type,'Content-Length':end-start+1,'Content-Range':`bytes ${start}-${end}/${st.size}`,'Accept-Ranges':'bytes','ETag':etag,'Cache-Control':cache});
+    return fs.createReadStream(fp,{start,end}).pipe(res);}
+  res.writeHead(200,{'Content-Type':type,'Content-Length':st.size,'Accept-Ranges':'bytes','ETag':etag,'Cache-Control':cache});
   fs.createReadStream(fp).pipe(res);
 });
 server.keepAliveTimeout=65000;server.headersTimeout=66000;
