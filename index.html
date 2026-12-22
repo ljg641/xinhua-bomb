@@ -1545,8 +1545,42 @@ body.layoutEdit .seat{min-height:82px}
 .readyBtn:disabled{background:rgba(255,255,255,.5);border-color:#e8b94a;color:#8a6d3b;box-shadow:none}
 @media(max-width:760px){.readyTitle{font-size:17px;letter-spacing:4px}.readySeats{gap:10px;padding:6px 2.6% 4px}
  .readyName2{font-size:12.5px}.readyInvite{font-size:13px;padding:7px 14px}.readyBtn{font-size:15px;padding:8px 28px}}
+
+/* ===== 准备卡服装场景背景 + 大厅用户整图热区（2026-12-22） ===== */
+.readySeat .readyCharSlot{background-size:cover!important;background-position:center 28%!important;background-repeat:no-repeat!important}
+.readySeat .readyCharSlot.bg-beggar{background-image:url('/bg-beggar.webp?v=1')!important}
+.readySeat .readyCharSlot.bg-denim{background-image:url('/bg-denim.webp?v=1')!important}
+.readySeat .readyCharSlot.bg-redgold{background-image:url('/bg-redgold.webp?v=1')!important}
+.readySeat .readyCharSlot.bg-gown{background-image:url('/bg-gown.webp?v=1')!important}
+.readySeat .readyCharSlot.bg-dress{background-image:url('/bg-dress.webp?v=1')!important}
+.readySeat .readyCharSlot.bg-hoodie{background-image:url('/bg-hoodie.webp?v=1')!important}
+.readySeat .readyCharSlot.bg-biker{background-image:url('/bg-biker.webp?v=1')!important}
+#lobby.artHall{padding:0;background:#79c7ef url('/lobby-art.webp?v=1') center/cover no-repeat}
+#lobby.artHall #hallTop{position:absolute;inset:0;height:auto;z-index:6;pointer-events:none;padding:0}
+#lobby.artHall #hallTop>*{pointer-events:auto}
+#lobby.artHall #hallTitle,#lobby.artHall #lobbySoundBtn,#lobby.artHall #lobbyRulesBtn{display:none}
+#lobby.artHall #hallAvatarBtn{position:absolute;left:1.1%;top:1.2%;width:30.6%;height:10.6%;min-width:0;padding:2px 14px 2px 4px;display:flex!important;align-items:center!important;gap:8px;overflow:hidden;background:linear-gradient(180deg,rgba(8,78,96,.97),rgba(5,50,68,.97));border:2px solid #f3c94f;border-radius:999px;box-shadow:0 4px 12px rgba(6,52,72,.45)}
+#lobby.artHall #hallAvatarBtn .ava{width:32px;height:32px;font-size:16px;border-radius:10px;flex:none}
+#lobby.artHall #hallAvatarBtn>span:last-child{display:flex;flex-direction:column;justify-content:center;min-width:0}
+#lobby.artHall #hallAvatarBtn br{display:none}
+#lobby.artHall #hallName{font-size:15px;line-height:1.15;display:block;max-width:190px}
+#lobby.artHall .hallSub{font-size:10.5px;line-height:1.2;display:block;max-width:200px;overflow:hidden;text-overflow:ellipsis}
+#lobby.artHall #joinShortcut{position:absolute;left:70.8%;top:2.2%;width:14%;height:8.6%;background:transparent;border:0;box-shadow:none;color:transparent;font-size:0;padding:0}
+#lobby.artHall .hallTool.orange{position:absolute;left:86.2%;top:2.2%;width:12%;height:8.6%;background:transparent;border:0;box-shadow:none;color:transparent;font-size:0;padding:0}
+#lobby.artHall #hallScreen{position:absolute;inset:0;height:auto}
+#lobby.artHall #hallChar{display:none}
+#lobby.artHall #modules{position:absolute;inset:0;display:block}
+#lobby.artHall .module{position:absolute;background:transparent!important;border:0!important;box-shadow:none!important;padding:0}
+#lobby.artHall .module>*{visibility:hidden}
+#lobby.artHall .module.bomb{left:36.8%;top:16.5%;width:33%;height:37%}
+#lobby.artHall .module.majiang{left:70.8%;top:16.5%;width:27.8%;height:37%}
+#lobby.artHall .module.zipai{left:36.8%;top:56.5%;width:33%;height:37%}
+#lobby.artHall .module.poker{left:70.8%;top:56.5%;width:27.8%;height:37%}
+#lobby.artHall #hallNav{position:absolute;left:50%;bottom:.6%;transform:translateX(-50%);z-index:7;margin:0;padding:3px 10px;opacity:.96}
+#lobby.artHall #hallNav button{font-size:12px;padding:4px 15px}
+#lobby.artHall #rejoinBox{position:relative;z-index:8;margin:12% auto 0;width:max-content;max-width:92%}
 </style></head><body><script>fitApp();setTimeout(fitApp,60);setTimeout(fitApp,400);</script>
-<div id="lobby">
+<div id="lobby" class="artHall">
   <div id="hallTop">
     <button id="hallAvatarBtn" type="button" onclick="openBox('profileBox')" title="账号存分 / 改名字 / 上传头像">
       <span class="ava"><img id="hallAvatarImg" alt="头像"><span id="hallAvatarInit">玩</span><span class="editTag">改</span></span>
@@ -2486,7 +2520,7 @@ function renderReady(v){
     const geo=charGeo(p.character,p.outfit);
     const stage=`<img src="${charSrc(p.character,p.outfit)}" alt="" style="height:${geo.h}%;bottom:${geo.bottom}%">`;
     seats.push(`<div class="readySeat"><div class="readyCard">
-      <div class="readyCharSlot" data-character-slot="${i}">${stage}${p.host?'<span class="readyHost">房主</span>':''}</div>
+      <div class="readyCharSlot bg-${validOutfit(p.outfit)}" data-character-slot="${i}">${stage}${p.host?'<span class="readyHost">房主</span>':''}</div>
       <div class="readyInfo"><div class="readyLine1"><span class="readyName2">${esc(p.name)}${mine?'（我）':''}${p.isBot?'（电脑）':''}</span><span class="readyOutfit">${outfitName(p.outfit)}</span></div>
       <div class="readyLine2"><span class="readyBar"><i class="${p.ready?'ok':'no'}" style="width:${p.ready?100:35}%"></i></span><span class="readyState2 ${p.ready?'ok':'no'}">${p.ready?'✓ 已准备':'未准备'}</span></div></div>
       </div></div>`);
@@ -2946,7 +2980,7 @@ lockLandscape(false); // 进去直接横屏:PWA(安卓manifest已锁)启动即�
 window.addEventListener('orientationchange',()=>{if(matchMedia('(orientation:portrait)').matches)lockLandscape(false);});
 
 /* ===== 大厅：四模块/选玩法/规则选择/个人/设置/输房号弹窗（只改主页显示与入口，牌规则不动） ===== */
-function showScreen(id){document.querySelectorAll('#lobby .screen').forEach(x=>x.classList.toggle('on',x.id===id));if(id==='mjScreen'){loadMjTiles();showMjHome();}}
+function showScreen(id){document.querySelectorAll('#lobby .screen').forEach(x=>x.classList.toggle('on',x.id===id));$('lobby').classList.toggle('artHall',id==='hallScreen');if(id==='mjScreen'){loadMjTiles();showMjHome();}}
 function openBox(id){$(id).style.display='flex';}
 function closeBox(id){$(id).style.display='none';}
 let toastTimer=null;
