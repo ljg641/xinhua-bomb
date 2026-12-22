@@ -1639,9 +1639,9 @@ function voiceText(ev){
   }
 }
 // VOICE-LOGIC-END
-/* ---- 活泼女声报牌音频（预生成嵌入，key与voiceText输出一致；罕见词走下面TTS兜底） ---- */
+/* ---- 清亮女声报牌音频（预生成嵌入，key与voiceText输出一致；罕见词走下面TTS兜底） ---- */
 let VOICE_AUDIO={};let voiceLoadStarted=false;
-function loadVoice(){if(voiceLoadStarted)return;voiceLoadStarted=true;const sc=document.createElement('script');sc.src='/voice.js?v=20261222-female3';sc.async=true;sc.onload=()=>{if(window.VOICE_AUDIO)VOICE_AUDIO=window.VOICE_AUDIO;};sc.onerror=()=>{voiceLoadStarted=false;};document.head.appendChild(sc);}
+function loadVoice(){if(voiceLoadStarted)return;voiceLoadStarted=true;const sc=document.createElement('script');sc.src='/voice.js?v=20261222-clear4';sc.async=true;sc.onload=()=>{if(window.VOICE_AUDIO)VOICE_AUDIO=window.VOICE_AUDIO;};sc.onerror=()=>{voiceLoadStarted=false;};document.head.appendChild(sc);}
 // 流畅:报牌语音约1MB拆出首屏,大厅空闲时后台预加载,进牌局前大概率已到;没到时先TTS兜底,不阻塞出牌
 if('requestIdleCallback' in window)requestIdleCallback(()=>setTimeout(loadVoice,600),{timeout:4000});else setTimeout(loadVoice,2000);
 document.addEventListener('pointerdown',loadVoice,{once:true,passive:true});
