@@ -293,28 +293,54 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 #modal .pointClose{position:absolute;right:8px;top:6px;background:transparent;border:0;color:#fff;font-size:22px;line-height:1;cursor:pointer;padding:4px 8px}
 #modal .pointFoot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#dff6fa;font-size:13px}
 #modal .pointFoot b{color:#ffe873}#modal .pointFoot .desk b{color:#7ee2a8}
-/* 单局结算简化版：胜负一行+四人表，详情点开才展开 */
-#modal .settleBox{background:#0b3445;border:2px solid rgba(255,215,0,.75);border-radius:18px;padding:16px 22px 18px;width:min(640px,94vw);max-height:92vh;overflow:auto;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.5)}
-#modal .settleBox h3{font-size:30px;font-weight:900;color:#ffd94d;letter-spacing:2px;margin:2px 0 10px;text-shadow:0 2px 6px rgba(0,0,0,.45)}
-#modal .settleBox table{width:100%;min-width:0;margin:0;border-collapse:collapse;font-size:16px}
-#modal .settleBox th{background:transparent;border:0;border-bottom:1px solid rgba(160,220,230,.45);color:#9fd8e8;font-size:14px;padding:4px 8px}
-#modal .settleBox td{border:0;padding:7px 8px;color:#fff;text-align:center}
-#modal .settleBox td.nm{font-weight:800;text-align:left}
-#modal .settleBox td.num{text-align:center;font-variant-numeric:tabular-nums}
-#modal .settleBox tr.win td{background:rgba(126,226,168,.20)}
-#modal .settleBox tr.win td:first-child{border-radius:8px 0 0 8px}#modal .settleBox tr.win td:last-child{border-radius:0 8px 8px 0}
-#modal .settleBox td.pos{color:#5eead4}#modal .settleBox td.neg{color:#fda4af}#modal .settleBox td.zero{color:rgba(255,255,255,.55)}
-#modal .settleDetail{margin-top:12px;border-top:1px solid rgba(255,215,0,.55);padding-top:10px;text-align:left;font-size:14px;line-height:1.65;color:#e8f6f8}
-#modal .settleDetail .dTitle{text-align:center;color:#ffd94d;font-weight:800;letter-spacing:3px;margin-bottom:6px}
+/* 单局结算：欢乐斗地主风奶油面板+缎带（胜利红/失败灰蓝），详情点开才展开 */
+#modal .settleBox{background:linear-gradient(180deg,#fff8dc,#ffedb8);border:4px solid #f08a1d;border-radius:22px;padding:14px 22px 16px;width:min(660px,94vw);max-height:92vh;overflow:auto;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.5),inset 0 2px 0 #fff;animation:settleDrop .3s cubic-bezier(.2,1.6,.4,1)}
+@keyframes settleDrop{0%{transform:translateY(-46px) scale(.92);opacity:0}60%{transform:translateY(6px) scale(1.01);opacity:1}100%{transform:none;opacity:1}}
+#modal .settleRibbon{position:relative;display:inline-block;min-width:230px;padding:7px 44px 9px;margin:0 0 8px;border-radius:12px;color:#fff;font-size:30px;font-weight:900;letter-spacing:10px;text-indent:10px;text-shadow:0 2px 3px rgba(0,0,0,.35);box-shadow:0 4px 10px rgba(0,0,0,.25),inset 0 2px 0 rgba(255,255,255,.45);animation:ribbonOpen .28s .06s cubic-bezier(.2,1.5,.4,1) both}
+#modal .settleRibbon.win{background:linear-gradient(180deg,#ff5a4d,#d61f16)}
+#modal .settleRibbon.lose{background:linear-gradient(180deg,#8fa3b5,#5d7285)}
+#modal .settleRibbon::before,#modal .settleRibbon::after{content:'';position:absolute;top:9px;border-style:solid;z-index:-1}
+#modal .settleRibbon::before{left:-26px;border-width:13px 16px 13px 10px}
+#modal .settleRibbon::after{right:-26px;border-width:13px 10px 13px 16px}
+#modal .settleRibbon.win::before{border-color:#b8150e #b8150e #b8150e transparent}
+#modal .settleRibbon.win::after{border-color:#b8150e transparent #b8150e #b8150e}
+#modal .settleRibbon.lose::before{border-color:#4c6072 #4c6072 #4c6072 transparent}
+#modal .settleRibbon.lose::after{border-color:#4c6072 transparent #4c6072 #4c6072}
+@keyframes ribbonOpen{0%{transform:scaleX(.3);opacity:0}100%{transform:scaleX(1);opacity:1}}
+#modal .settleStar{color:#ffe873;font-size:24px;letter-spacing:0;text-indent:0;animation:starTwinkle .8s ease-in-out infinite alternate}
+@keyframes starTwinkle{from{opacity:.55;transform:scale(.9)}to{opacity:1;transform:scale(1.15)}}
+#modal .settleHead,#modal .settleRow{display:grid;grid-template-columns:1.5fr .8fr .7fr .55fr .8fr .8fr;align-items:center;gap:4px}
+#modal .settleHead{color:#a06a2c;font-size:14px;font-weight:800;padding:2px 14px 5px}
+#modal .settleRow{background:linear-gradient(180deg,#fff,#fff6e0);border:1.5px solid #f3d9a4;border-radius:999px;padding:5px 14px;margin:6px 0;font-size:16px;color:#5b3a12;box-shadow:0 2px 5px rgba(160,106,44,.18);animation:settleRowIn .25s cubic-bezier(.2,1.4,.4,1) both}
+#modal .settleRow.me{background:linear-gradient(180deg,#ffe9a8,#ffd873);border-color:#f0a832}
+@keyframes settleRowIn{0%{transform:translateX(-38px);opacity:0}100%{transform:none;opacity:1}}
+#modal .settleRow .who{display:flex;align-items:center;gap:8px;font-weight:800;text-align:left;min-width:0}
+#modal .settleRow .who .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#modal .settleAva{width:30px;height:30px;flex:none;border-radius:8px;border:2px solid #f3c94f;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:900;color:#fff;overflow:hidden}
+#modal .settleAva img{width:100%;height:100%;object-fit:cover}
+#modal .settleAva.mine{background:linear-gradient(180deg,#fff6df,#ffe3a1);color:#8a5a00}
+#modal .settleAva.mate{background:linear-gradient(180deg,#2fae5f,#177a3d)}
+#modal .settleAva.foe{background:linear-gradient(180deg,#f59a3c,#e06f10)}
+#modal .rankBadge{display:inline-block;min-width:52px;padding:2px 10px;border-radius:999px;color:#fff;font-size:13px;font-weight:900}
+#modal .rankBadge.r1{background:linear-gradient(180deg,#ffb03a,#f07818)}
+#modal .rankBadge.r2{background:linear-gradient(180deg,#5ab0e8,#2b7fc4)}
+#modal .rankBadge.r3{background:linear-gradient(180deg,#b9c2c9,#8d99a3)}
+#modal .settleRow .num{font-variant-numeric:tabular-nums}
+#modal .settleRow .big{font-size:19px;font-weight:900}
+#modal .settleRow .pos{color:#1d9e4b}#modal .settleRow .neg{color:#d61f16}#modal .settleRow .zero{color:#a08b6d}
+#modal .settleDetail{margin-top:12px;border-top:2px dashed #f0c97e;padding-top:10px;text-align:left;font-size:14px;line-height:1.65;color:#6b4a1e}
+#modal .settleDetail .dTitle{text-align:center;color:#c47a12;font-weight:900;letter-spacing:3px;margin-bottom:6px}
 #modal .settleDetail .dRow{display:flex;gap:12px;margin:3px 0}
-#modal .settleDetail .dLab{flex:none;width:56px;color:#9fd8e8;font-weight:700}
-#modal .settleBtns{display:flex;justify-content:center;gap:14px;margin-top:16px;flex-wrap:wrap}
-#modal .settleBtns button{border-radius:999px;padding:10px 26px;font-size:16px;font-weight:800;color:#fff}
-#modal .settleBtns .hallBtn{background:#5b6b73}
-#modal .settleBtns .detailBtn{background:#14532d;border:1px solid #2f7d4f}
-#modal .settleBtns .nextBtn{background:#c0392b}
-#modal .settleBtns button:disabled{background:#44555e;color:#c7d5db;cursor:default;font-size:14px;padding:10px 16px}
-@media(max-height:420px){#modal .settleBox{padding:10px 18px 12px}#modal .settleBox h3{font-size:24px;margin-bottom:6px}#modal .settleBox table{font-size:14px}#modal .settleBox td{padding:4px 8px}#modal .settleBtns{margin-top:10px}#modal .settleBtns button{padding:8px 20px;font-size:15px}}
+#modal .settleDetail .dLab{flex:none;width:56px;color:#a06a2c;font-weight:800}
+#modal .settleBtns{display:flex;justify-content:center;gap:14px;margin-top:15px;flex-wrap:wrap}
+#modal .settleBtns button{border:0;border-radius:999px;padding:11px 30px;font-size:17px;font-weight:900;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.3);box-shadow:0 4px 0 rgba(0,0,0,.22),inset 0 2px 0 rgba(255,255,255,.5);cursor:pointer;animation:settleBtnPop .25s cubic-bezier(.2,1.8,.4,1) both}
+#modal .settleBtns button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.22)}
+@keyframes settleBtnPop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+#modal .settleBtns .hallBtn{background:linear-gradient(180deg,#4da3e8,#1f6fc4)}
+#modal .settleBtns .detailBtn{background:linear-gradient(180deg,#ffb03a,#f07818)}
+#modal .settleBtns .nextBtn{background:linear-gradient(180deg,#4cc96a,#1d9e4b)}
+#modal .settleBtns button:disabled{background:linear-gradient(180deg,#b9c2c9,#8d99a3);color:#fff;cursor:default;font-size:14px;padding:11px 18px}
+@media(max-height:420px){#modal .settleBox{padding:8px 16px 10px}#modal .settleRibbon{font-size:23px;padding:4px 34px 6px;margin-bottom:4px}#modal .settleRow{padding:3px 12px;margin:4px 0;font-size:14px}#modal .settleAva{width:24px;height:24px;font-size:12px}#modal .settleBtns{margin-top:9px}#modal .settleBtns button{padding:8px 22px;font-size:15px}}
 
 /* ===== 游戏大厅（欢乐斗地主式横屏大厅，自有配色；牌局规则/桌面不动） ===== */
 #lobby{position:fixed;inset:0;width:var(--appW,100dvw);height:var(--appH,100dvh);min-height:0;max-height:var(--appH,100dvh);display:flex;flex-direction:column;overflow:hidden;color:#173a4d;
@@ -2229,7 +2255,7 @@ async function settleToHall(){closeModal();try{await api('/api/leave',{code:S.co
 async function settleNext(){closeModal();await act('/api/next');}
 function showSettle(detailOpen){const v=S.view,s=v&&v.settlement;if(!s)return;S.modalKind='settle';$('modalBox').className='box settleBox';
   const teams=s.teams||[],myTeam=teams.findIndex(t=>t.includes(v.mySeat));
-  const winLine=myTeam>=0?(s.winTeam===myTeam?'我方胜':'对方胜'):'本局结算';
+  const iWin=myTeam>=0&&s.winTeam===myTeam,winLine=myTeam<0?'本局结算':(iWin?'胜利':'失败');
   const winSeats=new Set(teams[s.winTeam]||[]);
   const rankName=f=>s.players.length===2?(f===1?'上游':'下游'):(f===1?'上游':f===s.players.length?'下游':'中游');
   const signed=n=>(n>0?'+':'')+n,cls=n=>n>0?'pos':n<0?'neg':'zero';
@@ -2262,12 +2288,21 @@ function showSettle(detailOpen){const v=S.view,s=v&&v.settlement;if(!s)return;S.
   }
   const nextBtn=v.spectator?'<button type="button" disabled>等玩家开下一局</button>'
     :(v.opts.rounds&&v.round>=v.opts.rounds)?'<button type="button" disabled>已打满局数</button>'
-    :'<button class="nextBtn" type="button" onclick="settleNext()">下一局</button>';
-  $('modalBox').innerHTML=`<h3>${winLine}</h3>
-  <table><tr><th>玩家</th><th>名次</th><th>抓分</th><th>喜</th><th>本局</th><th>历史</th></tr>
-  ${rows.map(pl=>`<tr class="${winSeats.has(pl.seat)?'win':''}"><td class="nm">${esc(pl.name)}</td><td>${rankName(pl.finished)}</td><td class="num">${pl.captured}</td><td class="num">${pl.xi||0}</td><td class="num ${cls(pl.delta)}"><b>${signed(pl.delta)}</b></td><td class="num ${cls(pl.total)}"><b>${signed(pl.total)}</b></td></tr>`).join('')}</table>
+    :'<button class="nextBtn" type="button" style="animation-delay:.55s" onclick="settleNext()">下一局</button>';
+  const relOf=seat=>seat===v.mySeat&&!v.spectator?'mine':(myTeam>=0&&(teams[myTeam]||[]).includes(seat)?'mate':'foe');
+  const avaOf=pl=>{const a=(v.players[pl.seat]||{}).avatar;
+    return `<span class="settleAva ${relOf(pl.seat)}">${a?`<img src="${a}" alt="">`:esc((pl.name||'?').slice(0,1))}</span>`;};
+  const rankCls=f=>f===1?'r1':(f===s.players.length?'r3':'r2');
+  $('modalBox').innerHTML=`<div><span class="settleRibbon ${iWin?'win':'lose'}">${iWin?'<span class="settleStar">★</span> ':''}${winLine}${iWin?' <span class="settleStar">★</span>':''}</span></div>
+  <div class="settleHead"><span>玩家</span><span>名次</span><span>抓分</span><span>喜</span><span>本局</span><span>历史</span></div>
+  ${rows.map((pl,i)=>`<div class="settleRow ${pl.seat===v.mySeat&&!v.spectator?'me':''}" style="animation-delay:${.1+i*.07}s"><span class="who">${avaOf(pl)}<span class="nm">${esc(pl.name)}</span></span><span><span class="rankBadge ${rankCls(pl.finished)}">${rankName(pl.finished)}</span></span><span class="num">${pl.captured}</span><span class="num">${pl.xi||0}</span><span class="num big ${cls(pl.delta)}" data-roll="${pl.delta}" data-sign="1">0</span><span class="num big ${cls(pl.total)}" data-roll="${pl.total}">0</span></div>`).join('')}
   ${detail}
-  <div class="settleBtns"><button class="hallBtn" type="button" onclick="settleToHall()">返回大厅</button><button class="detailBtn" type="button" onclick="showSettle(${detailOpen?'false':'true'})">${detailOpen?'收起详情':'查看详情'}</button>${nextBtn}</div>`;
+  <div class="settleBtns"><button class="hallBtn" type="button" style="animation-delay:.45s" onclick="settleToHall()">返回大厅</button><button class="detailBtn" type="button" style="animation-delay:.5s" onclick="showSettle(${detailOpen?'false':'true'})">${detailOpen?'收起详情':'查看详情'}</button>${nextBtn}</div>`;
+  // 本局/历史分数滚动计数
+  $('modalBox').querySelectorAll('[data-roll]').forEach(el=>{const target=+el.dataset.roll,sign=el.dataset.sign;
+    const t0=performance.now(),dur=400;const step=t=>{const k=Math.min(1,(t-t0)/dur),cur=Math.round(target*(1-Math.pow(1-k,3)));
+      el.textContent=(sign&&cur>0?'+':'')+cur;if(k<1&&el.isConnected)requestAnimationFrame(step);};
+    setTimeout(()=>requestAnimationFrame(step),200);});
   $('modal').style.display='flex';}
 $('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal();});
 let deferredPrompt;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;$('installBtn').style.display='';});
