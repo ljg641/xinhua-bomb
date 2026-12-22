@@ -160,7 +160,9 @@ class PgClient{
           if(['require','verify-ca','verify-full'].includes(this.sslmode))return fail(new Error('数据库不支持SSL'));
           plain.removeListener('error',fail);attach(plain);return;}
         const secure=tls.connect({socket:plain,servername:this.host,
-          rejectUnauthorized:this.sslmode!=='no-verify'});
+          // sslmode=require/prefer只要求加密不校验证书链（与libpq/pg一致）；
+          // Supabase pooler证书链Node默认根证书验不过会直接断，之前误当verify-full导致账号503。
+          rejectUnauthorized:['verify-ca','verify-full'].includes(this.sslmode)});
         secure.once('error',fail);
         secure.once('secureConnect',()=>{secure.removeListener('error',fail);attach(secure);});});});
   });}
@@ -184,17 +186,11 @@ class PgClient{
         else if(m.type==='E')err=pgError(m.payload);
         else if(m.type==='Z')finish(err);};
       try{
-        const parse=Buffer.concat([pgCstr(''),pgCstr(sql),Buffer.from([0,0])]);
-        let bind=Buffer.concat([pgCstr(''),pgCstr(''),Buffer.from([0,0])]);
-        const cnt=Buffer.alloc(2);cnt.writeInt16BE(params.length);bind=Buffer.concat([bind,cnt]);
-        for(const v of params){const pb=v==null?null:Buffer.from(String(v));
-          const l=Buffer.alloc(4);l.writeInt32BE(pb?pb.length:-1);
-          bind=Buffer.concat([bind,l,pb||Buffer.alloc(0)]);}
-        bind=Buffer.concat([bind,Buffer.from([0,0])]);
-        const describe=Buffer.concat([Buffer.from('P'),pgCstr('')]);
-        const execute=Buffer.concat([pgCstr(''),Buffer.from([0,0,0,0])]);
-        this._send(Buffer.concat([pgMsg('P',parse),pgMsg('B',bind),pgMsg('D',describe),
-          pgMsg('E',execute),pgMsg('S',Buffer.alloc(0))]));
+        // 简单查询协议：Supabase transaction pooler不支持预备语句，扩展协议会被拒；
+        // 参数在此转义成字面量（单引号翻倍），防注入。
+        const lit=v=>v==null?'NULL':(typeof v==='number'?String(v):"'"+String(v).replace(/'/g,"''")+"'");
+        const q=sql.replace(/\$(\d+)/g,(m,n)=>lit(params[+n-1]));
+        this._send(pgMsg('Q',pgCstr(q)));
       }catch(e){finish(e);}});
   }
 }
@@ -330,7 +326,7 @@ async function handleAccountApi(res,url,b){
       if(t&&typeof t==='string')await accountStore.deleteSession(tokenHashOf(t));
       return send(res,{ok:true});}
     return send(res,{error:'未知接口'},404);
-  }catch(e){console.error('账号接口失败',url.pathname,e.message);
+  }catch(e){console.error('账号接口失败',url.pathname,e.pgCode||'',e.code||'',e.message);
     return send(res,{error:'账号服务暂不可用，稍后再试'},503);}
 }
 

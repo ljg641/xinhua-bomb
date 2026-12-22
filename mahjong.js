@@ -175,7 +175,7 @@ function doGangSelf(room,seat,tile,kind){
   }
   // 补杠：先问抢杠
   const robbers=[0,1,2,3].filter(s=>s!==seat&&huWith(mj.hands[s],mj.melds[s].length,tile));
-  const human=robbers.find(s=>!room.players[s].isBot&&!room.players[s].auto);
+  const human=robbers.find(s=>!room.players[s].isBot);
   if(human!=null){
     mj.pending={type:'qiang',tile,from:seat,eligible:robbers,waiting:human};
     mj.phase='claim';return {};
@@ -208,7 +208,7 @@ function doDiscard(room,seat,tile){
       if(c>=3)elig.push({seat:s,gang:true,peng:true});
       else if(c===2)elig.push({seat:s,gang:false,peng:true});}
     if(elig.length){
-      const human=elig.find(e=>!room.players[e.seat].isBot&&!room.players[e.seat].auto);
+      const human=elig.find(e=>!room.players[e.seat].isBot);
       if(human){mj.pending={type:'claim',tile,from:seat,eligible:elig,waiting:human.seat};mj.phase='claim';return{};}
       // 电脑决定（杠优先）
       const g=elig.find(e=>e.gang);
@@ -288,14 +288,14 @@ function act(room,seat,action,tile){
   if(action==='discard')return doDiscard(room,seat,tile);
   return{error:'未知动作'};
 }
-/* 电脑/托管推进（server tick 调用；nextAt 控制节奏，人类能看清） */
+/* 电脑推进（server tick 调用；nextAt 控制节奏，人类能看清） */
 function tick(room,force){
   const mj=room.mj;if(!mj||room.phase!=='mj')return;
   if(!force&&Date.now()<mj.nextAt)return;
   if(mj.phase==='claim')return; // 等人类决定
   if(mj.phase!=='discard')return;
   const seat=mj.turn,p=room.players[seat];
-  if(!p||(!p.isBot&&!p.auto))return;
+  if(!p||!p.isBot)return; // 真人永不自动行动
   const hand=mj.hands[seat],melds=mj.melds[seat].length;
   if(mj.justPeng!==seat&&canHu(hand,melds)){doHu(room,seat);return;} // 碰完的电脑也必须先打一张
   const gangs=gangOptions(mj,seat);
