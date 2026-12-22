@@ -60,9 +60,13 @@ function newRoom(hostName,opts){
 function validCharacter(c){return c==='m'?'m':'f';} // 角色：f女/m男，旧客户端不带默认女
 const OUTFITS=['denim','redgold','gown','dress','hoodie','biker'];
 function validOutfit(o){return OUTFITS.includes(o)?o:'denim';} // 服装：旧客户端不带默认牛仔T恤
+// 服装权限：不对外开放，普通玩家/电脑强制牛仔T恤；只有带owner解锁标记的设备可换6套（防改本地绕过，服务端说了算）
+const OWNER_KEY='xhb2026';
+function isOwnerReq(b){return !!(b&&b.owner===OWNER_KEY);}
+function gatedOutfit(b,o){return isOwnerReq(b)?validOutfit(o):'denim';}
 function validAvatar(a){return (typeof a==='string'&&a.length<=70000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(a))?a:null;}
-function addPlayer(room,name,isBot=false,avatar=null,character=null,outfit=null){
-  const p={id:uid(),name:isBot?(name||'电脑'):cleanName(name),isBot,avatar:isBot?null:validAvatar(avatar),character:isBot?(room.players.length%2?'m':'f'):validCharacter(character),outfit:isBot?OUTFITS[room.players.length%OUTFITS.length]:validOutfit(outfit),seat:room.players.length,hand:[],captured:0,finished:0,dealtJokers:0,jokerXi:0,auto:isBot,ready:!!isBot,connected:true,lastSeen:Date.now()};
+function addPlayer(room,name,isBot=false,avatar=null,character=null,outfit=null,owner=false){
+  const p={id:uid(),name:isBot?(name||'电脑'):cleanName(name),isBot,avatar:isBot?null:validAvatar(avatar),character:isBot?(room.players.length%2?'m':'f'):validCharacter(character),outfit:(!isBot&&owner)?validOutfit(outfit):'denim',ownerUnlocked:!!(!isBot&&owner),seat:room.players.length,hand:[],captured:0,finished:0,dealtJokers:0,jokerXi:0,auto:isBot,ready:!!isBot,connected:true,lastSeen:Date.now()};
   room.players.push(p);room.scores[p.id]=room.scores[p.id]||0;room.historySnapshot[p.id]=room.historySnapshot[p.id]||0;room.stats[p.id]=room.stats[p.id]||{win:0,lose:0};return p;
 }
 // 观战：不占座位、不影响开局/补电脑/结算；每局只能选一家看手牌，选定锁定，下一局重选
@@ -592,7 +596,7 @@ const server=http.createServer(async(req,res)=>{
     if(req.method==='POST'&&room)res.on('finish',()=>notifyRoom(room)); // 任何动作完成立刻唤醒其他人长轮询
     if(url.pathname==='/api/create'){
       if(rooms.size>=MAX_ROOMS)return send(res,{error:'房间太多，稍后再试'},429);
-      const r=newRoom(b.name,b.opts||{});const p=addPlayer(r,b.name,false,b.avatar,b.character,b.outfit);r.hostId=p.id;
+      const r=newRoom(b.name,b.opts||{});const p=addPlayer(r,b.name,false,b.avatar,b.character,b.outfit,isOwnerReq(b));r.hostId=p.id;
       return send(res,{code:r.code,playerId:p.id,...viewResp(r,p.id,knownAva)});
     }
     if(!room)return send(res,{error:'房间不存在'},404);
@@ -605,8 +609,8 @@ const server=http.createServer(async(req,res)=>{
       // 顶替电脑
       const botIdx=room.players.findIndex(p=>p.isBot);
       let p;
-      if(botIdx>=0&&(room.phase!=='lobby'||room.players.length>=room.opts.players)){p=room.players[botIdx];p.isBot=false;p.auto=false;p.ready=false;p.name=cleanName(b.name);p.avatar=validAvatar(b.avatar);p.character=validCharacter(b.character);p.outfit=validOutfit(b.outfit);p.id=uid();room.scores[p.id]=0;room.historySnapshot[p.id]=0;room.stats[p.id]={win:0,lose:0};}
-      else if(room.players.length<room.opts.players)p=addPlayer(room,b.name,false,b.avatar,b.character,b.outfit);
+      if(botIdx>=0&&(room.phase!=='lobby'||room.players.length>=room.opts.players)){p=room.players[botIdx];p.isBot=false;p.auto=false;p.ready=false;p.name=cleanName(b.name);p.avatar=validAvatar(b.avatar);p.character=validCharacter(b.character);p.ownerUnlocked=isOwnerReq(b);p.outfit=gatedOutfit(b,b.outfit);p.id=uid();room.scores[p.id]=0;room.historySnapshot[p.id]=0;room.stats[p.id]={win:0,lose:0};}
+      else if(room.players.length<room.opts.players)p=addPlayer(room,b.name,false,b.avatar,b.character,b.outfit,isOwnerReq(b));
       else return send(res,{error:'房间已满'},400);
       return send(res,{code:room.code,playerId:p.id,...viewResp(room,p.id,knownAva)});
     }
@@ -617,7 +621,7 @@ const server=http.createServer(async(req,res)=>{
       const p=room.players.find(x=>x.id===b.playerId&&!x.isBot);
       if(!p)return send(res,{error:'对局已结束或已退出'},404);
       p.connected=true;p.lastSeen=Date.now();p.auto=false;if(b.avatar!==undefined) // 重进取消托管，防残留自动不要
-      p.avatar=validAvatar(b.avatar);if(b.character!==undefined)p.character=validCharacter(b.character);if(b.outfit!==undefined)p.outfit=validOutfit(b.outfit);
+      p.avatar=validAvatar(b.avatar);if(b.character!==undefined)p.character=validCharacter(b.character);p.ownerUnlocked=isOwnerReq(b);p.outfit=gatedOutfit(b,b.outfit!==undefined?b.outfit:p.outfit);
       return send(res,{code:room.code,playerId:p.id,...viewResp(room,p.id,knownAva)});
     }
     const me=room.players.find(p=>p.id===b.playerId);
@@ -671,7 +675,7 @@ const server=http.createServer(async(req,res)=>{
       if(room.phase!=='lobby')return send(res,{error:'已开局，不能换角色',...viewResp(room,me.id,knownAva)},400);
       if(me.ready)return send(res,{error:'已准备，先取消准备再换角色',...viewResp(room,me.id,knownAva)},400);
       if(b.character!==undefined)me.character=validCharacter(b.character);
-      if(b.outfit!==undefined)me.outfit=validOutfit(b.outfit);
+      me.ownerUnlocked=isOwnerReq(b);me.outfit=gatedOutfit(b,b.outfit!==undefined?b.outfit:me.outfit);
       return send(res,viewResp(room,me.id,knownAva));}
     if(url.pathname==='/api/start'){
       if(room.phase!=='lobby')return send(res,{error:'已开局，不能重复开局',...viewResp(room,me.id,knownAva)},400);

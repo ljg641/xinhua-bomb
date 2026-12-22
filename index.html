@@ -1702,8 +1702,14 @@ let myChar='f';try{myChar=localStorage.getItem('xhb_character')==='m'?'m':'f';}c
 const OUTFITS=[['denim','牛仔T恤'],['redgold','中式红金'],['gown','华丽礼服'],['dress','朴素礼服'],['hoodie','卫衣牛仔'],['biker','机车现代装']];
 const outfitName=o=>(OUTFITS.find(x=>x[0]===o)||OUTFITS[0])[1];
 const validOutfit=o=>OUTFITS.some(x=>x[0]===o)?o:'denim';
-let myOutfit='denim';try{myOutfit=validOutfit(localStorage.getItem('xhb_outfit'));}catch(e){}
-function charSrc(c,o){return '/char-'+(c==='m'?'m':'f')+'-'+validOutfit(o)+'.webp?v=20261222d';}
+// 服装权限：普通人只能穿牛仔T恤（服装页可看不可换）；专属链接 ?owner=xhb2026 打开一次后本机记住解锁，可自由换6套
+let isOwner=false;try{
+  if(new URLSearchParams(location.search).get('owner')==='xhb2026'){localStorage.setItem('xhb_owner','1');
+    history.replaceState(null,'',location.pathname+location.hash);} // 解锁后去掉参数，防误分享
+  isOwner=localStorage.getItem('xhb_owner')==='1';}catch(e){}
+const ownerKey=()=>isOwner?'xhb2026':undefined;
+let myOutfit='denim';try{myOutfit=isOwner?validOutfit(localStorage.getItem('xhb_outfit')):'denim';}catch(e){}
+function charSrc(c,o){return '/char-'+(c==='m'?'m':'f')+'-'+validOutfit(o)+'.webp?v=20261222e';}
 // 人物几何：静止图抠像(420x540全帧)，按人物bbox归一（无出场动画，直接静止显示）：
 // 大厅人物高=舞台114%(约占屏高65-70%)、准备105%、服装98%，脚底沉圆台中心。值=[top,bottom,frames]
 const ENTR_META={'f-biker':[32,421,24],'f-denim':[34,502,26],'f-dress':[43,412,24],'f-gown':[26,511,27],'f-hoodie':[18,482,27],'f-redgold':[43,404,26],'m-biker':[32,499,20],'m-denim':[39,456,18],'m-dress':[31,540,20],'m-gown':[8,540,24],'m-hoodie':[46,492,24],'m-redgold':[32,427,12]};
@@ -1718,11 +1724,12 @@ function showStaticChar(img,c,o){if(!img)return;
 function showChar(){showStaticChar($('hallCharImg'),myChar,myOutfit);
   const lab=$('hallCharLab');if(lab)lab.textContent='我的角色 · '+(myChar==='m'?'男':'女')+' · '+outfitName(myOutfit);}
 async function syncChar(){if(S.code&&S.view&&S.view.phase==='lobby'&&!S.spectator)
-  await act('/api/character',{character:myChar,outfit:myOutfit});}
+  await act('/api/character',{character:myChar,outfit:myOutfit,owner:ownerKey()});}
 async function toggleChar(){myChar=myChar==='m'?'f':'m';
   try{localStorage.setItem('xhb_character',myChar);}catch(e){}
   showChar();await syncChar();}
-async function cycleOutfit(){const i=OUTFITS.findIndex(x=>x[0]===myOutfit);
+async function cycleOutfit(){if(!isOwner){toastMsg('服装暂未开放，敬请期待');return;}
+  const i=OUTFITS.findIndex(x=>x[0]===myOutfit);
   myOutfit=OUTFITS[(i+1)%OUTFITS.length][0];
   try{localStorage.setItem('xhb_outfit',myOutfit);}catch(e){}
   toastMsg('换上：'+outfitName(myOutfit));await syncChar();}
@@ -1735,12 +1742,14 @@ function renderWardrobe(){
   $('wardTabF').className=wardChar==='f'?'on':'';$('wardTabM').className=wardChar==='m'?'on':'';
   $('wardName').textContent=($('name').value.trim()||'玩家')+' · '+outfitName(wardOutfit);
   const worn=wardChar===myChar&&wardOutfit===myOutfit;
-  $('wardWear').textContent=worn?'已穿上 ✓':'穿上这套';
+  const locked=!isOwner&&wardOutfit!=='denim';
+  $('wardWear').textContent=worn?'已穿上 ✓':locked?'暂未开放 · 敬请期待':'穿上这套';
   $('wardGrid').innerHTML=OUTFITS.map(([o,n])=>`<button class="wardCard${o===wardOutfit?' on':''}" type="button" onclick="wardPick('${o}')">
     <span class="wArt"><img src="${charSrc(wardChar,o)}" alt="${n}" loading="lazy" style="height:${charGeo(wardChar,o).h}%;bottom:${charGeo(wardChar,o).bottom}%"></span>
-    <span class="wName">${n}</span><span class="wTag">${wardChar===myChar&&o===myOutfit?'已穿上 ✓':'免费'}</span></button>`).join('');
+    <span class="wName">${n}</span><span class="wTag">${wardChar===myChar&&o===myOutfit?'已穿上 ✓':(!isOwner&&o!=='denim'?'🔒 暂未开放':'免费')}</span></button>`).join('');
   showStaticChar($('wardImg'),wardChar,wardOutfit);}
-async function wearOutfit(){myChar=wardChar;myOutfit=wardOutfit;
+async function wearOutfit(){if(!isOwner&&wardOutfit!=='denim'){toastMsg('服装暂未开放，敬请期待');return;}
+  myChar=wardChar;myOutfit=wardOutfit;
   try{localStorage.setItem('xhb_character',myChar);localStorage.setItem('xhb_outfit',myOutfit);}catch(e){}
   showChar();renderWardrobe();toastMsg('已穿上：'+outfitName(myOutfit));await syncChar();}
 // iPhone选图：accept不含HEIC时系统自动把苹果照片转JPEG；解码三路兜底(createImageBitmap缩放→objectURL→FileReader)，大图先缩再裁防iOS画布内存爆
@@ -1813,14 +1822,14 @@ setTimeout(()=>{$('gdOk').onclick=()=>gdClose(true);$('gdCancel').onclick=()=>gd
 function gameConfirm(title,msg,okText){return gameDialog(title,msg,okText||'确定','取消');}
 function gameAlert(msg,title){return gameDialog(title||'提示',msg,'知道了',null);}
 async function createRoom(){if(hallBusy)return;setHallBusy(true);toastMsg('正在连接，开房中…');
-  try{const j=await api('/api/create',{name:$('name').value.trim()||'玩家',opts:OPTS,avatar:myAvatar,character:myChar,outfit:myOutfit});
+  try{const j=await api('/api/create',{name:$('name').value.trim()||'玩家',opts:OPTS,avatar:myAvatar,character:myChar,outfit:myOutfit,owner:ownerKey()});
   if(j.error){await gameAlert(j.error);return;}S.code=j.code;S.playerId=j.playerId;S.spectator=false;saveSession();enter(j.view);}
   catch(e){await gameAlert('连接失败，检查网络后重试（免费服务器休眠唤醒约1分钟）');}finally{setHallBusy(false);}}
 async function joinRoom(spectate){if(hallBusy)return;syncCodeBoxes();
   const code=$('joinCode').value.trim();
   if(!/^\d{6}$/.test(code)){await gameAlert('请输入6位房间号');return;}
   setHallBusy(true);toastMsg('正在连接，加入中…');
-  try{const j=await api('/api/join',{code,name:$('name').value.trim()||'玩家',avatar:myAvatar,character:myChar,outfit:myOutfit,spectate:!!spectate});
+  try{const j=await api('/api/join',{code,name:$('name').value.trim()||'玩家',avatar:myAvatar,character:myChar,outfit:myOutfit,owner:ownerKey(),spectate:!!spectate});
   if(j.error){await gameAlert(j.error);return;}closeBox('joinBox');S.code=j.code;S.playerId=j.playerId;S.spectator=!!j.spectator;saveSession();enter(j.view);}
   catch(e){await gameAlert('连接失败，检查网络后重试（免费服务器休眠唤醒约1分钟）');}finally{setHallBusy(false);}}
 function enter(view){$('lobby').style.display='none';const isMj=view.opts&&view.opts.game==='mahjong';if(isMj)loadMjTiles();loadVoice();$('table').style.display=isMj?'none':'flex';$('mjTable').style.display=isMj?'flex':'none';document.body.classList.add('ingame');window.scrollTo(0,0);render(view);syncBgm();
@@ -1845,7 +1854,7 @@ window.addEventListener('online',()=>{if(S.pollOn&&pollAbort)pollAbort.abort();}
 async function checkSavedSession(){
   const sess=loadSession();if(!sess||!sess.code||!sess.playerId)return;
   if(sess.name)$('name').value=sess.name;
-  try{const j=await api('/api/rejoin',{code:sess.code,playerId:sess.playerId,avatar:myAvatar,character:myChar,outfit:myOutfit});
+  try{const j=await api('/api/rejoin',{code:sess.code,playerId:sess.playerId,avatar:myAvatar,character:myChar,outfit:myOutfit,owner:ownerKey()});
     if(j.error||!j.view){clearSession();return;}
     S.pendingSession={...sess,view:j.view};
     $('rejoinInfo').textContent=`房间号 ${j.view.code} · 第${j.view.round}局 · ${j.view.spectator?'观战 · ':''}${{lobby:'房间准备',cut:'切牌',bao:'问包庄',play:'出牌中',settled:'已结算'}[j.view.phase]||''}`;
@@ -2113,7 +2122,7 @@ function setMjBai(m){mjBai=m;document.querySelectorAll('#mjBaiRow .deckCard').fo
 function setMjBirds(n){mjBirds=n;document.querySelectorAll('#mjBirdRow .deckCard').forEach(x=>x.classList.toggle('on',+x.dataset.birds===n));mjSummary();}
 async function createMjRoom(autoStart){
   if(hallBusy)return;setHallBusy(true);toastMsg('正在连接，开房中…');
-  try{const j=await api('/api/create',{name:$('name').value.trim()||'玩家',opts:{...OPTS,game:'mahjong',players:4,rounds:mjRounds,base:mjBase,birds:mjBirds,baiban:mjBai},avatar:myAvatar,character:myChar,outfit:myOutfit});
+  try{const j=await api('/api/create',{name:$('name').value.trim()||'玩家',opts:{...OPTS,game:'mahjong',players:4,rounds:mjRounds,base:mjBase,birds:mjBirds,baiban:mjBai},avatar:myAvatar,character:myChar,outfit:myOutfit,owner:ownerKey()});
     if(j.error){await gameAlert(j.error);return;}
     S.code=j.code;S.playerId=j.playerId;S.spectator=false;saveSession();enter(j.view);
     if(autoStart)await act('/api/start');
