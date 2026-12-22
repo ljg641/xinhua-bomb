@@ -1485,7 +1485,7 @@ async function joinRoom(spectate){if(hallBusy)return;syncCodeBoxes();
   try{const j=await api('/api/join',{code,name:$('name').value.trim()||'玩家',avatar:myAvatar,spectate:!!spectate});
   if(j.error){alert(j.error);return;}closeBox('joinBox');S.code=j.code;S.playerId=j.playerId;S.spectator=!!j.spectator;saveSession();enter(j.view);}
   catch(e){alert('连接失败，检查网络后重试（免费服务器休眠唤醒约1分钟）');}finally{setHallBusy(false);}}
-function enter(view){$('lobby').style.display='none';const isMj=view.opts&&view.opts.game==='mahjong';if(isMj)loadMjTiles();loadVoice();$('table').style.display=isMj?'none':'flex';$('mjTable').style.display=isMj?'flex':'none';document.body.classList.add('ingame');window.scrollTo(0,0);render(view);
+function enter(view){$('lobby').style.display='none';const isMj=view.opts&&view.opts.game==='mahjong';if(isMj)loadMjTiles();loadVoice();$('table').style.display=isMj?'none':'flex';$('mjTable').style.display=isMj?'flex':'none';document.body.classList.add('ingame');window.scrollTo(0,0);render(view);syncBgm();
   S.pollOn=true;poll();}
 let avaCache={},viewVer='',pollAbort=null;
 // 头像增量：本地缓存头像原文，轮询只带hash，服务端不再每次全量重发头像
@@ -1541,7 +1541,23 @@ function showSoundBtn(){const b=$('soundBtn');if(b){b.innerHTML='<span class="ic
   [$('lobbySoundBtn'),$('settingsSoundBtn')].forEach(x=>{if(x){x.textContent=muted?'🔇 静音':'🔊 音效开';x.classList.toggle('mutedBtn',muted);}});}
 function toggleSound(){muted=!muted;try{localStorage.setItem('xhb_muted',muted?'1':'0');}catch(e){}
   if(muted){try{speechSynthesis.cancel();}catch(e){}speechQueue=0;speechGen++;stopVoice();}
-  showSoundBtn();if(!muted){unlockAudio();sfx('turn');}} // 打开音效只叮咚一声，不报“音效开”语音
+  showSoundBtn();syncLobbyBgm();if(!muted){unlockAudio();sfx('turn');}} // 打开音效只叮咚一声，不报“音效开”语音
+/* ===== 背景音（均为原创，2026-12-22用户选原创同风格）：大厅播大厅乐，进牌桌自动切打牌乐；与音效/报牌分开，静音开关统一管 ===== */
+let lobbyBgm=null,tableBgm=null,bgmGestured=false;
+function makeBgm(src,vol){const a=new Audio(src);a.loop=true;a.preload='auto';a.volume=vol;return a;}
+function syncBgm(){
+  const inLobby=$('lobby')&&$('lobby').style.display!=='none';
+  const inTable=!inLobby&&document.body.classList.contains('ingame')&&(($('table')&&$('table').style.display==='flex')||($('mjTable')&&$('mjTable').style.display==='flex'));
+  const want=(!muted&&bgmGestured&&!document.hidden)?(inLobby?'lobby':inTable?'table':null):null;
+  if(want==='lobby'&&!lobbyBgm)lobbyBgm=makeBgm('/lobby-bgm.mp3?v=20261222',.35);
+  if(want==='table'&&!tableBgm)tableBgm=makeBgm('/table-bgm.mp3?v=20261222',.25); // 打牌乐音量低一档，不抢报牌语音
+  [[lobbyBgm,'lobby'],[tableBgm,'table']].forEach(([a,k])=>{if(!a)return;
+    if(want===k){if(a.paused){const p=a.play();if(p&&p.catch)p.catch(()=>{});}} // 自动播放被拦就等下一次点击
+    else if(!a.paused)a.pause();}); // 切场景/静音/切后台/布局预览都停，回来续播
+}
+function syncLobbyBgm(){syncBgm();} // 旧调用点兼容
+['pointerdown','touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,()=>{bgmGestured=true;syncBgm();},{passive:true}));
+document.addEventListener('visibilitychange',syncBgm);
 function audio(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();
   if(AC.state!=='running'){const p=AC.resume();if(p&&p.catch)p.catch(()=>{});} // iOS被打断是'interrupted'，不只'suspended'
   return AC;}catch(e){return null;}}
@@ -2384,11 +2400,11 @@ function layoutPlaceholders(){
 }
 function enterLayoutEdit(){closeBox('settingsBox');
   layoutPreview=$('table').style.display!=='flex';
-  if(layoutPreview){$('lobby').style.display='none';$('table').style.display='flex';layoutPlaceholders();}
+  if(layoutPreview){$('lobby').style.display='none';$('table').style.display='flex';layoutPlaceholders();syncLobbyBgm();}
   layoutEdit=true;document.body.classList.add('layoutEdit');$('layoutBar').style.display='flex';applyLayout();}
 function exitLayoutEdit(){layoutEdit=false;layoutDrag=null;document.body.classList.remove('layoutEdit');
   $('layoutBar').style.display='none';saveLayout();
-  if(layoutPreview){layoutPreview=false;$('table').style.display='none';$('lobby').style.display='';}
+  if(layoutPreview){layoutPreview=false;$('table').style.display='none';$('lobby').style.display='';syncLobbyBgm();}
   toastMsg('布局已保存');}
 document.addEventListener('pointerdown',e=>{
   if(!layoutEdit||e.target.closest('#layoutBar'))return;
