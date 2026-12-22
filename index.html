@@ -1419,7 +1419,7 @@ body.layoutEdit .seat{min-height:82px}
 
   <section id="hallScreen" class="screen on">
     <div id="hallChar">
-      <div class="charStage"><img id="hallCharImg" src="/char-f-denim.webp" alt="我的角色"><canvas id="hallCharCv" width="336" height="432" aria-hidden="true"></canvas></div>
+      <div class="charStage"><img id="hallCharImg" src="/char-f-denim.webp" alt="我的角色"></div>
       <div class="pedestal"></div>
       <div id="hallCharBar"><span id="hallCharLab">我的角色 · 女</span><button id="hallCharSwap" type="button" onclick="toggleChar()">换角色</button><button id="hallOutfitBtn" type="button" onclick="openWardrobe()">服装</button></div>
     </div>
@@ -1446,7 +1446,7 @@ body.layoutEdit .seat{min-height:82px}
   <section id="outfitScreen" class="screen">
     <div id="wardStage">
       <div id="wardTabs"><button type="button" onclick="showScreen('hallScreen');showChar()">‹ 返回</button><button id="wardTabF" type="button" onclick="wardTab('f')">♀ 女角色</button><button id="wardTabM" type="button" onclick="wardTab('m')">♂ 男角色</button></div>
-      <div id="wardStageBox"><img id="wardImg" alt="服装预览"><canvas id="wardCv" width="336" height="432" aria-hidden="true"></canvas></div>
+      <div id="wardStageBox"><img id="wardImg" alt="服装预览"></div>
       <div id="wardName">牛仔T恤</div>
       <button id="wardWear" type="button" onclick="wearOutfit()">穿上这套</button>
     </div>
@@ -1703,10 +1703,9 @@ const OUTFITS=[['denim','牛仔T恤'],['redgold','中式红金'],['gown','华丽
 const outfitName=o=>(OUTFITS.find(x=>x[0]===o)||OUTFITS[0])[1];
 const validOutfit=o=>OUTFITS.some(x=>x[0]===o)?o:'denim';
 let myOutfit='denim';try{myOutfit=validOutfit(localStorage.getItem('xhb_outfit'));}catch(e){}
-function charSrc(c,o){return '/char-'+(c==='m'?'m':'f')+'-'+validOutfit(o)+'.webp?v=20261222c';}
-function entrSrc(c,o){return '/entr-'+(c==='m'?'m':'f')+'-'+validOutfit(o)+'.webp?v=20261222c';}
-// 人物几何：静止图=入场视频尾帧抠像(420x540全帧)，序列帧同坐标系；按尾帧人物bbox归一：
-// 大厅人物高=舞台114%(约占屏高65-70%)、准备105%、服装98%，脚底沉圆台中心，脚底落在舞台底(圆台中心)，入场→静止同大小同位置无跳变。值=[top,bottom,frames]
+function charSrc(c,o){return '/char-'+(c==='m'?'m':'f')+'-'+validOutfit(o)+'.webp?v=20261222d';}
+// 人物几何：静止图抠像(420x540全帧)，按人物bbox归一（无出场动画，直接静止显示）：
+// 大厅人物高=舞台114%(约占屏高65-70%)、准备105%、服装98%，脚底沉圆台中心。值=[top,bottom,frames]
 const ENTR_META={'f-biker':[32,421,24],'f-denim':[34,502,26],'f-dress':[43,412,24],'f-gown':[26,511,27],'f-hoodie':[18,482,27],'f-redgold':[43,404,26],'m-biker':[32,499,20],'m-denim':[39,456,18],'m-dress':[31,540,20],'m-gown':[8,540,24],'m-hoodie':[46,492,24],'m-redgold':[32,427,12]};
 function charGeo(c,o,zoom){const m=ENTR_META[(c==='m'?'m':'f')+'-'+validOutfit(o)]||[30,492,38];
   const personH=(m[1]-m[0])/540,scale=(zoom||0.94)/personH;
@@ -1714,23 +1713,9 @@ function charGeo(c,o,zoom){const m=ENTR_META[(c==='m'?'m':'f')+'-'+validOutfit(o
 function applyGeo(el,c,o){if(!el)return;
   const zoom=el.closest('#hallChar')?1.14:el.closest('.readyCharSlot')?1.05:el.closest('#wardStageBox')?0.98:0.94;
   const g=charGeo(c,o,zoom);el.style.height=g.h+'%';el.style.bottom=g.bottom+'%';}
-const sheetCache={};
-function playEntrance(cv,img,c,o){if(!cv||!img)return;
-  img.src=charSrc(c,o);applyGeo(img,c,o);applyGeo(cv,c,o);
-  img.style.opacity='0';cv.style.opacity='1';
-  const key=(c==='m'?'m':'f')+'-'+validOutfit(o),frames=charGeo(c,o).frames,ctx=cv.getContext('2d');
-  const done=()=>{img.style.opacity='1';cv.style.opacity='0';};
-  const run=sheet=>{let start=null;
-    const step=t=>{if(!cv.isConnected)return;if(start===null)start=t;
-      const idx=Math.floor((t-start)/1000*10);
-      if(idx>=frames){done();return;}
-      ctx.clearRect(0,0,336,432);
-      ctx.drawImage(sheet,(idx%6)*336,Math.floor(idx/6)*432,336,432,0,0,336,432);
-      requestAnimationFrame(step);};
-    requestAnimationFrame(step);};
-  if(sheetCache[key])run(sheetCache[key]);
-  else{const sheet=new Image();sheet.onload=()=>{sheetCache[key]=sheet;run(sheet);};sheet.onerror=done;sheet.src=entrSrc(c,o);}}
-function showChar(){playEntrance($('hallCharCv'),$('hallCharImg'),myChar,myOutfit);
+function showStaticChar(img,c,o){if(!img)return;
+  img.src=charSrc(c,o);applyGeo(img,c,o);img.style.opacity='1';}
+function showChar(){showStaticChar($('hallCharImg'),myChar,myOutfit);
   const lab=$('hallCharLab');if(lab)lab.textContent='我的角色 · '+(myChar==='m'?'男':'女')+' · '+outfitName(myOutfit);}
 async function syncChar(){if(S.code&&S.view&&S.view.phase==='lobby'&&!S.spectator)
   await act('/api/character',{character:myChar,outfit:myOutfit});}
@@ -1754,7 +1739,7 @@ function renderWardrobe(){
   $('wardGrid').innerHTML=OUTFITS.map(([o,n])=>`<button class="wardCard${o===wardOutfit?' on':''}" type="button" onclick="wardPick('${o}')">
     <span class="wArt"><img src="${charSrc(wardChar,o)}" alt="${n}" loading="lazy" style="height:${charGeo(wardChar,o).h}%;bottom:${charGeo(wardChar,o).bottom}%"></span>
     <span class="wName">${n}</span><span class="wTag">${wardChar===myChar&&o===myOutfit?'已穿上 ✓':'免费'}</span></button>`).join('');
-  playEntrance($('wardCv'),$('wardImg'),wardChar,wardOutfit);}
+  showStaticChar($('wardImg'),wardChar,wardOutfit);}
 async function wearOutfit(){myChar=wardChar;myOutfit=wardOutfit;
   try{localStorage.setItem('xhb_character',myChar);localStorage.setItem('xhb_outfit',myOutfit);}catch(e){}
   showChar();renderWardrobe();toastMsg('已穿上：'+outfitName(myOutfit));await syncChar();}
@@ -2247,12 +2232,11 @@ function renderMj(v){
 }
 
 /* ===== 准备界面：建房/加入先到这里，全真人准备才开局；角色位空白待角色系统 ===== */
-const readyEntrPlayed=new Set();
 function renderReady(v){
   const el=$('readyScreen');if(!el)return;
   const show=v.phase==='lobby'&&(!v.opts||v.opts.game!=='mahjong');
   el.className=show?'on':'';
-  if(!show){if(el.innerHTML){el.innerHTML='';el.dataset.html='';readyEntrPlayed.clear();}return;}
+  if(!show){if(el.innerHTML){el.innerHTML='';el.dataset.html='';}return;}
   const o=v.opts,me=v.players[v.mySeat];
   const humans=v.players.filter(p=>!p.isBot),readyN=humans.filter(p=>p.ready).length;
   const seats=[];
@@ -2262,10 +2246,8 @@ function renderReady(v){
       <div class="readyWho"><span class="readyAva">+</span><span class="readyName">等待加入</span></div>
       <div class="readyState wait">邀请好友</div></div>`);continue;}
     const mine=!v.spectator&&p.seat===v.mySeat;
-    const ekey=p.seat+'|'+p.name+'|'+(p.character||'f')+'|'+validOutfit(p.outfit);
     const geo=charGeo(p.character,p.outfit);
-    const stage=`<img src="${charSrc(p.character,p.outfit)}" alt="" style="height:${geo.h}%;bottom:${geo.bottom}%">`
-      +(readyEntrPlayed.has(ekey)?'':`<canvas class="entrCv" width="336" height="432" data-ekey="${esc(ekey)}" data-char="${p.character==='m'?'m':'f'}" data-outfit="${validOutfit(p.outfit)}" aria-hidden="true"></canvas>`);
+    const stage=`<img src="${charSrc(p.character,p.outfit)}" alt="" style="height:${geo.h}%;bottom:${geo.bottom}%">`;
     seats.push(`<div class="readySeat"><div class="readyCharSlot" data-character-slot="${i}">${stage}</div><div class="readyPedestal"></div>
       <div class="readyWho"><span class="readyAva">${p.avatar?`<img src="${p.avatar}" alt="">`:esc((p.name||'?')[0])}</span><span class="readyName">${esc(p.name)}${mine?'（我）':''}${p.isBot?'（电脑）':''}</span>${p.host?'<span class="readyHost">房主</span>':''}</div>
       <div class="readyState ${p.ready?'ok':'no'}">${p.ready?'✓ 已准备':'未准备'}</div></div>`);
@@ -2280,9 +2262,7 @@ function renderReady(v){
     <div class="readyBottom"><span class="readyRules">底分${o.base} · 喜分${o.xi?(o.xiMode==='mul'?'乘法':'加法'):'关'} · ${o.players}人</span>
     <span class="readyHint">${v.spectator?'观战中 · 等玩家准备开局':`已准备 ${readyN}/${humans.length} 人 · 空座电脑补位`}</span>
     ${(!v.spectator&&me&&!me.ready)?'<button class="readyInvite" type="button" onclick="toggleChar()">换角色</button><button class="readyInvite" type="button" onclick="cycleOutfit()">换服装</button>':''}<button class="readyInvite" type="button" onclick="copyCode()">邀请好友</button>${btn}</div>`;
-  if(el.dataset.html!==html){el.dataset.html=html;el.innerHTML=html;
-    el.querySelectorAll('.entrCv').forEach(cv=>{readyEntrPlayed.add(cv.dataset.ekey);
-      playEntrance(cv,cv.previousElementSibling,cv.dataset.char,cv.dataset.outfit);});}
+  if(el.dataset.html!==html){el.dataset.html=html;el.innerHTML=html;}
 }
 async function toggleReady(ready){await act('/api/ready',{ready:!!ready});}
 
