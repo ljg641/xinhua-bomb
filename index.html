@@ -1392,6 +1392,13 @@ body.layoutEdit .seat{min-height:82px}
 .gdBtns button{flex:1;max-width:170px;border-radius:999px;padding:11px 10px;font-size:17px;font-weight:900;white-space:nowrap;cursor:pointer}
 .gdCancel{background:linear-gradient(180deg,#fff,#ffe9b8);border:2px solid #e8b94a;color:#8a4d00;box-shadow:0 4px 0 #c98f16}
 .gdOk{background:linear-gradient(180deg,#ff9a3c,#f06a12);border:2px solid #ffd94d;color:#fff;box-shadow:0 4px 0 #b35408;text-shadow:0 1px 2px rgba(140,60,0,.5)}
+
+/* 角色脚位修复2026-12-22：人物放大，脚底沉到圆台中心面（不是圆台上沿），入场/静止同几何 */
+.charStage img,.charStage canvas,.readyCharSlot img,.readyCharSlot canvas,#wardStageBox img,#wardStageBox canvas{
+ max-width:none!important;transform:translateX(-50%) translateY(var(--charSink,0px))}
+#hallChar{--charSink:13px}
+.readyCharSlot{--charSink:7px}
+#wardStageBox{--charSink:10px}
 </style></head><body><script>fitApp();setTimeout(fitApp,60);setTimeout(fitApp,400);</script>
 <div id="lobby">
   <div id="hallTop">
@@ -1696,15 +1703,17 @@ const OUTFITS=[['denim','牛仔T恤'],['redgold','中式红金'],['gown','华丽
 const outfitName=o=>(OUTFITS.find(x=>x[0]===o)||OUTFITS[0])[1];
 const validOutfit=o=>OUTFITS.some(x=>x[0]===o)?o:'denim';
 let myOutfit='denim';try{myOutfit=validOutfit(localStorage.getItem('xhb_outfit'));}catch(e){}
-function charSrc(c,o){return '/char-'+(c==='m'?'m':'f')+'-'+validOutfit(o)+'.webp';}
-function entrSrc(c,o){return '/entr-'+(c==='m'?'m':'f')+'-'+validOutfit(o)+'.webp';}
+function charSrc(c,o){return '/char-'+(c==='m'?'m':'f')+'-'+validOutfit(o)+'.webp?v=20261222c';}
+function entrSrc(c,o){return '/entr-'+(c==='m'?'m':'f')+'-'+validOutfit(o)+'.webp?v=20261222c';}
 // 人物几何：静止图=入场视频尾帧抠像(420x540全帧)，序列帧同坐标系；按尾帧人物bbox归一：
-// 人物高=舞台94%，脚底落在舞台底(圆台中心)，入场→静止同大小同位置无跳变。值=[top,bottom,frames]
-const ENTR_META={'f-biker':[36,416,24],'f-denim':[38,506,26],'f-dress':[46,409,24],'f-gown':[0,508,27],'f-hoodie':[22,480,27],'f-redgold':[45,401,26],'m-biker':[34,516,20],'m-denim':[41,517,18],'m-dress':[34,539,20],'m-gown':[9,539,24],'m-hoodie':[49,492,24],'m-redgold':[35,380,12]};
-function charGeo(c,o){const m=ENTR_META[(c==='m'?'m':'f')+'-'+validOutfit(o)]||[30,492,38];
-  const personH=(m[1]-m[0])/540,scale=0.94/personH;
+// 大厅人物高=舞台114%(约占屏高65-70%)、准备105%、服装98%，脚底沉圆台中心，脚底落在舞台底(圆台中心)，入场→静止同大小同位置无跳变。值=[top,bottom,frames]
+const ENTR_META={'f-biker':[32,421,24],'f-denim':[34,502,26],'f-dress':[43,412,24],'f-gown':[26,511,27],'f-hoodie':[18,482,27],'f-redgold':[43,404,26],'m-biker':[32,499,20],'m-denim':[39,456,18],'m-dress':[31,540,20],'m-gown':[8,540,24],'m-hoodie':[46,492,24],'m-redgold':[32,427,12]};
+function charGeo(c,o,zoom){const m=ENTR_META[(c==='m'?'m':'f')+'-'+validOutfit(o)]||[30,492,38];
+  const personH=(m[1]-m[0])/540,scale=(zoom||0.94)/personH;
   return{h:scale*100,bottom:-(540-m[1])/540*scale*100,frames:m[2]};}
-function applyGeo(el,c,o){if(!el)return;const g=charGeo(c,o);el.style.height=g.h+'%';el.style.bottom=g.bottom+'%';}
+function applyGeo(el,c,o){if(!el)return;
+  const zoom=el.closest('#hallChar')?1.14:el.closest('.readyCharSlot')?1.05:el.closest('#wardStageBox')?0.98:0.94;
+  const g=charGeo(c,o,zoom);el.style.height=g.h+'%';el.style.bottom=g.bottom+'%';}
 const sheetCache={};
 function playEntrance(cv,img,c,o){if(!cv||!img)return;
   img.src=charSrc(c,o);applyGeo(img,c,o);applyGeo(cv,c,o);
