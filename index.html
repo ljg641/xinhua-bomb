@@ -1339,6 +1339,31 @@ body.layoutEdit .seat{min-height:82px}
 .wardCard.on .wTag{background:linear-gradient(180deg,#3ecf6e,#159947)}
 @media(max-height:430px){#wardName{margin-top:4px}#wardWear{margin-top:4px;padding:5px 34px}#wardTabs{margin-bottom:4px}
  .wardCard .wTag{margin-bottom:5px}}
+
+/* ===== 角色融入背景（2026-12-22）：去矩形金框，入场视频四边羽化遮罩融进蓝天绿桌，
+   播完淡出切透明抠图站圆台；底部标签/按钮两行排布防小屏截断 ===== */
+#hallChar .charStage{border:none;box-shadow:none;border-radius:0;overflow:visible}
+.charStage{border-radius:0}
+#hallChar .charStage video,.readyCharSlot video{
+ -webkit-mask-image:linear-gradient(90deg,transparent,#000 16%,#000 84%,transparent),linear-gradient(180deg,transparent,#000 7%,#000 90%,transparent);
+ -webkit-mask-composite:source-in;
+ mask-image:linear-gradient(90deg,transparent,#000 16%,#000 84%,transparent),linear-gradient(180deg,transparent,#000 7%,#000 90%,transparent);
+ mask-composite:intersect;
+ transition:opacity .45s ease}
+#hallChar .charStage video{transform:scale(1.04);transform-origin:50% 100%}
+.readyCharSlot{overflow:visible;border-radius:0;border:none}
+.readyCharSlot video{border:none;border-radius:0;box-shadow:none;background:transparent}
+.readySeat.empty .readyCharSlot{border-color:transparent}
+video.entrEnded{opacity:0;pointer-events:none}
+#hallCharImg,.readyCharSlot img,#wardImg{transition:opacity .45s ease}
+#hallChar{min-width:0}
+#hallCharBar{width:100%;max-width:100%;flex-wrap:wrap;justify-content:center;row-gap:5px;column-gap:7px;position:relative;z-index:6}
+#hallCharLab{flex:0 1 auto;max-width:100%;text-align:center}
+#hallCharSwap,#hallOutfitBtn{flex:none}
+@media(max-width:760px),(max-height:430px){
+ #hallCharLab{font-size:12px;padding:3px 10px}
+ #hallCharSwap,#hallOutfitBtn{font-size:12px;padding:3px 13px}
+ #hallCharBar{margin-top:4px;row-gap:4px}}
 </style></head><body><script>fitApp();setTimeout(fitApp,60);setTimeout(fitApp,400);</script>
 <div id="lobby">
   <div id="hallTop">
@@ -1647,10 +1672,13 @@ function charSrc(c,o){return '/char-'+(c==='m'?'m':'f')+'-'+validOutfit(o)+'.web
 function entrSrc(c,o){return '/entr-'+(c==='m'?'m':'f')+'-'+validOutfit(o)+'.mp4';}
 // 真动作入场：静音inline自动播一次，播完停站定帧；加载失败隐藏视频回落静态抠图
 function playEntrance(vid,img,c,o){if(!vid)return;
-  if(img)img.src=charSrc(c,o);
-  vid.style.display='';vid.onerror=()=>{vid.style.display='none';};
+  if(img){img.src=charSrc(c,o);img.style.opacity='0';} // 播入场时藏静态图,防羽化边缘透出双影
+  const showImg=()=>{if(img)img.style.opacity='1';};
+  vid.classList.remove('entrEnded');
+  vid.onended=()=>{vid.classList.add('entrEnded');showImg();}; // 播完淡出,露出底下透明抠图站圆台,融入背景
+  vid.style.display='';vid.onerror=()=>{vid.style.display='none';showImg();};
   vid.src=entrSrc(c,o);
-  const p=vid.play();if(p&&p.catch)p.catch(()=>{vid.style.display='none';});}
+  const p=vid.play();if(p&&p.catch)p.catch(()=>{vid.style.display='none';showImg();});}
 let hallEntrArmed=false;
 function showChar(){playEntrance($('hallCharVid'),$('hallCharImg'),myChar,myOutfit);
   if(!hallEntrArmed){hallEntrArmed=true;document.addEventListener('pointerdown',()=>{const v=$('hallCharVid');
@@ -2176,7 +2204,7 @@ function renderReady(v){
     const ekey=p.seat+'|'+p.name+'|'+(p.character||'f')+'|'+validOutfit(p.outfit);
     const stage=readyEntrPlayed.has(ekey)
       ?`<img src="${charSrc(p.character,p.outfit)}" alt="">`
-      :`<img src="${charSrc(p.character,p.outfit)}" alt=""><video src="${entrSrc(p.character,p.outfit)}" muted autoplay playsinline preload="auto" aria-hidden="true" onended="readyEntrPlayed.add('${ekey.replace(/'/g,'')}')" onerror="this.style.display='none'"></video>`;
+      :`<img src="${charSrc(p.character,p.outfit)}" alt="" style="opacity:0"><video src="${entrSrc(p.character,p.outfit)}" muted autoplay playsinline preload="auto" aria-hidden="true" onended="readyEntrPlayed.add('${ekey.replace(/'/g,'')}');this.classList.add('entrEnded');this.previousElementSibling.style.opacity='1'" onerror="this.style.display='none';this.previousElementSibling.style.opacity='1'"></video>`;
     seats.push(`<div class="readySeat"><div class="readyCharSlot" data-character-slot="${i}">${stage}</div><div class="readyPedestal"></div>
       <div class="readyWho"><span class="readyAva">${p.avatar?`<img src="${p.avatar}" alt="">`:esc((p.name||'?')[0])}</span><span class="readyName">${esc(p.name)}${mine?'（我）':''}${p.isBot?'（电脑）':''}</span>${p.host?'<span class="readyHost">房主</span>':''}</div>
       <div class="readyState ${p.ready?'ok':'no'}">${p.ready?'✓ 已准备':'未准备'}</div></div>`);
