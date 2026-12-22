@@ -1196,9 +1196,39 @@ body.layoutEdit .seat{min-height:82px}
  .readyBtn{font-size:19px;padding:8px 36px 10px}.readyRules{font-size:11px;padding:5px 10px}
  .readyRoom{font-size:12px;padding:5px 12px}.readyTitle{font-size:19px;padding:3px 24px 5px}
  .readyExit{font-size:13px;padding:5px 16px}.readyBottom{gap:10px}}
-/* 打牌界面角色小露位：空白容器，名牌旁一小块，底层+不吃点击，绝不挡牌 */
-.seat .charSlot{position:absolute;left:50%;top:-6px;width:46px;height:58px;transform:translateX(-50%);
- z-index:-1;pointer-events:none}
+/* 打牌界面角色小露：头像后探头+上半身，底层+不吃点击，绝不挡牌不挡按钮 */
+.seat .charSlot{position:absolute;left:50%;top:-40px;width:46px;height:58px;transform:translateX(-50%);
+ z-index:-1;pointer-events:none;overflow:hidden}
+.seat .charSlot img{width:46px;height:auto;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+#seat2 .charSlot{top:-26px} /* 对家靠顶，少探一点防顶出屏 */
+/* 准备界面角色全身站圆台 */
+.readyCharSlot img{position:absolute;left:50%;bottom:0;transform:translateX(-50%);height:100%;max-width:100%;
+ object-fit:contain;object-position:bottom center;filter:drop-shadow(0 4px 6px rgba(0,40,30,.4));pointer-events:none}
+/* 大厅左角色右模版 */
+#hallScreen.on{display:flex;gap:min(16px,calc(2.6*var(--u)));align-items:stretch}
+#hallChar{flex:none;width:29%;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-height:0}
+#hallChar .charStage{flex:1;min-height:0;width:100%;position:relative;display:flex;align-items:flex-end;justify-content:center}
+#hallCharImg{height:100%;max-width:100%;object-fit:contain;object-position:bottom center;filter:drop-shadow(0 6px 10px rgba(10,50,90,.45))}
+#hallChar .pedestal{flex:none;width:78%;height:calc(3.4*var(--u));margin-top:calc(-1.6*var(--u));border-radius:50%;
+ background:radial-gradient(ellipse at 50% 40%,#ffe9a8,#f3c94f 55%,#c98f16);box-shadow:0 0 0 2px rgba(255,233,168,.8),0 6px 14px rgba(10,50,90,.4)}
+#hallCharBar{flex:none;display:flex;align-items:center;gap:8px;margin-top:calc(1.2*var(--u))}
+#hallCharLab{background:linear-gradient(180deg,#fff8e2,#ffe9b8);border:1.5px solid #e8b94a;color:#6b4200;font-weight:900;
+ font-size:min(15px,calc(2.6*var(--u)));border-radius:999px;padding:4px 14px;white-space:nowrap}
+#hallCharSwap{background:linear-gradient(180deg,#3ecf6e,#159947);border:2px solid #d8ffd8;color:#fff;font-weight:900;
+ font-size:min(15px,calc(2.6*var(--u)));border-radius:999px;padding:4px 16px;box-shadow:0 3px 0 #0d6e30;white-space:nowrap}
+#modules{flex:1;min-width:0;height:auto;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+ grid-template-rows:minmax(0,1fr) minmax(0,1fr);grid-template-areas:'bomb majiang' 'zipai poker'}
+.module.bomb .bombBall{width:calc(27*var(--u));height:calc(27*var(--u))}
+.module.bomb .bombBall span{font-size:calc(15*var(--u))}
+.module.bomb .fuse{top:calc(50% - calc(14.6*var(--u)))}
+.module.bomb .miniCard{width:calc(13*var(--u));height:calc(18*var(--u));top:10px}
+.module .mname{font-size:min(24px,calc(4.2*var(--u)))}
+.module.bomb .mname{font-size:min(26px,calc(4.6*var(--u)))}
+.module .msub{font-size:min(12px,calc(2.2*var(--u)))}
+.module.majiang .tile,.module.zipai .tile{width:calc(11.5*var(--u));height:calc(15*var(--u));font-size:calc(7*var(--u))}
+.module.poker .fanCard{width:calc(14*var(--u));height:calc(19.5*var(--u))}
+.module .enterPill{font-size:min(15px,calc(2.8*var(--u)));padding:5px 18px}
+.module .lockPill{font-size:min(13px,calc(2.4*var(--u)))}
 </style></head><body><script>fitApp();setTimeout(fitApp,60);setTimeout(fitApp,400);</script>
 <div id="lobby">
   <div id="hallTop">
@@ -1218,6 +1248,11 @@ body.layoutEdit .seat{min-height:82px}
   </div>
 
   <section id="hallScreen" class="screen on">
+    <div id="hallChar">
+      <div class="charStage"><img id="hallCharImg" src="/char-f.webp" alt="我的角色"></div>
+      <div class="pedestal"></div>
+      <div id="hallCharBar"><span id="hallCharLab">我的角色 · 女</span><button id="hallCharSwap" type="button" onclick="toggleChar()">换角色</button></div>
+    </div>
     <div id="modules">
       <button class="module bomb" type="button" onclick="showScreen('bombScreen')">
         <span class="art"><span class="miniCard l"><b>A</b><i>♥</i><em>♥</em></span><span class="miniCard r"><b>A</b><i>♠</i><em>♠</em></span><span class="fuse"><i>✦</i></span><span class="bombBall"><span>炸</span></span><span class="chip red bl"></span><span class="chip blue br"></span></span>
@@ -1481,6 +1516,16 @@ renderOpts();
 function ruleText(o){const on=b=>b?'开':'关';
  return `${o.players}人 · 底分${o.base} · 余牌${on(o.showRemain)} · 洗牌${on(o.shuffle)} · 喜分${o.xi?(o.xiMode==='mul'?'乘法':'加法'):'关'} · 八王赖子${on(o.jokers)} · ${xiLab('four5',o.decks)}${on(o.four5)} · ${xiLab('four2',o.decks)}${on(o.four2)} · 统计${on(o.stats)}`;}
 let myAvatar=null;try{myAvatar=localStorage.getItem('xhb_avatar')||null;}catch(e){}
+// 角色系统：牛仔T恤成年一男一女，玩家自选，默认女，存本地；建房/加入带上，服务端同步全房
+let myChar='f';try{myChar=localStorage.getItem('xhb_character')==='m'?'m':'f';}catch(e){}
+function charSrc(c){return c==='m'?'/char-m.webp':'/char-f.webp';}
+function showChar(){const im=$('hallCharImg');if(im)im.src=charSrc(myChar);
+  const lab=$('hallCharLab');if(lab)lab.textContent='我的角色 · '+(myChar==='m'?'男':'女');}
+async function toggleChar(){myChar=myChar==='m'?'f':'m';
+  try{localStorage.setItem('xhb_character',myChar);}catch(e){}
+  showChar();
+  // 已在准备界面且未准备：同步给全房（已准备/已开局服务端会拒，本地选择下局生效）
+  if(S.code&&S.view&&S.view.phase==='lobby'&&!S.spectator)await act('/api/character',{character:myChar});}
 // iPhone选图：accept不含HEIC时系统自动把苹果照片转JPEG；解码三路兜底(createImageBitmap缩放→objectURL→FileReader)，大图先缩再裁防iOS画布内存爆
 async function decodePicked(file,maxW){
   if(window.createImageBitmap){try{const b=await createImageBitmap(file,{resizeWidth:maxW,resizeQuality:'high'});if(b&&b.width)return b;}catch(e){}
@@ -1538,14 +1583,14 @@ applyBg();
 let hallBusy=false;
 function setHallBusy(b){hallBusy=b;document.querySelectorAll('.createBtn,#joinConfirmBtn,#joinBox .btn2').forEach(x=>{x.disabled=b;});}
 async function createRoom(){if(hallBusy)return;setHallBusy(true);toastMsg('正在连接，开房中…');
-  try{const j=await api('/api/create',{name:$('name').value.trim()||'玩家',opts:OPTS,avatar:myAvatar});
+  try{const j=await api('/api/create',{name:$('name').value.trim()||'玩家',opts:OPTS,avatar:myAvatar,character:myChar});
   if(j.error){alert(j.error);return;}S.code=j.code;S.playerId=j.playerId;S.spectator=false;saveSession();enter(j.view);}
   catch(e){alert('连接失败，检查网络后重试（免费服务器休眠唤醒约1分钟）');}finally{setHallBusy(false);}}
 async function joinRoom(spectate){if(hallBusy)return;syncCodeBoxes();
   const code=$('joinCode').value.trim();
   if(!/^\d{6}$/.test(code)){alert('请输入6位房间号');return;}
   setHallBusy(true);toastMsg('正在连接，加入中…');
-  try{const j=await api('/api/join',{code,name:$('name').value.trim()||'玩家',avatar:myAvatar,spectate:!!spectate});
+  try{const j=await api('/api/join',{code,name:$('name').value.trim()||'玩家',avatar:myAvatar,character:myChar,spectate:!!spectate});
   if(j.error){alert(j.error);return;}closeBox('joinBox');S.code=j.code;S.playerId=j.playerId;S.spectator=!!j.spectator;saveSession();enter(j.view);}
   catch(e){alert('连接失败，检查网络后重试（免费服务器休眠唤醒约1分钟）');}finally{setHallBusy(false);}}
 function enter(view){$('lobby').style.display='none';const isMj=view.opts&&view.opts.game==='mahjong';if(isMj)loadMjTiles();loadVoice();$('table').style.display=isMj?'none':'flex';$('mjTable').style.display=isMj?'flex':'none';document.body.classList.add('ingame');window.scrollTo(0,0);render(view);syncBgm();
@@ -1570,7 +1615,7 @@ window.addEventListener('online',()=>{if(S.pollOn&&pollAbort)pollAbort.abort();}
 async function checkSavedSession(){
   const sess=loadSession();if(!sess||!sess.code||!sess.playerId)return;
   if(sess.name)$('name').value=sess.name;
-  try{const j=await api('/api/rejoin',{code:sess.code,playerId:sess.playerId,avatar:myAvatar});
+  try{const j=await api('/api/rejoin',{code:sess.code,playerId:sess.playerId,avatar:myAvatar,character:myChar});
     if(j.error||!j.view){clearSession();return;}
     S.pendingSession={...sess,view:j.view};
     $('rejoinInfo').textContent=`房间号 ${j.view.code} · 第${j.view.round}局 · ${j.view.spectator?'观战 · ':''}${{lobby:'房间准备',cut:'切牌',bao:'问包庄',play:'出牌中',settled:'已结算'}[j.view.phase]||''}`;
@@ -1838,7 +1883,7 @@ function setMjBai(m){mjBai=m;document.querySelectorAll('#mjBaiRow .deckCard').fo
 function setMjBirds(n){mjBirds=n;document.querySelectorAll('#mjBirdRow .deckCard').forEach(x=>x.classList.toggle('on',+x.dataset.birds===n));mjSummary();}
 async function createMjRoom(autoStart){
   if(hallBusy)return;setHallBusy(true);toastMsg('正在连接，开房中…');
-  try{const j=await api('/api/create',{name:$('name').value.trim()||'玩家',opts:{...OPTS,game:'mahjong',players:4,rounds:mjRounds,base:mjBase,birds:mjBirds,baiban:mjBai},avatar:myAvatar});
+  try{const j=await api('/api/create',{name:$('name').value.trim()||'玩家',opts:{...OPTS,game:'mahjong',players:4,rounds:mjRounds,base:mjBase,birds:mjBirds,baiban:mjBai},avatar:myAvatar,character:myChar});
     if(j.error){alert(j.error);return;}
     S.code=j.code;S.playerId=j.playerId;S.spectator=false;saveSession();enter(j.view);
     if(autoStart)await act('/api/start');
@@ -1971,7 +2016,7 @@ function renderReady(v){
       <div class="readyWho"><span class="readyAva">+</span><span class="readyName">等待加入</span></div>
       <div class="readyState wait">邀请好友</div></div>`);continue;}
     const mine=!v.spectator&&p.seat===v.mySeat;
-    seats.push(`<div class="readySeat"><div class="readyCharSlot" data-character-slot="${i}" aria-hidden="true"></div><div class="readyPedestal"></div>
+    seats.push(`<div class="readySeat"><div class="readyCharSlot" data-character-slot="${i}"><img src="${charSrc(p.character)}" alt=""></div><div class="readyPedestal"></div>
       <div class="readyWho"><span class="readyAva">${p.avatar?`<img src="${p.avatar}" alt="">`:esc((p.name||'?')[0])}</span><span class="readyName">${esc(p.name)}${mine?'（我）':''}${p.isBot?'（电脑）':''}</span>${p.host?'<span class="readyHost">房主</span>':''}</div>
       <div class="readyState ${p.ready?'ok':'no'}">${p.ready?'✓ 已准备':'未准备'}</div></div>`);
   }
@@ -1984,7 +2029,7 @@ function renderReady(v){
     <div class="readySeats${o.players===2?' two':''}">${seats.join('')}</div>
     <div class="readyBottom"><span class="readyRules">底分${o.base} · 喜分${o.xi?(o.xiMode==='mul'?'乘法':'加法'):'关'} · ${o.players}人</span>
     <span class="readyHint">${v.spectator?'观战中 · 等玩家准备开局':`已准备 ${readyN}/${humans.length} 人 · 空座电脑补位`}</span>
-    <button class="readyInvite" type="button" onclick="copyCode()">邀请好友</button>${btn}</div>`;
+    ${(!v.spectator&&me&&!me.ready)?'<button class="readyInvite" type="button" onclick="toggleChar()">换角色</button>':''}<button class="readyInvite" type="button" onclick="copyCode()">邀请好友</button>${btn}</div>`;
   if(el.dataset.html!==html){el.dataset.html=html;el.innerHTML=html;}
 }
 async function toggleReady(ready){await act('/api/ready',{ready:!!ready});}
@@ -2060,9 +2105,9 @@ function render(v){fillAvatars(v);S.spectator=!!v.spectator;renderSpec(v);
     const cnt=p.finished?'第'+p.finished+'名':(v.phase==='cut'?'':p.handCount==null?'?':p.handCount);
     // 王明摆保留（规则要求人人看得见王数）；其余名牌只留名字+余牌数
     const jk=(v.opts.decks===4&&v.opts.jokers&&p.jokers!=null)?`<span class="jokerPill${p.jokers?'':' zero'}">王×${p.jokers}</span>`:'';
-    const sig=p.name+'|'+cnt+'|'+jk+'|'+(p.avatarHash||'');
+    const sig=p.name+'|'+cnt+'|'+jk+'|'+(p.avatarHash||'')+'|'+(p.character||'f');
     if(el.dataset.sig!==sig){el.dataset.sig=sig;
-    el.innerHTML=`<div class="charSlot" data-character-slot="${rel}" aria-hidden="true"></div><div class="avatar">${p.avatar?`<img src="${p.avatar}" alt="">`:esc(p.name[0]||'?')}${jk}</div><div class="pname"><span class="nameplate"><span class="npName">${esc(p.name)}</span>${cnt!==''?`<span class="npCnt">${typeof cnt==='number'?`<i>♦</i>${cnt}张`:cnt}</span>`:''}</span></div>`;}}
+    el.innerHTML=`<div class="charSlot" data-character-slot="${rel}" aria-hidden="true"><img src="${charSrc(p.character)}" alt=""></div><div class="avatar">${p.avatar?`<img src="${p.avatar}" alt="">`:esc(p.name[0]||'?')}${jk}</div><div class="pname"><span class="nameplate"><span class="npName">${esc(p.name)}</span>${cnt!==''?`<span class="npCnt">${typeof cnt==='number'?`<i>♦</i>${cnt}张`:cnt}</span>`:''}</span></div>`;}}
   $('board').className='phase-'+v.phase;
   $('log').textContent=v.log[v.log.length-1]||'';
   // 桌面出牌：本轮内没不要的人最近一手保留在各自位置；谁点了不要，他自己之前那手隐藏、只留“不要”标；
@@ -2464,6 +2509,7 @@ document.querySelectorAll('.codeDigit').forEach((d,i,ds)=>{
     if(t)fillCode(t);});
 });
 try{const savedName=localStorage.getItem('xhb_name');if(savedName)$('name').value=savedName;}catch(e){}
+showChar();
 
 /* ===== 手动布局：全部可拖，偏移存 localStorage，下次自动用 ===== */
 const LAYOUT_KEY='xhb_layout_v1';

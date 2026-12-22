@@ -1,9 +1,9 @@
-const CACHE='xhb-v9-bgm';
+const CACHE='xhb-v10-char';
 // 流畅缓存策略:
 // - 首页:网络优先但900ms没回来就先用缓存打开(弱网/服务器唤醒不白屏),后台更新缓存;有网时仍是最新版
 // - 语音:网络优先(换语音包立刻生效),断网才用缓存;牌图/图标:缓存优先+后台更新
 // - 接口:/api/不缓存
-self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['/','/manifest.json','/icon.svg','/icon-192.png','/icon-512.png','/apple-touch-icon.png'])));self.skipWaiting();});
+self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['/','/manifest.json','/icon.svg','/icon-192.png','/icon-512.png','/apple-touch-icon.png','/char-f.webp','/char-m.webp'])));self.skipWaiting();});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',e=>{
   const url=new URL(e.request.url);
