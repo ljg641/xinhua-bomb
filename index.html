@@ -294,7 +294,14 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 #modal .pointFoot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#dff6fa;font-size:13px}
 #modal .pointFoot b{color:#ffe873}#modal .pointFoot .desk b{color:#7ee2a8}
 /* 单局结算：欢乐斗地主风奶油面板+缎带（胜利红/失败灰蓝），详情点开才展开 */
-#modal .settleBox{background:linear-gradient(180deg,#fff8dc,#ffedb8);border:4px solid #f08a1d;border-radius:22px;padding:14px 22px 16px;width:min(660px,94vw);max-height:92vh;overflow:auto;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.5),inset 0 2px 0 #fff;animation:settleDrop .3s cubic-bezier(.2,1.6,.4,1)}
+#modal .settleBox{background:linear-gradient(180deg,#fff8dc,#ffedb8);border:4px solid #f08a1d;border-radius:22px;padding:14px 22px 16px;width:min(820px,96vw);max-height:92vh;overflow:auto;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.5),inset 0 2px 0 #fff;animation:settleDrop .3s cubic-bezier(.2,1.6,.4,1)}
+#modal .settleWrap{display:flex;gap:16px;align-items:stretch;text-align:center}
+#modal .settleHero{flex:none;width:168px;border:3px solid #f0a832;border-radius:18px;overflow:hidden;position:relative;background:#ffe9a8;box-shadow:0 6px 16px rgba(160,106,44,.3);animation:settleHeroIn .35s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes settleHeroIn{0%{transform:translateX(-30px);opacity:0}100%{transform:none;opacity:1}}
+#modal .settleHero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 15%}
+#modal .settleHero .heroTag{position:absolute;left:8px;right:8px;bottom:8px;background:rgba(255,248,220,.94);border:1.5px solid #f3c94f;border-radius:999px;color:#8a5a00;font-size:13px;font-weight:900;padding:3px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#modal .settleHero.win{border-color:#f07818;box-shadow:0 0 0 3px #ffd94d,0 8px 20px rgba(240,120,24,.45)}
+#modal .settleMain{flex:1;min-width:0}
 @keyframes settleDrop{0%{transform:translateY(-46px) scale(.92);opacity:0}60%{transform:translateY(6px) scale(1.01);opacity:1}100%{transform:none;opacity:1}}
 #modal .settleRibbon{position:relative;display:inline-block;min-width:230px;padding:7px 44px 9px;margin:0 0 8px;border-radius:12px;color:#fff;font-size:30px;font-weight:900;letter-spacing:10px;text-indent:10px;text-shadow:0 2px 3px rgba(0,0,0,.35);box-shadow:0 4px 10px rgba(0,0,0,.25),inset 0 2px 0 rgba(255,255,255,.45);animation:ribbonOpen .28s .06s cubic-bezier(.2,1.5,.4,1) both}
 #modal .settleRibbon.win{background:linear-gradient(180deg,#ff5a4d,#d61f16)}
@@ -340,7 +347,7 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 #modal .settleBtns .detailBtn{background:linear-gradient(180deg,#ffb03a,#f07818)}
 #modal .settleBtns .nextBtn{background:linear-gradient(180deg,#4cc96a,#1d9e4b)}
 #modal .settleBtns button:disabled{background:linear-gradient(180deg,#b9c2c9,#8d99a3);color:#fff;cursor:default;font-size:14px;padding:11px 18px}
-@media(max-height:420px){#modal .settleBox{padding:8px 16px 10px}#modal .settleRibbon{font-size:23px;padding:4px 34px 6px;margin-bottom:4px}#modal .settleRow{padding:3px 12px;margin:4px 0;font-size:14px}#modal .settleAva{width:24px;height:24px;font-size:12px}#modal .settleBtns{margin-top:9px}#modal .settleBtns button{padding:8px 22px;font-size:15px}}
+@media(max-height:420px){#modal .settleBox{padding:8px 16px 10px}#modal .settleHero{width:132px}#modal .settleWrap{gap:12px}#modal .settleRibbon{font-size:23px;padding:4px 34px 6px;margin-bottom:4px}#modal .settleRow{padding:3px 12px;margin:4px 0;font-size:14px}#modal .settleAva{width:24px;height:24px;font-size:12px}#modal .settleBtns{margin-top:9px}#modal .settleBtns button{padding:8px 22px;font-size:15px}}
 
 /* ===== 游戏大厅（欢乐斗地主式横屏大厅，自有配色；牌局规则/桌面不动） ===== */
 #lobby{position:fixed;inset:0;width:var(--appW,100dvw);height:var(--appH,100dvh);min-height:0;max-height:var(--appH,100dvh);display:flex;flex-direction:column;overflow:hidden;color:#173a4d;
@@ -2967,11 +2974,14 @@ function showSettle(detailOpen){const v=S.view,s=v&&v.settlement;if(!s)return;S.
   const avaOf=pl=>{const a=(v.players[pl.seat]||{}).avatar;
     return `<span class="settleAva ${relOf(pl.seat)}">${a?`<img src="${a}" alt="">`:esc((pl.name||'?').slice(0,1))}</span>`;};
   const rankCls=f=>f===1?'r1':(f===s.players.length?'r3':'r2');
-  $('modalBox').innerHTML=`<div><span class="settleRibbon ${iWin?'win':'lose'}">${iWin?'<span class="settleStar">★</span> ':''}${winLine}${iWin?' <span class="settleStar">★</span>':''}</span></div>
+  const heroSeat=(iWin||v.spectator)?((s.finishOrder||[])[0]??(teams[s.winTeam]||[])[0]??v.mySeat):v.mySeat;
+  const heroP=v.players[heroSeat]||{},heroName=(s.players[heroSeat]||{}).name||heroP.name||'';
+  const heroTag=(iWin||v.spectator)?'★ 胜方 · '+esc(heroName):'我的角色 · '+esc(heroName);
+  $('modalBox').innerHTML=`<div class="settleWrap"><div class="settleHero ${iWin||v.spectator?'win':''}"><img src="${cardSrc(heroP.character,heroP.outfit)}" alt=""><span class="heroTag">${heroTag}</span></div><div class="settleMain"><div><span class="settleRibbon ${iWin?'win':'lose'}">${iWin?'<span class="settleStar">★</span> ':''}${winLine}${iWin?' <span class="settleStar">★</span>':''}</span></div>
   <div class="settleHead"><span>玩家</span><span>名次</span><span>抓分</span><span>喜</span><span>本局</span><span>历史</span></div>
   ${rows.map((pl,i)=>`<div class="settleRow ${pl.seat===v.mySeat&&!v.spectator?'me':''}" style="animation-delay:${.1+i*.07}s"><span class="who">${avaOf(pl)}<span class="nm">${esc(pl.name)}</span></span><span><span class="rankBadge ${rankCls(pl.finished)}">${rankName(pl.finished)}</span></span><span class="num">${pl.captured}</span><span class="num">${pl.xi||0}</span><span class="num big ${cls(pl.delta)}" data-roll="${pl.delta}" data-sign="1">0</span><span class="num big ${cls(pl.total)}" data-roll="${pl.total}">0</span></div>`).join('')}
   ${detail}
-  <div class="settleBtns"><button class="hallBtn" type="button" style="animation-delay:.45s" onclick="settleToHall()">返回大厅</button><button class="detailBtn" type="button" style="animation-delay:.5s" onclick="showSettle(${detailOpen?'false':'true'})">${detailOpen?'收起详情':'查看详情'}</button>${nextBtn}</div>`;
+  <div class="settleBtns"><button class="hallBtn" type="button" style="animation-delay:.45s" onclick="settleToHall()">返回大厅</button><button class="detailBtn" type="button" style="animation-delay:.5s" onclick="showSettle(${detailOpen?'false':'true'})">${detailOpen?'收起详情':'查看详情'}</button>${nextBtn}</div></div></div>`;
   // 本局/历史分数滚动计数
   $('modalBox').querySelectorAll('[data-roll]').forEach(el=>{const target=+el.dataset.roll,sign=el.dataset.sign;
     const t0=performance.now(),dur=400;const step=t=>{const k=Math.min(1,(t-t0)/dur),cur=Math.round(target*(1-Math.pow(1-k,3)));
