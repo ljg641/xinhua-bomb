@@ -59,7 +59,10 @@ function newRoom(hostName,opts){
 }
 function validCharacter(c){return c==='m'?'m':'f';} // 角色：f女/m男，旧客户端不带默认女
 const OUTFITS=['beggar','denim','redgold','gown','dress','hoodie','biker'];
-function validOutfit(o){return OUTFITS.includes(o)?o:'beggar';} // 服装：所有人默认乞丐装，旧客户端不带也默认乞丐装
+function validOutfit(o){return OUTFITS.includes(o)?o:'beggar';}
+const TITLES=['炸弹新秀','牌桌老手','喜分高手','炸弹大师','新化炸弹王']; // 称号纯装饰自选，不绑数据
+function validTitle(t){return TITLES.includes(t)?t:TITLES[0];}
+function botTitle(){return TITLES[Math.floor(Math.random()*TITLES.length)];} // 服装：所有人默认乞丐装，旧客户端不带也默认乞丐装
 // 服装权限：不对外开放，普通玩家/电脑强制牛仔T恤；只有带owner解锁标记的设备可换6套（防改本地绕过，服务端说了算）
 const OWNER_KEY='xhb2026';
 function isOwnerReq(b){return !!(b&&b.owner===OWNER_KEY);}
@@ -381,8 +384,8 @@ async function handleAccountApi(res,url,b){
 }
 
 function validAvatar(a){return (typeof a==='string'&&a.length<=70000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(a))?a:null;}
-function addPlayer(room,name,isBot=false,avatar=null,character=null,outfit=null,owner=false,account=null){
-  const p={id:uid(),name:isBot?(name||'电脑'):cleanName(name),isBot,avatar:isBot?null:validAvatar(avatar),character:isBot?(room.players.length%2?'m':'f'):validCharacter(character),outfit:(!isBot&&owner)?validOutfit(outfit):'beggar',ownerUnlocked:!!(!isBot&&owner),accountKey:(!isBot&&account)?account.key:null,seat:room.players.length,hand:[],captured:0,finished:0,dealtJokers:0,jokerXi:0,auto:isBot,autoEpoch:0,autoSeq:0,ready:!!isBot,connected:true,lastSeen:Date.now()};
+function addPlayer(room,name,isBot=false,avatar=null,character=null,outfit=null,owner=false,account=null,title=null){
+  const p={id:uid(),name:isBot?(name||'电脑'):cleanName(name),isBot,avatar:isBot?null:validAvatar(avatar),character:isBot?(room.players.length%2?'m':'f'):validCharacter(character),outfit:(!isBot&&owner)?validOutfit(outfit):'beggar',ownerUnlocked:!!(!isBot&&owner),title:isBot?botTitle():validTitle(title),accountKey:(!isBot&&account)?account.key:null,seat:room.players.length,hand:[],captured:0,finished:0,dealtJokers:0,jokerXi:0,auto:isBot,autoEpoch:0,autoSeq:0,ready:!!isBot,connected:true,lastSeen:Date.now()};
   room.players.push(p);room.scores[p.id]=room.scores[p.id]||0;room.historySnapshot[p.id]=room.historySnapshot[p.id]||0;room.stats[p.id]=room.stats[p.id]||{win:0,lose:0};
   if(!isBot&&account)bindAccountToPlayer(room,p,account); // 登录玩家历史总分/战绩带进房间
   return p;
@@ -796,19 +799,21 @@ function botAct(room){
 }
 function tickRoom(room){
   try{
-    if(room.opts.game==='mahjong'){MJ.tick(room);maybeQueueMahjongAccountResults(room);return;}
-    if(room.phase==='cut'){const c=room.players[room.cutter];if(c&&c.isBot)doCut(room,randInt(1000000)/1000000);return;}
+    if(room.opts.game==='mahjong'){MJ.tick(room);maybeQueueMahjongAccountResults(room);return true;}
+    if(room.phase==='cut'){const c=room.players[room.cutter];if(c&&c.isBot){doCut(room,randInt(1000000)/1000000);return true;}return false;}
     if(room.phase==='bao'){const p=room.players[room.turn];
-      if(p&&p.isBot)decideBao(room,room.turn,E.shouldBao(p.hand,room.opts.decks,room.opts));return;}
-    if(room.phase!=='play')return;
-    const p=room.players[room.turn];if(!p||!p.isBot)return;
-    botAct(room);
+      if(p&&p.isBot){decideBao(room,room.turn,E.shouldBao(p.hand,room.opts.decks,room.opts));return true;}return false;}
+    if(room.phase!=='play')return false;
+    const p=room.players[room.turn];if(!p||!p.isBot)return false;
+    botAct(room);return true;
   }catch(e){console.error('tickRoom',room.code,e);
     // 最后一道兜底：强制推进，避免整局卡死
     try{const cp=room.players[room.turn];if(room.phase==='play'&&cp&&cp.isBot)pass(room,room.turn);}catch(_){} // 兜底只对电脑，真人永不自动不要
+    return true;
   }
 }
-setInterval(()=>{for(const room of rooms.values()){try{tickRoom(room);notifyRoom(room);}catch(e){console.error(e);}}
+// 卡顿优化：tick没真人电脑行动就不唤醒长轮询。旧版每400ms叫醒4人各重算view+哈希，纯浪费
+setInterval(()=>{for(const room of rooms.values()){try{if(tickRoom(room))notifyRoom(room);}catch(e){console.error(e);}}
   // 房间清理：2小时无真人活动删（任何阶段，防刷房占内存）；大厅没真人10分钟删
   const nowMs=Date.now();
   for(const [code,room] of rooms){
@@ -818,7 +823,7 @@ setInterval(()=>{for(const room of rooms.values()){try{tickRoom(room);notifyRoom
 },400);
 function avatarHashOf(p){if(!p.avatar)return null;if(p._ahRef===p.avatar&&p._ah)return p._ah;
   p._ahRef=p.avatar;p._ah=crypto.createHash('md5').update(p.avatar).digest('hex').slice(0,10);return p._ah;}
-function view(room,playerId,knownAva){
+function view(room,playerId,knownAva,evSince){
   const me=room.players.find(p=>p.id===playerId);
   const spec=me?null:(specList(room).find(x=>x.id===playerId)||null);
   const sv=specView(room,spec),watchSeat=sv?sv.watchSeat:null;
@@ -836,7 +841,7 @@ function view(room,playerId,knownAva){
       remainingPoints:ranks.reduce((a,r)=>a+r.remainingPoints,0),
       deskPoints:room.trick?room.trick.points||0:0};})();
   return {code:room.code,opts:room.opts,phase:room.phase,round:room.round,turn:room.turn,actionSeq:room.actionSeq||0,cutter:(room.cutter??null),
-    ming:room.ming,cutMing:(room.phase==='cut'&&room.ming)?{index:room.cutMingIndex??null,rank:room.ming.rank,suit:room.ming.suit,joker:room.ming.joker||null}:null,cutPos:(room.cutPos??null),banker:room.banker,teams:room.teams,log:room.log.slice(-8),events:(room.events||[]).slice(-30),
+    ming:room.ming,cutMing:(room.phase==='cut'&&room.ming)?{index:room.cutMingIndex??null,rank:room.ming.rank,suit:room.ming.suit,joker:room.ming.joker||null}:null,cutPos:(room.cutPos??null),banker:room.banker,teams:room.teams,log:room.log.slice(-1),events:(evSince==null?(room.events||[]).slice(-8):(room.events||[]).filter(e=>e.seq>evSince).slice(-12)),eventSeq:room.eventSeq||0,
     trick:room.trick?{winner:room.trick.winner,points:room.trick.points,lastAction:room.trick.lastAction||null,
       passes:(room.trick.passSeats||[]).slice(),
       // 本轮内没不要的人最近一手保留显示；谁点了不要，他自己之前那手隐藏、只留“不要”标记。
@@ -873,7 +878,7 @@ function view(room,playerId,knownAva){
       jokers:t.reduce((sum,seat)=>sum+room.players[seat].hand.filter(c=>c.rank===16).length,0),
       total:t.reduce((sum,seat)=>sum+historyOf(room.players[seat]),0),
       historyTotal:t.reduce((sum,seat)=>sum+historyOf(room.players[seat]),0)};}):null,
-    players:room.players.map(p=>{const ah=avatarHashOf(p);return {name:p.name,isBot:p.isBot,seat:p.seat,ready:!!p.ready,host:room.hostId===p.id,account:!!p.accountKey,character:p.character||'f',outfit:validOutfit(p.outfit),avatar:(knownAva&&ah&&knownAva.has(ah))?null:(p.avatar||null),avatarHash:ah,
+    players:room.players.map(p=>{const ah=avatarHashOf(p);return {name:p.name,isBot:p.isBot,seat:p.seat,ready:!!p.ready,host:room.hostId===p.id,account:!!p.accountKey,character:p.character||'f',outfit:validOutfit(p.outfit),title:validTitle(p.title),avatar:(knownAva&&ah&&knownAva.has(ah))?null:(p.avatar||null),avatarHash:ah,
       handCount:(room.opts.showRemain||p.id===playerId||(spec&&watchSeat===p.seat))?p.hand.length:null,
       // 王明摆：发牌后每人当前手里王数+抓到的王数+已算王喜，所有人可见，不受余牌开关影响
       jokers:(room.phase==='lobby'||room.phase==='cut')?null:p.hand.filter(c=>c.rank===16).length,
@@ -888,12 +893,11 @@ function view(room,playerId,knownAva){
 }
 function send(res,obj,code=200){const body=JSON.stringify(obj);
   const ae=(res.req&&res.req.headers['accept-encoding'])||'';
-  if(body.length>1024&&/\bgzip\b/.test(ae)){const gz=zlib.gzipSync(body);
+  if(body.length>512&&/\bgzip\b/.test(ae)){const gz=zlib.gzipSync(body,{level:1});
     res.writeHead(code,{'Content-Type':'application/json','Content-Encoding':'gzip','Content-Length':gz.length,'Cache-Control':'no-store','Vary':'Accept-Encoding'});return res.end(gz);}
   res.writeHead(code,{'Content-Type':'application/json','Content-Length':Buffer.byteLength(body),'Cache-Control':'no-store'});res.end(body);}
 // 状态版本号：view去掉头像原文(只留hash)后哈希；无变化长轮询不回全量
-function viewVersion(v){const c=JSON.parse(JSON.stringify(v));(c.players||[]).forEach(p=>{p.avatar=null;});
-  return crypto.createHash('md5').update(JSON.stringify(c)).digest('hex').slice(0,12);}
+function viewVersion(v){return crypto.createHash('md5').update(JSON.stringify(v,(k,val)=>k==='avatar'||k==='events'?null:val)).digest('hex').slice(0,12);}
 function stripKnownAvatars(v,known){(v.players||[]).forEach(p=>{if(p.avatarHash&&known.has(p.avatarHash))p.avatar=null;});return v;}
 function viewResp(room,pid,knownAva){const v=view(room,pid,knownAva);return {view:v,v:viewVersion(v)};}
 function body(req){return new Promise(r=>{let d='',size=0,tooLarge=false;
@@ -921,7 +925,7 @@ const server=http.createServer(async(req,res)=>{
       let account=null;
       try{account=await resolveAccountForRoom(b);}
       catch(e){return send(res,{error:e.status?e.message:'账号服务暂不可用，稍后再试'},e.status||503);}
-      const r=newRoom(b.name,b.opts||{});const p=addPlayer(r,b.name,false,b.avatar,b.character,b.outfit,isOwnerReq(b),account);r.hostId=p.id;
+      const r=newRoom(b.name,b.opts||{});const p=addPlayer(r,b.name,false,b.avatar,b.character,b.outfit,isOwnerReq(b),account,b.title);r.hostId=p.id;
       return send(res,{code:r.code,playerId:p.id,...viewResp(r,p.id,knownAva)});
     }
     if(!room)return send(res,{error:'房间不存在'},404);
@@ -939,8 +943,8 @@ const server=http.createServer(async(req,res)=>{
       // 顶替电脑
       const botIdx=room.players.findIndex(p=>p.isBot);
       let p;
-      if(botIdx>=0&&(room.phase!=='lobby'||room.players.length>=room.opts.players)){p=room.players[botIdx];p.isBot=false;p.auto=false;p.autoEpoch=(p.autoEpoch||0)+1;p.autoSeq=0;p.ready=false;p.name=cleanName(b.name);p.avatar=validAvatar(b.avatar);p.character=validCharacter(b.character);p.ownerUnlocked=isOwnerReq(b);p.outfit=gatedOutfit(b,b.outfit);p.id=uid();room.scores[p.id]=0;room.historySnapshot[p.id]=0;room.stats[p.id]={win:0,lose:0};bindAccountToPlayer(room,p,account);}
-      else if(room.players.length<room.opts.players)p=addPlayer(room,b.name,false,b.avatar,b.character,b.outfit,isOwnerReq(b),account);
+      if(botIdx>=0&&(room.phase!=='lobby'||room.players.length>=room.opts.players)){p=room.players[botIdx];p.isBot=false;p.auto=false;p.autoEpoch=(p.autoEpoch||0)+1;p.autoSeq=0;p.ready=false;p.name=cleanName(b.name);p.avatar=validAvatar(b.avatar);p.character=validCharacter(b.character);p.ownerUnlocked=isOwnerReq(b);p.outfit=gatedOutfit(b,b.outfit);p.title=validTitle(b.title);p.id=uid();room.scores[p.id]=0;room.historySnapshot[p.id]=0;room.stats[p.id]={win:0,lose:0};bindAccountToPlayer(room,p,account);}
+      else if(room.players.length<room.opts.players)p=addPlayer(room,b.name,false,b.avatar,b.character,b.outfit,isOwnerReq(b),account,b.title);
       else return send(res,{error:'房间已满'},400);
       return send(res,{code:room.code,playerId:p.id,...viewResp(room,p.id,knownAva)});
     }
@@ -951,7 +955,7 @@ const server=http.createServer(async(req,res)=>{
       const p=room.players.find(x=>x.id===b.playerId&&!x.isBot);
       if(!p)return send(res,{error:'对局已结束或已退出'},404);
       p.connected=true;p.lastSeen=Date.now();p.auto=false;p.autoEpoch=(p.autoEpoch||0)+1;p.autoSeq=0;if(b.avatar!==undefined) // 重进取消托管+版本+1：重进前迟到的开托管请求过期拒绝，防残留自动不要
-      p.avatar=validAvatar(b.avatar);if(b.character!==undefined)p.character=validCharacter(b.character);p.ownerUnlocked=isOwnerReq(b);p.outfit=gatedOutfit(b,b.outfit!==undefined?b.outfit:p.outfit);
+      p.avatar=validAvatar(b.avatar);if(b.character!==undefined)p.character=validCharacter(b.character);p.ownerUnlocked=isOwnerReq(b);p.outfit=gatedOutfit(b,b.outfit!==undefined?b.outfit:p.outfit);if(b.title!==undefined)p.title=validTitle(b.title);
       if(b.accountToken&&room.phase==='lobby'&&room.round===0){ // 开局前重进：补绑账号/刷新历史总分；token失效不挡重进
         try{const account=await accountFromToken(b.accountToken);
           if(account&&(!p.accountKey||p.accountKey===account.key)&&
@@ -966,14 +970,14 @@ const server=http.createServer(async(req,res)=>{
       who.connected=true;who.lastSeen=Date.now();
       const known=new Set((url.searchParams.get('ava')||'').split(',').filter(Boolean));
       const clientV=url.searchParams.get('v')||'';
-      const cur=()=>{const v=view(room,pid);return {v,ver:viewVersion(v)};};
+      const evRaw=url.searchParams.get('ev');const evSince=evRaw==null||evRaw===''?null:+evRaw;const cur=()=>{const v=view(room,pid,null,evSince);return {v,ver:viewVersion(v)};};
       let {v,ver}=cur();
       if(clientV&&clientV===ver&&url.searchParams.get('wait')==='1'){
         // 长轮询：状态没变就挂住(最多15秒)，一变立刻返回；避免900ms全量轮询堆积
         const deadline=Date.now()+15000;
         while(ver===clientV&&Date.now()<deadline&&!res.destroyed){
           await new Promise(done=>{let settled=false;const fin=()=>{if(settled)return;settled=true;clearTimeout(to);if(room._waiters)room._waiters.delete(fin);done();};
-            const to=setTimeout(fin,2000); // 兜底2秒复查一次,防漏唤醒
+            const to=setTimeout(fin,5000); // 兜底5秒复查,防漏唤醒;真变化靠notify立刻唤醒
             (room._waiters=room._waiters||new Set()).add(fin);req.on('close',fin);});
           const c=cur();v=c.v;ver=c.ver;}
         if(res.writableEnded||res.destroyed)return;
@@ -1006,6 +1010,7 @@ const server=http.createServer(async(req,res)=>{
       me.ready=!!b.ready; // 只能改自己（me由playerId定位），别人状态改不了
       tryStartReady(room);
       return send(res,viewResp(room,me.id,knownAva));}
+    if(url.pathname==='/api/title'){me.title=validTitle(b.title);return send(res,viewResp(room,me.id,knownAva));}
     if(url.pathname==='/api/character'){ // 准备界面未准备时换角色，只能改自己，同步全房
       if(room.phase!=='lobby')return send(res,{error:'已开局，不能换角色',...viewResp(room,me.id,knownAva)},400);
       if(me.ready)return send(res,{error:'已准备，先取消准备再换角色',...viewResp(room,me.id,knownAva)},400);
@@ -1091,14 +1096,14 @@ const server=http.createServer(async(req,res)=>{
   const pubRoot=path.join(__dirname,'public');
   let fp=path.join(pubRoot,'.'+rel);
   if(!(fp.startsWith(pubRoot+path.sep)&&fs.existsSync(fp)&&fs.statSync(fp).isFile())){
-    const FLAT_OK=new Set(['index.html','voice.js','mjtiles.js','cards.webp','table-bg.webp','hall-closeup.webp','lobby-art.webp',...OUTFITS.map(o=>`bg-${o}.webp`),'char-f.webp','char-m.webp',...['f','m'].flatMap(g=>OUTFITS.flatMap(o=>[`char-${g}-${o}.webp`,`card-${g}-${o}.webp`,`entr-${g}-${o}.webp`])),'lobby-bgm.mp3','table-bgm.mp3','sw.js','manifest.json','icon.svg','icon-192.png','icon-512.png','apple-touch-icon.png',
+    const FLAT_OK=new Set(['index.html','voice.js','mjtiles.js','cards.webp','table-bg.webp','hall-closeup.webp','lobby-art.webp','lobby-illustration.webp','lobby-clean.webp',...OUTFITS.map(o=>`bg-${o}.webp`),'char-f.webp','char-m.webp',...['f','m'].flatMap(g=>OUTFITS.flatMap(o=>[`char-${g}-${o}.webp`,`card-${g}-${o}.webp`,`entr-${g}-${o}.webp`])),'lobby-bgm.mp3','table-bgm.mp3','sw.js','manifest.json','icon.svg','icon-192.png','icon-512.png','apple-touch-icon.png',
       'splash-1179x2556.png','splash-1290x2796.png','splash-2556x1179.png','splash-2796x1290.png']);
     const baseName=path.basename(rel);
     fp=(rel==='/'+baseName&&FLAT_OK.has(baseName))?path.join(__dirname,baseName):null;
     if(!fp||!fs.existsSync(fp)){res.writeHead(404);return res.end('not found');}}
   const st=fs.statSync(fp),etag='"'+st.size+'-'+Math.floor(st.mtimeMs)+'"';
   const base=path.basename(fp);
-  const cache=(base==='index.html'||base==='sw.js'||base==='manifest.json')?'no-cache':(base==='voice.js'||base==='mjtiles.js'||base==='cards.webp'||base==='table-bg.webp'||base.startsWith('char-')||base.startsWith('card-')||base.startsWith('bg-')||base==='lobby-art.webp'||base.startsWith('entr-')||base==='lobby-bgm.mp3'||base==='table-bgm.mp3')?'public, max-age=604800':'public, max-age=86400';
+  const cache=(base==='index.html'||base==='sw.js'||base==='manifest.json')?'no-cache':(base==='voice.js'||base==='mjtiles.js'||base==='cards.webp'||base==='table-bg.webp'||base.startsWith('char-')||base.startsWith('card-')||base.startsWith('bg-')||base==='lobby-art.webp'||base==='lobby-illustration.webp'||base==='lobby-clean.webp'||base.startsWith('entr-')||base==='lobby-bgm.mp3'||base==='table-bgm.mp3')?'public, max-age=604800':'public, max-age=86400';
   if(req.headers['if-none-match']===etag){res.writeHead(304,{'ETag':etag,'Cache-Control':cache});return res.end();}
   const type=MIME[path.extname(fp)]||'application/octet-stream';
   const ae=req.headers['accept-encoding']||'';
