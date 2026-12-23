@@ -1134,6 +1134,11 @@ body.layoutEdit #sideBtns{outline-offset:4px}
  background:linear-gradient(180deg,#ff5a4d,#d92c1e);border:1px solid #fff;color:#fff;
  font-size:9px;font-weight:900;line-height:13px;white-space:nowrap;box-shadow:0 2px 5px rgba(0,0,0,.35);vertical-align:0}
 .seat .jokerPill.zero{background:linear-gradient(180deg,#9aa3ab,#6f787f)}
+.seat .baoPill{position:absolute;top:-9px;left:-16px;z-index:5;margin:0;padding:0 6px;border-radius:999px;
+ background:linear-gradient(180deg,#e8321e,#b3120a);border:1.5px solid #ffd94d;color:#ffe9a8;
+ font-size:10px;font-weight:900;line-height:15px;letter-spacing:1px;white-space:nowrap;
+ box-shadow:0 2px 6px rgba(120,0,0,.55),inset 0 1px 1px rgba(255,255,255,.5);text-shadow:0 1px 2px rgba(90,0,0,.7)}
+#seat0 .baoPill{left:-5px}
 .seat .pname{margin-top:3px}
 .seat .nameplate{position:relative;display:inline-block;width:max-content;min-width:52px;max-width:64px;box-sizing:border-box;
  background:linear-gradient(180deg,#fff8e2,#ffe9b8);border:1.5px solid #e8b94a;border-radius:7px;
@@ -2237,8 +2242,9 @@ async function refreshAccount(){
   }catch(e){/* 没网先用本机缓存的分数显示 */}
 }
 renderAccount();refreshAccount();
-function charSrc(c,o){return '/char-'+(c==='m'?'m':'f')+'-'+validOutfit(o)+'.webp?v=20261222chroma2';}
-function cardSrc(c,o){return '/card-'+(c==='m'?'m':'f')+'-'+validOutfit(o)+'.webp?v=20261222chroma2';}
+function charSrc(c,o){return '/char-'+(c==='m'?'m':'f')+'-'+validOutfit(o)+'.webp?v=20261223fix';}
+function imgRetry(el){if(el.dataset.r)return;el.dataset.r=1;el.src=el.src.split('?')[0]+'?v=20261223fix2';}
+function cardSrc(c,o){return '/card-'+(c==='m'?'m':'f')+'-'+validOutfit(o)+'.webp?v=20261223fix';}
 // 人物几何：静止图抠像(420x540全帧)，按人物bbox归一（无出场动画，直接静止显示）：
 // 大厅人物特写高=舞台110%、准备105%、服装98%，脚底沉圆台中心。值=[top,bottom,frames]
 const ENTR_META={};['f','m'].forEach(c=>OUTFITS.forEach(([o])=>ENTR_META[c+'-'+o]=[30,521,0])); // 新风格图已归一420x540，人物top30/bottom521
@@ -2265,7 +2271,7 @@ function renderPick(){const el=$('pickScreen');if(!el||!pickKind)return;
   }else{
     el.innerHTML=`<div class="pickTop"><button class="pickBack" type="button" onclick="closePick()">‹ 返回</button><span class="pickTitle">选服装</span><span style="width:86px"></span></div>
     <div class="pickGrid">${OUTFITS.map(([o,n])=>{const locked=!isOwner&&o!=='beggar';return `<button class="pickCard${o===myOutfit?' on':''}" type="button" onclick="pickOutfit('${o}')">
-      <span class="pArt"><img src="${cardSrc(myChar,o)}" alt="${n}" loading="lazy"></span><span class="pName">${n}</span><span class="pTag">${o===myOutfit?'已穿上 ✓':locked?'🔒 暂未开放':'点选这套'}</span></button>`;}).join('')}</div>`;
+      <span class="pArt"><img src="${cardSrc(myChar,o)}" alt="${n}" loading="eager" onerror="imgRetry(this)"></span><span class="pName">${n}</span><span class="pTag">${o===myOutfit?'已穿上 ✓':locked?'🔒 暂未开放':'点选这套'}</span></button>`;}).join('')}</div>`;
   }}
 async function pickChar(c){myChar=c;try{localStorage.setItem('xhb_character',myChar);}catch(e){}
   closePick();showChar();toastMsg('角色：'+(c==='m'?'男角色':'女角色'));await syncChar();}
@@ -2290,7 +2296,7 @@ function renderWardrobe(){
   const locked=!isOwner&&wardOutfit!=='beggar';
   $('wardWear').textContent=worn?'已穿上 ✓':locked?'暂未开放 · 敬请期待':'穿上这套';
   $('wardGrid').innerHTML=OUTFITS.map(([o,n])=>`<button class="wardCard${o===wardOutfit?' on':''}" type="button" onclick="wardPick('${o}')">
-    <span class="wArt"><img class="cardArt" src="${cardSrc(wardChar,o)}" alt="${n}" loading="lazy"></span>
+    <span class="wArt"><img class="cardArt" src="${cardSrc(wardChar,o)}" alt="${n}" loading="eager" onerror="imgRetry(this)"></span>
     <span class="wName">${n}</span><span class="wTag">${wardChar===myChar&&o===myOutfit?'已穿上 ✓':(!isOwner&&o!=='beggar'?'🔒 暂未开放':'免费')}</span></button>`).join('');
   $('wardStageBox').className='';const wi=$('wardImg');wi.className='cardArt';wi.src=cardSrc(wardChar,wardOutfit);wi.style.height='100%';wi.style.bottom='0';wi.style.opacity='1';}
 async function wearOutfit(){if(!isOwner&&wardOutfit!=='beggar'){if(!await promptOwnerUnlock())return;}
@@ -2915,9 +2921,10 @@ function render(v){fillAvatars(v);S.spectator=!!v.spectator;renderSpec(v);render
     const cnt=p.finished?'第'+p.finished+'名':(v.phase==='cut'?'':p.handCount==null?'?':p.handCount);
     // 王明摆保留（规则要求人人看得见王数）；其余名牌只留名字+余牌数
     const jk=(v.opts.decks===4&&v.opts.jokers&&p.jokers!=null)?`<span class="jokerPill${p.jokers?'':' zero'}">王×${p.jokers}</span>`:'';
-    const sig=p.name+'|'+cnt+'|'+jk+'|'+(p.avatarHash||'')+'|'+(p.avatar?'up':'char')+'|'+(p.character||'f')+'|'+validOutfit(p.outfit)+'|'+validTitle(p.title);
+    const bao=(v.banker!=null&&v.banker===p.seat)?'<span class="baoPill">包庄</span>':'';
+    const sig=p.name+'|'+cnt+'|'+jk+'|'+bao+'|'+(p.avatarHash||'')+'|'+(p.avatar?'up':'char')+'|'+(p.character||'f')+'|'+validOutfit(p.outfit)+'|'+validTitle(p.title);
     if(el.dataset.sig!==sig){el.dataset.sig=sig;
-    el.innerHTML=`<span class="seatTitle">${esc(validTitle(p.title))}</span><div class="avatar"><span class="avaClip"><img class="${p.avatar?'':'charAva'}" src="${p.avatar||cardSrc(p.character,p.outfit)}" alt=""></span>${jk}</div><div class="pname"><span class="nameplate"><span class="npName">${esc(p.name)}</span>${cnt!==''?`<span class="npCnt">${typeof cnt==='number'?`<i>♦</i>${cnt}张`:cnt}</span>`:''}</span></div>`;}}
+    el.innerHTML=`<span class="seatTitle">${esc(validTitle(p.title))}</span><div class="avatar"><span class="avaClip"><img class="${p.avatar?'':'charAva'}" src="${p.avatar||cardSrc(p.character,p.outfit)}" alt=""></span>${jk}${bao}</div><div class="pname"><span class="nameplate"><span class="npName">${esc(p.name)}</span>${cnt!==''?`<span class="npCnt">${typeof cnt==='number'?`<i>♦</i>${cnt}张`:cnt}</span>`:''}</span></div>`;}}
   $('board').className='phase-'+v.phase;
   $('log').textContent=v.log[v.log.length-1]||'';
   // 桌面出牌：本轮内没不要的人最近一手保留在各自位置；谁点了不要，他自己之前那手隐藏、只留“不要”标；
