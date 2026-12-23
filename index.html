@@ -1624,8 +1624,6 @@ body.layoutEdit .seat{min-height:82px}
 #lobby.artHall #hallNav button:nth-child(3){left:63.8%;font-size:calc(2.8*var(--uPx))}
 #lobby.artHall #hallNav button:nth-child(4){left:76.4%}
 #lobby.artHall #hallNav button:nth-child(5){left:88.5%}
-#lobby:not(.artHall) .navIco{display:none}
-#lobby:not(.artHall) .topIco,#lobby:not(.artHall) .hallTitlePill,#lobby:not(.artHall) .hallSub{display:none}
 @keyframes navBreath{0%,100%{transform:translateX(-50%) scale(1);opacity:1}50%{transform:translateX(-50%) scale(1.05);opacity:.92}}
 /* 旧动图动效:扫光/引线火花/星光,纯transform+opacity,不挡点击 */
 .hallFx{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden}
@@ -1644,6 +1642,51 @@ body.layoutEdit .seat{min-height:82px}
 @keyframes petalFall{0%{transform:translate3d(0,0,0) rotate(0deg);opacity:0}8%{opacity:.95}50%{transform:translate3d(calc(4*var(--uPx)),52vh,0) rotate(210deg);opacity:.9}92%{opacity:.75}100%{transform:translate3d(calc(-2*var(--uPx)),104vh,0) rotate(420deg);opacity:0}}
 @media(prefers-reduced-motion:reduce){.hallFx .glowArc,.hallFx .petal,.hallFx .sweep::before,.hallFx .fuseSpark,.hallFx .star,#lobby.artHall #hallNav button.on{animation:none}}
 #lobby.artHall #rejoinBox{position:relative;z-index:8;margin:12% auto 0;width:max-content;max-width:92%}
+/* ===== 选副牌页统一新版大厅chrome(2026-12-23):无框头像称号/右上/导航,防右侧裁切 ===== */
+#lobby.artDeck{padding:0;background:linear-gradient(180deg,#12a3e6 0%,#35b6ee 52%,#12a58c 82%,#067a66 100%)}
+#lobby.artDeck #hallTop{position:absolute;left:0;right:0;top:0;height:13%;z-index:6;pointer-events:none;padding:0}
+#lobby.artDeck #hallTop>*{pointer-events:auto}
+#lobby.artDeck #hallTitle{display:none}
+#lobby.artDeck #hallAvatarBtn{position:absolute;left:2.4%;top:6%;width:auto;min-width:0;padding:0;display:flex!important;align-items:flex-start!important;gap:calc(2.2*var(--uPx));overflow:visible;background:transparent;border:0;border-radius:0;box-shadow:none}
+#lobby.artDeck #hallAvatarBtn .ava{width:calc(10.7*var(--uPx));height:calc(10.7*var(--uPx));aspect-ratio:1;border-radius:50%;border:3px solid #f3c94f;background:linear-gradient(160deg,#ffe6a8,#f7c948);color:#7a4a00;font-size:calc(5.35*var(--uPx));font-weight:900;flex:none;overflow:visible;box-shadow:0 3px 8px rgba(6,52,72,.4)}
+#lobby.artDeck #hallAvatarBtn .editTag{display:none}
+#lobby.artDeck #hallAvatarImg{border-radius:50%}
+#lobby.artDeck #hallAvatarBtn .ava::before{content:'';position:absolute;inset:calc(-1.7*var(--uPx));border-radius:50%;background:conic-gradient(from 0deg,transparent 0 18%,rgba(255,230,150,.95) 28%,transparent 42%,transparent 58%,rgba(255,180,60,.9) 72%,transparent 86%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));animation:avaRingSpin 3.2s linear infinite;pointer-events:none;z-index:2}
+#lobby.artDeck #hallAvatarBtn .ava::after{content:'';position:absolute;inset:calc(-1*var(--uPx));border-radius:50%;border:3px solid rgba(255,240,190,1);box-shadow:0 0 calc(3*var(--uPx)) rgba(255,200,70,1),0 0 calc(6*var(--uPx)) rgba(255,170,40,.75);animation:avaGlow 2.2s ease-in-out infinite;pointer-events:none;z-index:2}
+#lobby.artDeck #hallAvatarBtn>span:last-child{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-width:0}
+#lobby.artDeck #hallName{font-size:calc(4*var(--uPx));line-height:1.15;display:block;max-width:22vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;font-weight:900;text-align:center;text-shadow:0 1px 0 #005078,1px 0 0 #005078,-1px 0 0 #005078,0 -1px 0 #005078,0 2px 5px rgba(0,60,90,.55)}
+#lobby.artDeck .hallTitlePill{margin-top:calc(.6*var(--uPx));width:calc(13.1*var(--uPx));height:calc(3*var(--uPx));display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#ff9a2e,#f27412);border:1.5px solid #ffd269;border-radius:999px;color:#fff;font-size:calc(2.2*var(--uPx));font-weight:900;line-height:1;white-space:nowrap;box-shadow:0 2px 6px rgba(120,50,0,.4)}
+#lobby.artDeck .hallSub{display:none}
+#lobby.artDeck #joinShortcut,#lobby.artDeck .hallTool{position:absolute;top:8%;height:84%;background:transparent;border:0;box-shadow:none;color:#fff;padding:0;display:flex;align-items:center;justify-content:center;gap:calc(1.6*var(--uPx));font-size:calc(3.6*var(--uPx));font-weight:900;white-space:nowrap;text-shadow:0 1px 0 #005078,1px 0 0 #005078,-1px 0 0 #005078,0 -1px 0 #005078,0 2px 5px rgba(0,60,90,.55)}
+#lobby.artDeck #joinShortcut{right:34%;width:15%}
+#lobby.artDeck #lobbySoundBtn{right:22.5%;width:11%}
+#lobby.artDeck #lobbyRulesBtn{right:14.5%;width:7.5%}
+#lobby.artDeck .hallTool.orange{right:1.5%;width:12.5%}
+#lobby.artDeck .topIco{flex:none;width:calc(5.6*var(--uPx));height:calc(5.6*var(--uPx));border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid #ffe196;box-shadow:0 3px 8px rgba(6,52,72,.4)}
+#lobby.artDeck #joinShortcut .topIco{background:linear-gradient(180deg,#ff9a2e,#f27412);color:#fff}
+#lobby.artDeck .hallTool.orange .topIco{background:linear-gradient(180deg,#fff6da,#ffe9ae);color:#96600f}
+#lobby.artDeck .topIco svg{width:58%;height:58%}
+#lobby.artDeck #bombScreen{margin:calc(13.5*var(--uPx)) 1.5% calc(12.5*var(--uPx));min-width:0;max-width:97%}
+#lobby.artDeck #bombScreen .screenHead{gap:calc(2.5*var(--uPx));min-width:0}
+#lobby.artDeck #bombScreen .screenHead h2{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lobby.artDeck #bombScreen .stepHint{flex:none;margin-left:0}
+#lobby.artDeck #hallNav{position:absolute;left:0;right:0;bottom:0;z-index:7;margin:0;width:auto;max-width:none;height:12.5%;padding:0;display:block;background:transparent;border:0;border-radius:0;box-shadow:none}
+#lobby.artDeck #hallNav button{position:absolute;bottom:calc(.8*var(--uPx));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:calc(.7*var(--uPx));white-space:nowrap;background:transparent!important;border:0;box-shadow:none;color:#fff;font-size:calc(3.3*var(--uPx));font-weight:900;padding:0;border-radius:0;text-shadow:0 1px 0 rgba(0,70,55,.95),1px 0 0 rgba(0,70,55,.95),-1px 0 0 rgba(0,70,55,.95),0 2px 5px rgba(0,50,40,.65);animation:none}
+#lobby.artDeck #hallNav .navIco{width:calc(5.8*var(--uPx));height:calc(5.8*var(--uPx));color:#ffe8aa;filter:drop-shadow(0 2px 3px rgba(0,50,40,.6))}
+#lobby.artDeck #hallNav .navIco svg{width:100%;height:100%;display:block}
+#lobby.artDeck #hallNav button.on{color:#ffb03a}
+#lobby.artDeck #hallNav button.on .navIco{color:#ffb03a}
+#lobby.artDeck #hallNav button.grey{color:rgba(220,240,235,.78)}
+#lobby.artDeck #hallNav button.grey .navIco{color:rgba(190,220,210,.8)}
+#lobby.artDeck #hallNav button:nth-child(1){left:28%}
+#lobby.artDeck #hallNav button:nth-child(2){left:40%}
+#lobby.artDeck #hallNav button:nth-child(3){left:53%;font-size:calc(2.8*var(--uPx))}
+#lobby.artDeck #hallNav button:nth-child(4){left:66%}
+#lobby.artDeck #hallNav button:nth-child(5){left:77%}
+#lobby:not(.artHall):not(.artDeck) .navIco{display:none}
+#lobby:not(.artHall):not(.artDeck) .topIco,#lobby:not(.artHall):not(.artDeck) .hallTitlePill,#lobby:not(.artHall):not(.artDeck) .hallSub{display:none}
+@media(prefers-reduced-motion:reduce){#lobby.artDeck #hallAvatarBtn .ava::before,#lobby.artDeck #hallAvatarBtn .ava::after{animation:none}}
+
 
 /* ===== 所有角色场景背景（2026-12-22）：服装页卡片/大舞台、打牌小露、大厅角色统一复用bg-* ===== */
 .bg-beggar{background-image:url('/bg-beggar.webp?v=20261222chroma2')!important}
@@ -3312,7 +3355,7 @@ lockLandscape(false); // 进去直接横屏:PWA(安卓manifest已锁)启动即�
 window.addEventListener('orientationchange',()=>{if(matchMedia('(orientation:portrait)').matches)lockLandscape(false);});
 
 /* ===== 大厅：四模块/选玩法/规则选择/个人/设置/输房号弹窗（只改主页显示与入口，牌规则不动） ===== */
-function showScreen(id){document.querySelectorAll('#lobby .screen').forEach(x=>x.classList.toggle('on',x.id===id));$('lobby').classList.toggle('artHall',id==='hallScreen');if(id==='mjScreen'){loadMjTiles();showMjHome();}}
+function showScreen(id){document.querySelectorAll('#lobby .screen').forEach(x=>x.classList.toggle('on',x.id===id));$('lobby').classList.toggle('artHall',id==='hallScreen');$('lobby').classList.toggle('artDeck',id==='bombScreen');if(id==='mjScreen'){loadMjTiles();showMjHome();}}
 function openBox(id){$(id).style.display='flex';}
 function closeBox(id){$(id).style.display='none';}
 let toastTimer=null;
