@@ -8,14 +8,14 @@
 <script>/* 铺满:大厅/牌桌尺寸用动态视口单位dvw/dvh,实时跟随iOS工具栏收起/转屏/PWA全屏的实际窗口高。
    以前用JS量innerHeight写死px:量的时候工具栏还在/转屏没稳,高度偏小,之后工具栏收起或全屏了大厅还钉在旧高度,底部露一截白边。
    dvh/dvw由浏览器实时算,不存在过期尺寸;竖屏旋转时宽高互换(100dvh x 100dvw)同样实时。背景层另用lvh铺到最大视口,工具栏底下也是蓝的。 */
-function fitApp(){var r=document.documentElement.style;r.setProperty('--appW','100dvw');r.setProperty('--appH','100dvh');}
+function fitApp(){var r=document.documentElement.style,w=window.innerWidth,h=window.innerHeight;r.setProperty('--appW',w+'px');r.setProperty('--appH',h+'px');r.setProperty('--uPx',(Math.min(w,h)/100)+'px');}
 fitApp();addEventListener('resize',fitApp);addEventListener('pageshow',fitApp);
 addEventListener('orientationchange',function(){setTimeout(fitApp,50);setTimeout(fitApp,350);setTimeout(fitApp,800);});
 if(window.visualViewport){visualViewport.addEventListener('resize',fitApp);visualViewport.addEventListener('scroll',fitApp);}</script>
 <style>
 *{box-sizing:border-box;margin:0;font-family:-apple-system,"PingFang SC",sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 input,textarea{user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
-html{background:#1a74c4}html,body{width:100%;height:100%;background:linear-gradient(180deg,#3fa9e0 0%,#6fc3ec 45%,#8fd0f0 78%,#5fb6e6 100%)}body::before{content:'';position:fixed;left:0;top:0;width:100lvw;height:100lvh;background:linear-gradient(180deg,#3fa9e0 0%,#6fc3ec 45%,#8fd0f0 78%,#5fb6e6 100%);z-index:-1;pointer-events:none}body{color:#fff;min-height:100dvh;height:var(--appH,100dvh);overscroll-behavior:none;overflow:hidden;position:fixed;inset:0;width:100%}body.ingame{position:fixed;inset:0;overflow:hidden;width:var(--appW,100dvw);height:var(--appH,100dvh)}
+html{background:#1a74c4}html,body{width:100%;height:100%;background:linear-gradient(180deg,#3fa9e0 0%,#6fc3ec 45%,#8fd0f0 78%,#5fb6e6 100%)}body::before{content:'';position:fixed;left:0;top:0;width:100%;height:100%;width:100lvw;height:100lvh;background:linear-gradient(180deg,#3fa9e0 0%,#6fc3ec 45%,#8fd0f0 78%,#5fb6e6 100%);z-index:-1;pointer-events:none}body{color:#fff;min-height:100dvh;height:var(--appH,100dvh);overscroll-behavior:none;overflow:hidden;position:fixed;inset:0;width:100%}body.ingame{position:fixed;inset:0;overflow:hidden;width:var(--appW,100dvw);height:var(--appH,100dvh)}
 button{touch-action:manipulation;border:0;border-radius:10px;padding:10px 18px;font-size:16px;cursor:pointer}
 .btn{background:#c0392b;color:#fff}.btn2{background:#14532d;color:#fff;border:1px solid #2f7d4f}
 input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:16px;width:100%}
@@ -294,14 +294,15 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 #modal .pointFoot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#dff6fa;font-size:13px}
 #modal .pointFoot b{color:#ffe873}#modal .pointFoot .desk b{color:#7ee2a8}
 /* 单局结算：欢乐斗地主风奶油面板+缎带（胜利红/失败灰蓝），详情点开才展开 */
-#modal .settleBox{background:linear-gradient(180deg,#fff8dc,#ffedb8);border:4px solid #f08a1d;border-radius:22px;padding:14px 22px 16px;width:min(820px,96vw);max-height:92vh;overflow:auto;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.5),inset 0 2px 0 #fff;animation:settleDrop .3s cubic-bezier(.2,1.6,.4,1)}
-#modal .settleWrap{display:flex;gap:16px;align-items:stretch;text-align:center}
+#modal .settleBox{background:linear-gradient(180deg,#fff8dc,#ffedb8);border:4px solid #f08a1d;border-radius:22px;padding:14px 22px 16px;width:min(820px,96vw);max-height:92vh;overflow:hidden;display:flex;text-align:center;box-shadow:0 14px 40px rgba(0,0,0,.5),inset 0 2px 0 #fff;animation:settleDrop .3s cubic-bezier(.2,1.6,.4,1)}
+#modal .settleWrap{display:flex;gap:16px;align-items:stretch;text-align:center;flex:1;min-width:0;min-height:0}
 #modal .settleHero{flex:none;width:168px;border:3px solid #f0a832;border-radius:18px;overflow:hidden;position:relative;background:#ffe9a8;box-shadow:0 6px 16px rgba(160,106,44,.3);animation:settleHeroIn .35s cubic-bezier(.2,1.4,.4,1) both}
 @keyframes settleHeroIn{0%{transform:translateX(-30px);opacity:0}100%{transform:none;opacity:1}}
 #modal .settleHero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 15%}
 #modal .settleHero .heroTag{position:absolute;left:8px;right:8px;bottom:8px;background:rgba(255,248,220,.94);border:1.5px solid #f3c94f;border-radius:999px;color:#8a5a00;font-size:13px;font-weight:900;padding:3px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #modal .settleHero.win{border-color:#f07818;box-shadow:0 0 0 3px #ffd94d,0 8px 20px rgba(240,120,24,.45)}
-#modal .settleMain{flex:1;min-width:0}
+#modal .settleMain{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
+#modal .settleMain>*{flex:none}
 @keyframes settleDrop{0%{transform:translateY(-46px) scale(.92);opacity:0}60%{transform:translateY(6px) scale(1.01);opacity:1}100%{transform:none;opacity:1}}
 #modal .settleRibbon{position:relative;display:inline-block;min-width:230px;padding:7px 44px 9px;margin:0 0 8px;border-radius:12px;color:#fff;font-size:30px;font-weight:900;letter-spacing:10px;text-indent:10px;text-shadow:0 2px 3px rgba(0,0,0,.35);box-shadow:0 4px 10px rgba(0,0,0,.25),inset 0 2px 0 rgba(255,255,255,.45);animation:ribbonOpen .28s .06s cubic-bezier(.2,1.5,.4,1) both}
 #modal .settleRibbon.win{background:linear-gradient(180deg,#ff5a4d,#d61f16)}
@@ -335,7 +336,7 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 #modal .settleRow .num{font-variant-numeric:tabular-nums}
 #modal .settleRow .big{font-size:19px;font-weight:900}
 #modal .settleRow .pos{color:#1d9e4b}#modal .settleRow .neg{color:#d61f16}#modal .settleRow .zero{color:#a08b6d}
-#modal .settleDetail{margin-top:12px;border-top:2px dashed #f0c97e;padding-top:10px;text-align:left;font-size:14px;line-height:1.65;color:#6b4a1e}
+#modal .settleDetail{margin-top:12px;border-top:2px dashed #f0c97e;padding-top:10px;text-align:left;font-size:14px;line-height:1.65;color:#6b4a1e;flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 #modal .settleDetail .dTitle{text-align:center;color:#c47a12;font-weight:900;letter-spacing:3px;margin-bottom:6px}
 #modal .settleDetail .dRow{display:flex;gap:12px;margin:3px 0}
 #modal .settleDetail .dLab{flex:none;width:56px;color:#a06a2c;font-weight:800}
@@ -347,7 +348,7 @@ input,select{padding:10px;border-radius:8px;border:1px solid #2f7d4f;font-size:1
 #modal .settleBtns .detailBtn{background:linear-gradient(180deg,#ffb03a,#f07818)}
 #modal .settleBtns .nextBtn{background:linear-gradient(180deg,#4cc96a,#1d9e4b)}
 #modal .settleBtns button:disabled{background:linear-gradient(180deg,#b9c2c9,#8d99a3);color:#fff;cursor:default;font-size:14px;padding:11px 18px}
-@media(max-height:420px){#modal .settleBox{padding:8px 16px 10px}#modal .settleHero{width:132px}#modal .settleWrap{gap:12px}#modal .settleRibbon{font-size:23px;padding:4px 34px 6px;margin-bottom:4px}#modal .settleRow{padding:3px 12px;margin:4px 0;font-size:14px}#modal .settleAva{width:24px;height:24px;font-size:12px}#modal .settleBtns{margin-top:9px}#modal .settleBtns button{padding:8px 22px;font-size:15px}}
+@media(max-height:420px){#modal .settleBox{padding:6px 14px 8px}#modal .settleHero{width:132px}#modal .settleWrap{gap:12px}#modal .settleRibbon{font-size:20px;padding:3px 30px 4px;margin-bottom:2px}#modal .settleHead{font-size:12.5px;padding:0 12px 2px}#modal .settleRow{padding:2px 12px;margin:3px 0;font-size:14px}#modal .settleAva{width:22px;height:22px;font-size:11px}#modal .rankBadge{padding:1px 8px;font-size:12px}#modal .settleDetail{margin-top:5px;padding-top:5px;font-size:12.5px;line-height:1.5}#modal .settleDetail .dTitle{margin-bottom:2px}#modal .settleBtns{margin-top:7px}#modal .settleBtns button{padding:7px 20px;font-size:15px}}
 
 /* ===== 游戏大厅（欢乐斗地主式横屏大厅，自有配色；牌局规则/桌面不动） ===== */
 #lobby{position:fixed;inset:0;width:var(--appW,100dvw);height:var(--appH,100dvh);min-height:0;max-height:var(--appH,100dvh);display:flex;flex-direction:column;overflow:hidden;color:#173a4d;
@@ -1110,7 +1111,7 @@ body.layoutEdit #sideBtns{outline-offset:4px}
 @keyframes fxCardPop{0%{transform:scale(1)}30%{transform:scale(1.09) translateY(-3px)}55%{transform:scale(.985)}100%{transform:scale(1)}}
 
 /* ===== 蓝天绿桌背景（2026-12-22用户批准预览）：背景图单独文件，规则水印字去掉 ===== */
-#table{background:#0a6b4f url('/table-bg.webp?v=20261222hair') center/cover no-repeat}
+#table{background:#0a6b4f url('/table-bg.webp?v=20261222chroma2') center/cover no-repeat}
 #watermark{top:35%}
 #watermark .big,#watermark .rules{display:none!important}
 #watermark #turnHint{color:rgba(5,80,58,.82);text-shadow:0 1px 2px rgba(255,255,255,.65)}
@@ -1152,7 +1153,7 @@ body.layoutEdit .seat{min-height:82px}
 /* ===== 准备界面（2026-12-22）：角色位先空白，只留金色圆台/空位框，不上角色图/剪影 =====
    以后角色系统往 .readyCharSlot（全身）里放角色 */
 #readyScreen{display:none;position:absolute;inset:0;z-index:60;flex-direction:column;
- background:#0a6b4f url('/table-bg.webp?v=20261222hair') center/cover no-repeat;overflow:hidden}
+ background:#0a6b4f url('/table-bg.webp?v=20261222chroma2') center/cover no-repeat;overflow:hidden}
 #readyScreen.on{display:flex}
 .readyTop{display:flex;align-items:center;gap:10px;padding:8px 12px 2px;flex:none}
 .readyRoom{background:rgba(4,52,84,.78);border:1.5px solid rgba(255,217,77,.75);color:#fff;font-weight:900;
@@ -1238,7 +1239,7 @@ body.layoutEdit .seat{min-height:82px}
 .module .lockPill{font-size:min(13px,calc(2.4*var(--u)))}
 
 /* ===== 大厅主页照预览图：蓝天绿桌背景+顶部胶囊/标题/橙按钮+四卡金边缎带名牌（只改大厅主页样式） ===== */
-#lobby{background:#7cc7f2 url('/table-bg.webp?v=20261222hair') center/cover no-repeat}
+#lobby{background:#7cc7f2 url('/table-bg.webp?v=20261222chroma2') center/cover no-repeat}
 #hallTop{position:relative;z-index:5}
 #hallAvatarBtn{background:linear-gradient(180deg,rgba(9,74,92,.92),rgba(6,52,72,.94));border:2px solid #f3c94f;border-radius:999px;padding:3px 26px 3px 4px;box-shadow:0 5px 14px rgba(6,52,72,.45),inset 0 2px 0 rgba(255,255,255,.25);min-width:min(300px,34%)}
 #hallAvatarBtn .ava{border-radius:12px;border-color:#f3c94f;background:linear-gradient(160deg,#fff3cf,#f3c94f);color:#7a4a00}
@@ -1319,7 +1320,7 @@ body.layoutEdit .seat{min-height:82px}
  border-radius:999px;padding:5px 22px;white-space:nowrap}
 #wardTabs button.on{background:linear-gradient(180deg,#ffb03a,#f07818);box-shadow:inset 0 2px 0 rgba(255,255,255,.6)}
 #wardStageBox{flex:1;min-height:0;width:100%;position:relative;overflow:hidden;border-radius:min(24px,calc(4*var(--u)));
- border:3px solid #f3c94f;box-shadow:0 12px 28px rgba(6,52,72,.5);background:#7cc7f2 url('/table-bg.webp?v=20261222hair') center/cover}
+ border:3px solid #f3c94f;box-shadow:0 12px 28px rgba(6,52,72,.5);background:#7cc7f2 url('/table-bg.webp?v=20261222chroma2') center/cover}
 #wardName{flex:none;margin-top:8px;background:linear-gradient(180deg,rgba(13,47,86,.94),rgba(8,32,64,.96));
  border:1.5px solid #f3c94f;color:#fff;font-weight:900;font-size:min(15px,calc(2.6*var(--u)));
  border-radius:999px;padding:5px 20px;white-space:nowrap}
@@ -1526,7 +1527,7 @@ body.layoutEdit .seat{min-height:82px}
 #hallChar{width:30%;--charSink:0px}
 #hallCharImg{aspect-ratio:630/840;height:104%;bottom:-2%}
 /* ===== 准备界面精致版（2026-12-22）：与大厅同风格蓝天绿桌+金边+奶油面板，角色近景特写卡 ===== */
-#readyScreen{background:#7cc7f2 url('/table-bg.webp?v=20261222hair') center/cover no-repeat}
+#readyScreen{background:#7cc7f2 url('/table-bg.webp?v=20261222chroma2') center/cover no-repeat}
 .readyTop{padding:10px 18px 2px}
 .readyRoom{background:linear-gradient(180deg,#fff8e2,#ffe9b8);border:1.5px solid #e8b94a;color:#6b4200;font-size:13px;font-weight:900;padding:5px 16px;border-radius:999px;box-shadow:0 3px 8px rgba(6,52,72,.35)}
 .readyTitle{color:#ffb03a;font-size:24px;font-weight:900;letter-spacing:6px;text-shadow:0 2px 0 #8a3d00,0 4px 10px rgba(6,52,72,.55)}
@@ -1558,14 +1559,14 @@ body.layoutEdit .seat{min-height:82px}
 
 /* ===== 准备卡服装场景背景 + 大厅用户整图热区（2026-12-22） ===== */
 .readySeat .readyCharSlot{background-size:cover!important;background-position:center 28%!important;background-repeat:no-repeat!important}
-.readySeat .readyCharSlot.bg-beggar{background-image:url('/bg-beggar.webp?v=20261222hair')!important}
-.readySeat .readyCharSlot.bg-denim{background-image:url('/bg-denim.webp?v=20261222hair')!important}
-.readySeat .readyCharSlot.bg-redgold{background-image:url('/bg-redgold.webp?v=20261222hair')!important}
-.readySeat .readyCharSlot.bg-gown{background-image:url('/bg-gown.webp?v=20261222hair')!important}
-.readySeat .readyCharSlot.bg-dress{background-image:url('/bg-dress.webp?v=20261222hair')!important}
-.readySeat .readyCharSlot.bg-hoodie{background-image:url('/bg-hoodie.webp?v=20261222hair')!important}
-.readySeat .readyCharSlot.bg-biker{background-image:url('/bg-biker.webp?v=20261222hair')!important}
-#lobby.artHall{padding:0;background:#79c7ef url('/lobby-art.webp?v=20261222hair') center/cover no-repeat}
+.readySeat .readyCharSlot.bg-beggar{background-image:url('/bg-beggar.webp?v=20261222chroma2')!important}
+.readySeat .readyCharSlot.bg-denim{background-image:url('/bg-denim.webp?v=20261222chroma2')!important}
+.readySeat .readyCharSlot.bg-redgold{background-image:url('/bg-redgold.webp?v=20261222chroma2')!important}
+.readySeat .readyCharSlot.bg-gown{background-image:url('/bg-gown.webp?v=20261222chroma2')!important}
+.readySeat .readyCharSlot.bg-dress{background-image:url('/bg-dress.webp?v=20261222chroma2')!important}
+.readySeat .readyCharSlot.bg-hoodie{background-image:url('/bg-hoodie.webp?v=20261222chroma2')!important}
+.readySeat .readyCharSlot.bg-biker{background-image:url('/bg-biker.webp?v=20261222chroma2')!important}
+#lobby.artHall{padding:0;background:#79c7ef url('/lobby-art.webp?v=20261222chroma2') center/cover no-repeat}
 #lobby.artHall #hallTop{position:absolute;inset:0;height:auto;z-index:6;pointer-events:none;padding:0}
 #lobby.artHall #hallTop>*{pointer-events:auto}
 #lobby.artHall #hallTitle,#lobby.artHall #lobbySoundBtn,#lobby.artHall #lobbyRulesBtn{display:none}
@@ -1591,13 +1592,13 @@ body.layoutEdit .seat{min-height:82px}
 #lobby.artHall #rejoinBox{position:relative;z-index:8;margin:12% auto 0;width:max-content;max-width:92%}
 
 /* ===== 所有角色场景背景（2026-12-22）：服装页卡片/大舞台、打牌小露、大厅角色统一复用bg-* ===== */
-.bg-beggar{background-image:url('/bg-beggar.webp?v=20261222hair')!important}
-.bg-denim{background-image:url('/bg-denim.webp?v=20261222hair')!important}
-.bg-redgold{background-image:url('/bg-redgold.webp?v=20261222hair')!important}
-.bg-gown{background-image:url('/bg-gown.webp?v=20261222hair')!important}
-.bg-dress{background-image:url('/bg-dress.webp?v=20261222hair')!important}
-.bg-hoodie{background-image:url('/bg-hoodie.webp?v=20261222hair')!important}
-.bg-biker{background-image:url('/bg-biker.webp?v=20261222hair')!important}
+.bg-beggar{background-image:url('/bg-beggar.webp?v=20261222chroma2')!important}
+.bg-denim{background-image:url('/bg-denim.webp?v=20261222chroma2')!important}
+.bg-redgold{background-image:url('/bg-redgold.webp?v=20261222chroma2')!important}
+.bg-gown{background-image:url('/bg-gown.webp?v=20261222chroma2')!important}
+.bg-dress{background-image:url('/bg-dress.webp?v=20261222chroma2')!important}
+.bg-hoodie{background-image:url('/bg-hoodie.webp?v=20261222chroma2')!important}
+.bg-biker{background-image:url('/bg-biker.webp?v=20261222chroma2')!important}
 .wardCard .wArt,#wardStageBox,#hallChar .charStage{background-size:cover!important;background-position:center 28%!important;background-repeat:no-repeat!important}
 #hallChar .charStage{border-radius:18px;overflow:hidden}
 
@@ -1620,7 +1621,7 @@ body.layoutEdit .seat{min-height:82px}
 #readyScreen{position:fixed!important;inset:0!important;width:100dvw;height:100dvh;padding:0!important}
 .readyTop{padding-left:calc(18px + env(safe-area-inset-left));padding-right:calc(18px + env(safe-area-inset-right))}
 .readyBottom{padding-left:calc(18px + env(safe-area-inset-left));padding-right:calc(18px + env(safe-area-inset-right))}
-#pickScreen{display:none;position:fixed;inset:0;width:100dvw;height:100dvh;z-index:120;flex-direction:column;background:#7cc7f2 url('/table-bg.webp?v=20261222hair') center/cover no-repeat}
+#pickScreen{display:none;position:fixed;inset:0;width:100dvw;height:100dvh;z-index:120;flex-direction:column;background:#7cc7f2 url('/table-bg.webp?v=20261222chroma2') center/cover no-repeat}
 #pickScreen.on{display:flex}
 .pickTop{display:flex;align-items:center;padding:10px calc(18px + env(safe-area-inset-right)) 4px calc(18px + env(safe-area-inset-left))}
 .pickBack{background:linear-gradient(180deg,#5db9f5,#1d84d6);border:2px solid #cdeeff;color:#fff;font-size:14px;font-weight:900;padding:8px 20px;border-radius:999px;box-shadow:0 4px 0 #14639e}
@@ -1635,6 +1636,94 @@ body.layoutEdit .seat{min-height:82px}
 .pickCard .pTag{flex:none;color:#a8761a;font-size:11px;font-weight:800;padding:0 4px 7px;text-align:center;white-space:nowrap}
 .pickCard.on .pTag{color:#159947}
 @media(max-width:760px){.pickTitle{font-size:18px}.pickGrid{gap:8px}.pickCard .pName{font-size:11px}}
+/* ===== 安卓修复(2026-12-22):右下4按钮按不了+画面裁切 =====
+   根因1:#board(z-index:1)自成层叠上下文,里面的#sideBtns(z30)整体被兄弟#handwrap(z20,透明全宽底部区)盖住,4个按钮全在手牌区高度内被吞点击。
+   修:#board不建层叠上下文,sideBtns升到65压过手牌区;handwrap空地不拦点击,只手牌/按钮组可点。
+   根因2:老安卓WebView不支持dvw/dvh时--appW失效画面溢出裁切,fitApp已加px兜底;ready/pick改用--appW。 */
+#board{z-index:auto}
+#handwrap{pointer-events:none}
+#hand{pointer-events:auto}
+#controls.show{pointer-events:auto}
+#sideBtns{right:calc(8px + env(safe-area-inset-right));bottom:calc(8px + env(safe-area-inset-bottom));z-index:65}
+#sideBtns button{width:38px;height:38px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+@media(max-height:360px){#sideBtns button{width:34px;height:34px}}
+#readyScreen{width:var(--appW,100dvw)!important;height:var(--appH,100dvh)!important}
+#pickScreen{width:var(--appW,100dvw);height:var(--appH,100dvh)}
+
+/* ===== 安卓全屏适配v10(2026-12-22):选副牌放大裁切+规则页滑不了 =====
+   根因:--u:1dvh在老安卓WebView(Chrome<108)不支持,自定义属性整串失效,所有calc(var(--u))尺寸变auto放大裁切。
+   修:fitApp用JS像素写--appW/--appH/--uPx(短边/100),--u改读--uPx;各页minmax(0,1fr)防最小内容挤出;
+   规则选择页一屏紧凑+panel可上下滑,规则弹窗可上下滑。 */
+#lobby{--u:var(--uPx,1vh);width:var(--appW,100%);height:var(--appH,100%)}
+@media(orientation:portrait){#lobby{--u:var(--uPx,1vw);width:var(--appH,100%);height:var(--appW,100%)}}
+#lobby .screen{min-width:0;max-width:100%}
+#hallTop{min-width:0;max-width:100%}
+#hallTop>*{min-width:0}
+#hallAvatarBtn{flex:0 1 auto;overflow:hidden}
+#joinShortcut,.hallTool{flex:none}
+#hallNav{max-width:98%}
+#hallNav button{min-width:0}
+#bombScreen{min-width:0}
+#deckCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+#bombScreen .deckCard{min-width:0}
+#bombScreen .deckInfo{min-width:0}
+#bombScreen .deckCard .dd{white-space:normal;overflow:hidden}
+#howRow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+#bombScreen .howBtn{min-width:0;white-space:normal}
+#bombScreen .screenHead{min-width:0}
+#bombScreen .screenHead h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ruleScreen{overflow:hidden}
+#ruleScreen .panel{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;align-items:flex-start}
+#ruleScreen #optBox{width:100%;min-width:0;grid-template-columns:repeat(2,minmax(0,1fr));margin:auto 0}
+#ruleScreen .optrow{flex-wrap:wrap;min-width:0}
+.hallOverlay .box{width:min(440px,calc(var(--appW,100vw)*.94));max-height:calc(var(--appH,100vh)*.92);overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain}
+#modal .settleBox{max-width:calc(var(--appW,100vw)*.97);max-height:calc(var(--appH,100vh)*.96);overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+@media(max-width:820px){
+ #hallTitle{display:none}
+ .hallSub{display:none}
+ #joinShortcut{font-size:13px;padding:6px 12px}
+ .hallTool{font-size:12px;padding:6px 10px}
+ #hallNav{gap:4px;padding:3px 6px}
+ #hallNav button{font-size:12px;padding:4px 10px}
+}
+@media(max-width:640px){
+ #lobbySoundBtn{display:none}
+ #bombScreen .stepHint{display:none}
+ #bombScreen .deckCard .dd{font-size:9.5px;line-height:1.25}
+ #bombScreen .howBtn small{font-size:10px}
+ #ruleScreen #optBox{column-gap:12px}
+ #ruleScreen .optrow .lab{width:58px;font-size:12px}
+ #ruleScreen .optChip{padding:1px 8px;font-size:12px}
+}
+@media(max-height:500px),(orientation:portrait) and (max-width:500px){
+ #ruleScreen .panel{padding:4px 10px;overflow-y:auto}
+ #ruleScreen #optBox{row-gap:3px}
+ #ruleScreen .optChip{padding:1px 10px;font-size:12.5px;line-height:1.25}
+ #ruleScreen .optrow .lab{font-size:13px}
+ #ruleScreen #optSummary{margin-top:4px;padding:3px 8px;font-size:11px}
+ #ruleScreen .bigCreate{margin-top:4px;padding:5px;font-size:15px}
+ #bombScreen .deckCard .dd{font-size:min(11px,2.6vh)}
+}
+
+#wardTabs{max-width:100%}
+#wardTabs button{min-width:0;padding:5px 14px}
+@media(max-width:700px){#wardTabs button{padding:4px 8px;font-size:12px}#wardStage{width:36%}}
+@media(max-height:500px),(orientation:portrait) and (max-width:500px){
+ #ruleScreen #optBox{row-gap:2px}
+ #ruleScreen .optChip{padding:0 10px}
+}
+
+@media(max-height:340px){
+ #ruleScreen .screenHead h2{font-size:15px}
+ #ruleScreen .backBtn{font-size:11px;padding:2px 10px}
+ #ruleScreen .optChip{font-size:11px;padding:0 7px;line-height:1.2}
+ #ruleScreen .optrow .lab{font-size:11px;width:56px}
+ #ruleScreen #optSummary{display:none}
+ #ruleScreen .bigCreate{font-size:13px;padding:4px;margin-top:3px}
+ #bombScreen .stepLab{font-size:13px;margin:2px 0}
+ #bombScreen .howBtn{font-size:15px;padding:5px 4px}
+ #bombScreen .howBtn small{font-size:10px}
+}
 </style></head><body><script>fitApp();setTimeout(fitApp,60);setTimeout(fitApp,400);</script>
 <div id="lobby" class="artHall">
   <div id="hallTop">
@@ -1655,7 +1744,7 @@ body.layoutEdit .seat{min-height:82px}
 
   <section id="hallScreen" class="screen on">
     <div id="hallChar">
-      <div class="charStage bg-gown"><img id="hallCharImg" src="/hall-closeup.webp?v=20261222hair" alt="角色近景特写"></div>
+      <div class="charStage bg-gown"><img id="hallCharImg" src="/hall-closeup.webp?v=20261222chroma2" alt="角色近景特写"></div>
     </div>
     <div id="modules">
       <button class="module bomb" type="button" onclick="showScreen('bombScreen')">
@@ -2017,8 +2106,8 @@ async function refreshAccount(){
   }catch(e){/* 没网先用本机缓存的分数显示 */}
 }
 renderAccount();refreshAccount();
-function charSrc(c,o){return '/char-'+(c==='m'?'m':'f')+'-'+validOutfit(o)+'.webp?v=20261222hair';}
-function cardSrc(c,o){return '/card-'+(c==='m'?'m':'f')+'-'+validOutfit(o)+'.webp?v=20261222hair';}
+function charSrc(c,o){return '/char-'+(c==='m'?'m':'f')+'-'+validOutfit(o)+'.webp?v=20261222chroma2';}
+function cardSrc(c,o){return '/card-'+(c==='m'?'m':'f')+'-'+validOutfit(o)+'.webp?v=20261222chroma2';}
 // 人物几何：静止图抠像(420x540全帧)，按人物bbox归一（无出场动画，直接静止显示）：
 // 大厅人物特写高=舞台110%、准备105%、服装98%，脚底沉圆台中心。值=[top,bottom,frames]
 const ENTR_META={};['f','m'].forEach(c=>OUTFITS.forEach(([o])=>ENTR_META[c+'-'+o]=[30,521,0])); // 新风格图已归一420x540，人物top30/bottom521
@@ -2030,7 +2119,7 @@ function applyGeo(el,c,o){if(!el)return;
   const g=charGeo(c,o,zoom);el.style.height=g.h+'%';el.style.bottom=g.bottom+'%';}
 function showStaticChar(img,c,o){if(!img)return;
   img.src=charSrc(c,o);applyGeo(img,c,o);img.style.opacity='1';}
-function showChar(){const img=$('hallCharImg');if(img){img.src='/hall-closeup.webp?v=20261222hair';img.style.height='104%';img.style.bottom='-2%';img.style.opacity='1';}} // 大厅左侧只留女华丽礼服上半身近景特写（头到腰），不要全身图
+function showChar(){const img=$('hallCharImg');if(img){img.src='/hall-closeup.webp?v=20261222chroma2';img.style.height='104%';img.style.bottom='-2%';img.style.opacity='1';}} // 大厅左侧只留女华丽礼服上半身近景特写（头到腰），不要全身图
 async function syncChar(){if(S.code&&S.view&&S.view.phase==='lobby'&&!S.spectator)
   await act('/api/character',{character:myChar,outfit:myOutfit,owner:ownerKey()});}
 // 准备界面选择页：点开选角色/选服装（不轮换），选完回准备界面并同步全房
