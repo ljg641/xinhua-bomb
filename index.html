@@ -9,13 +9,7 @@
    以前用JS量innerHeight写死px:量的时候工具栏还在/转屏没稳,高度偏小,之后工具栏收起或全屏了大厅还钉在旧高度,底部露一截白边。
    dvh/dvw由浏览器实时算,不存在过期尺寸;竖屏旋转时宽高互换(100dvh x 100dvw)同样实时。背景层另用lvh铺到最大视口,工具栏底下也是蓝的。 */
 function fitApp(){var r=document.documentElement.style,w=window.innerWidth,h=window.innerHeight;
- /* iOS竖屏:innerHeight会扣掉工具栏/安全区,旋转后的横屏宽=appH偏小,底部露白边。
-    取 inner/visualViewport/client 的最大值;独立App/全屏时再与屏幕尺寸取大,铺满整屏。 */
- try{var vv=window.visualViewport;if(vv){w=Math.max(w,Math.round(vv.width+vv.offsetLeft));h=Math.max(h,Math.round(vv.height+vv.offsetTop));}
- w=Math.max(w,document.documentElement.clientWidth||0);h=Math.max(h,document.documentElement.clientHeight||0);
- if(matchMedia('(display-mode:standalone)').matches||navigator.standalone||document.fullscreenElement){
-   var sw=screen.width,sh=screen.height;if(sw&&sh){w=Math.max(w,Math.min(sw,sh)==w?Math.min(sw,sh):w);h=Math.max(h,Math.max(sw,sh)==h||h<Math.max(sw,sh)?(w<h?Math.max(sw,sh):Math.min(sw,sh)):h);}}
- }catch(e){}
+ try{var vv=window.visualViewport;if(vv&&vv.width>0&&vv.height>0){w=Math.round(vv.width);h=Math.round(vv.height);}}catch(e){}
  r.setProperty('--appW',w+'px');r.setProperty('--appH',h+'px');r.setProperty('--uPx',(Math.min(w,h)/100)+'px');}
 fitApp();addEventListener('resize',fitApp);addEventListener('pageshow',fitApp);
 addEventListener('orientationchange',function(){setTimeout(fitApp,50);setTimeout(fitApp,350);setTimeout(fitApp,800);});
@@ -1896,15 +1890,28 @@ body.layoutEdit .seat{min-height:82px}
 #bombScreen .howBtn{font-size:calc(4.6*var(--uPx));letter-spacing:calc(.6*var(--uPx));padding:calc(1.7*var(--uPx)) 6px;border-radius:999px}
 #bombScreen .howBtn small{display:none}
 
-/* ===== 竖屏铺满(2026-12-24):iPhone竖屏底部白边 =====
-   旋转容器宽高用lvh/lvw(最大视口,含工具栏底下)兜底appH/appW,内容延伸到屏幕底;
-   html/body底色与大厅蓝绿衔接,即使有缝也不是白的;刘海侧留安全区内边距。 */
-html{background:#0e8a6d}
-body::before{top:-12lvh;height:124lvh;background:linear-gradient(90deg,#0e8a6d 0%,#2b8bd8 55%,#3fa9e0 100%)}
+/* ===== 竖屏铺满修正(2026-12-24):撤硬撑lvh(会裁内容+露色条)。
+   旋转容器严格=可视视口(appH x appW)等比适配,内容完整不裁;
+   背景图层用lvh/lvw旋转铺到物理四边(含工具栏底下),残余区域是同一张大厅背景图,无白边无色条。 */
 @media(orientation:portrait){
- #lobby,#table,#modal,#mjTable{width:max(var(--appH,100dvh),100lvh);height:max(var(--appW,100dvw),100lvw);left:max(var(--appW,100dvw),100lvw)}
- #lobby{padding-top:calc(4px + env(safe-area-inset-right));padding-bottom:calc(4px + env(safe-area-inset-left))}
+ body::before{left:100lvw;top:0;width:100lvh;height:100lvw;transform:rotate(90deg);transform-origin:top left;background:url(lobby-clean.webp) center/cover no-repeat}
 }
+
+/* ===== 选副牌优化13/14(2026-12-24)预览:去顶栏重复加入+三按钮立体质感 =====
+   13:底部三按钮已含加入房间且与开房/自定义同排,顶栏再放一个重复;快速开始无匹配逻辑会与好友开房重叠,故隐藏顶栏加入,音效/规则右移补位。 */
+#lobby.artDeck #joinShortcut{display:none}
+#lobby.artDeck #lobbySoundBtn{right:24.5%}
+#lobby.artDeck #lobbyRulesBtn{right:15.5%}
+/* 14:与插画卡同质感——金描边+顶部高光带+内阴影+厚底边+投影,按下沉 */
+#bombScreen .howBtn{position:relative;overflow:hidden;border:2.5px solid rgba(255,226,150,.95);padding:calc(1.9*var(--uPx)) 6px;text-shadow:0 2px 0 rgba(0,0,0,.22),0 3px 8px rgba(0,0,0,.25);transition:transform .08s,box-shadow .08s}
+#bombScreen .howBtn::before{content:'';position:absolute;left:3%;right:3%;top:6%;height:42%;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.06));pointer-events:none}
+#bombScreen .howCreate{background:linear-gradient(180deg,#7ee787 0%,#35c759 45%,#1a9440 100%);box-shadow:inset 0 2px 0 rgba(255,255,255,.7),inset 0 -10px 16px rgba(0,80,30,.35),0 6px 0 #146c2c,0 14px 26px rgba(6,60,30,.5)}
+#bombScreen .howJoin{color:#144a7d;text-shadow:0 1px 0 #fff;background:linear-gradient(180deg,#ffffff 0%,#e8f4ff 45%,#bcdcf5 100%);box-shadow:inset 0 2px 0 #fff,inset 0 -10px 16px rgba(70,130,180,.3),0 6px 0 #8fb8d8,0 14px 26px rgba(6,45,80,.45)}
+#bombScreen .howCustom{background:linear-gradient(180deg,#ffd94d 0%,#ffb03a 45%,#f07818 100%);box-shadow:inset 0 2px 0 rgba(255,255,255,.75),inset 0 -10px 16px rgba(150,70,0,.35),0 6px 0 #c25e0e,0 14px 26px rgba(120,55,0,.5)}
+#bombScreen .howBtn:active{transform:translateY(4px)}
+#bombScreen .howCreate:active{box-shadow:inset 0 2px 0 rgba(255,255,255,.7),inset 0 -8px 14px rgba(0,80,30,.35),0 2px 0 #146c2c,0 8px 16px rgba(6,60,30,.45)}
+#bombScreen .howJoin:active{box-shadow:inset 0 2px 0 #fff,inset 0 -8px 14px rgba(70,130,180,.3),0 2px 0 #8fb8d8,0 8px 16px rgba(6,45,80,.4)}
+#bombScreen .howCustom:active{box-shadow:inset 0 2px 0 rgba(255,255,255,.75),inset 0 -8px 14px rgba(150,70,0,.35),0 2px 0 #c25e0e,0 8px 16px rgba(120,55,0,.45)}
 </style></head><body>
 <div id="loadScr"><div class="loadTitle">新化炸弹</div><div class="loadCards"><span>A♠</span><span>K♥</span><span>王</span></div><div class="loadBar"><i></i></div><div id="loadTip">正在加载…</div><div id="loadSub"></div></div><script>fitApp();setTimeout(fitApp,60);setTimeout(fitApp,400);</script>
 <div id="lobby" class="artHall">
