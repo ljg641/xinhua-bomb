@@ -1840,6 +1840,53 @@ body.layoutEdit .seat{min-height:82px}
 @keyframes loadSlide{from{transform:translateX(-30%)}to{transform:translateX(195%)}}
 #loadTip{color:#fff;font-size:16px;font-weight:800;text-shadow:0 2px 6px rgba(0,0,0,.6)}
 #loadSub{color:#ffe9a8;font-size:13px;font-weight:700;text-shadow:0 2px 6px rgba(0,0,0,.6);min-height:18px}
+
+/* 选副牌插画质感预览(2026-12-24) */
+#bombScreen .d2 .deckArt{background:url(deck2.webp) center 42%/cover no-repeat}
+#bombScreen .d3 .deckArt{background:url(deck3.webp) center 42%/cover no-repeat}
+#bombScreen .d4 .deckArt{background:url(deck4.webp) center 38%/cover no-repeat}
+#bombScreen .deckArt:before{display:none}
+#bombScreen .deckArt .fanCard,#bombScreen .deckArt .jokerCard{display:none}
+#bombScreen .deckCard{border-color:rgba(255,226,150,.9);box-shadow:0 10px 24px rgba(8,45,90,.45),inset 0 0 0 2px rgba(255,255,255,.35)}
+#bombScreen .deckCard.on{border-color:#ffd94d;box-shadow:0 0 0 3px #ffb03a,0 0 22px rgba(255,190,60,.85),0 14px 30px rgba(180,110,0,.55)}
+#bombScreen .deckInfo{background:linear-gradient(180deg,#fff8e2,#ffe9b8);border-top:2px solid #f3c94f}
+#bombScreen .howBtn{border:2px solid rgba(255,230,160,.85);box-shadow:inset 0 2px 0 rgba(255,255,255,.65),inset 0 -8px 14px rgba(0,0,0,.14),0 5px 0 rgba(0,0,0,.18),0 10px 20px rgba(10,60,110,.4)}
+
+#bombScreen .stepLab{font-size:min(24px,calc(4.2*var(--u)));margin:min(6px,calc(1*var(--u))) 0}
+#bombScreen .howBtn{font-size:min(30px,calc(5.2*var(--u)));padding:min(13px,calc(2.2*var(--u))) 8px}
+#bombScreen .deckInfo{padding:min(7px,calc(1.2*var(--u))) 8px min(8px,calc(1.4*var(--u)))}
+
+#bombScreen .deckInfo{position:absolute;left:0;right:0;bottom:0;z-index:3;background:linear-gradient(180deg,rgba(255,248,226,.94),rgba(255,233,184,.97))}
+#bombScreen .deckArt{flex:1 1 auto}
+
+#bombScreen .howBtn{font-size:min(24px,calc(4.4*var(--u)));padding:min(8px,calc(1.4*var(--u))) 8px}
+#bombScreen .howBtn small{font-size:min(15px,calc(2.8*var(--u)))}
+#bombScreen .screenHead h2{font-size:min(26px,calc(4.6*var(--u)))}
+#bombScreen .backBtn{font-size:min(17px,calc(3.2*var(--u)));padding:min(6px,calc(1.1*var(--u))) min(20px,calc(3.4*var(--u)))}
+#bombScreen .stepLab{font-size:min(20px,calc(3.6*var(--u)));margin:min(4px,calc(.7*var(--u))) 0}
+
+/* ===== 选副牌页重做v2(2026-12-24):三张竖版大卡占满高度,去步骤字,底部横排开房 ===== */
+#lobby.artDeck #bombScreen{margin:calc(10*var(--uPx)) 0 calc(15.5*var(--uPx));max-width:100%;padding:0 3.2%;background:transparent;border:0;border-radius:0;box-shadow:none}
+#bombScreen .screenHead{display:none}
+#bombScreen .backBtn{font-size:calc(3.4*var(--uPx));padding:calc(1.1*var(--uPx)) calc(4*var(--uPx));border-radius:999px}
+#bombScreen .screenHead h2{font-size:calc(5.6*var(--uPx));letter-spacing:calc(1.2*var(--uPx));color:#ffd94d;text-shadow:0 2px 0 #b85c00,0 4px 10px rgba(6,52,72,.55);text-align:center}
+#bombScreen .stepHint{display:none}
+#bombScreen .stepLab{display:none}
+#deckCards{gap:calc(4.5*var(--uPx));padding:calc(1.4*var(--uPx)) 10% calc(1*var(--uPx))}
+#bombScreen .deckCard{border:3px solid rgba(255,226,150,.95);border-radius:calc(4.5*var(--uPx));box-shadow:0 14px 28px rgba(6,45,80,.5),inset 0 0 0 2px rgba(255,255,255,.35);transition:transform .15s}
+#bombScreen .deckCard.on{border-color:#ffd94d;box-shadow:0 0 0 3px #ffb03a,0 0 26px rgba(255,190,60,.9),0 16px 32px rgba(180,110,0,.55);transform:translateY(calc(-1.2*var(--uPx))) scale(1.025);z-index:2}
+#bombScreen .d2 .deckArt{background:url(deck2.webp) 36% 42%/cover no-repeat}
+#bombScreen .d3 .deckArt{background:url(deck3.webp) 34% 42%/cover no-repeat}
+#bombScreen .d4 .deckArt{background:url(deck4.webp) 32% 40%/cover no-repeat}
+#bombScreen .deckInfo{left:calc(2*var(--uPx));right:calc(2*var(--uPx));bottom:calc(2*var(--uPx));border:2px solid #f3c94f;border-radius:calc(3*var(--uPx));padding:calc(1.2*var(--uPx)) 4px calc(1.4*var(--uPx));box-shadow:0 4px 12px rgba(90,50,0,.35)}
+#bombScreen .deckCard .dn{font-size:calc(6.2*var(--uPx));color:#8a4d00;line-height:1.1}
+#bombScreen .deckCard .dd{font-size:calc(2.55*var(--uPx));color:#a8761a;white-space:nowrap;letter-spacing:0}
+#lobby.artDeck{background:url(table-bg.webp) center/cover no-repeat}
+#bombScreen .deckCard .rec{top:calc(2.2*var(--uPx));right:calc(2.4*var(--uPx));font-size:calc(3.2*var(--uPx));padding:calc(.8*var(--uPx)) calc(3.4*var(--uPx))}
+#bombScreen .deckCard.on:before{width:calc(8*var(--uPx));height:calc(8*var(--uPx));font-size:calc(4.8*var(--uPx));top:calc(2.2*var(--uPx));left:calc(2.4*var(--uPx))}
+#howRow{gap:calc(4.5*var(--uPx));padding:calc(1.8*var(--uPx)) 10% 0}
+#bombScreen .howBtn{font-size:calc(4.6*var(--uPx));letter-spacing:calc(.6*var(--uPx));padding:calc(1.7*var(--uPx)) 6px;border-radius:999px}
+#bombScreen .howBtn small{display:none}
 </style></head><body>
 <div id="loadScr"><div class="loadTitle">新化炸弹</div><div class="loadCards"><span>A♠</span><span>K♥</span><span>王</span></div><div class="loadBar"><i></i></div><div id="loadTip">正在加载…</div><div id="loadSub"></div></div><script>fitApp();setTimeout(fitApp,60);setTimeout(fitApp,400);</script>
 <div id="lobby" class="artHall">
