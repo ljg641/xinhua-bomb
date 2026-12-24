@@ -8,7 +8,15 @@
 <script>/* 铺满:大厅/牌桌尺寸用动态视口单位dvw/dvh,实时跟随iOS工具栏收起/转屏/PWA全屏的实际窗口高。
    以前用JS量innerHeight写死px:量的时候工具栏还在/转屏没稳,高度偏小,之后工具栏收起或全屏了大厅还钉在旧高度,底部露一截白边。
    dvh/dvw由浏览器实时算,不存在过期尺寸;竖屏旋转时宽高互换(100dvh x 100dvw)同样实时。背景层另用lvh铺到最大视口,工具栏底下也是蓝的。 */
-function fitApp(){var r=document.documentElement.style,w=window.innerWidth,h=window.innerHeight;r.setProperty('--appW',w+'px');r.setProperty('--appH',h+'px');r.setProperty('--uPx',(Math.min(w,h)/100)+'px');}
+function fitApp(){var r=document.documentElement.style,w=window.innerWidth,h=window.innerHeight;
+ /* iOS竖屏:innerHeight会扣掉工具栏/安全区,旋转后的横屏宽=appH偏小,底部露白边。
+    取 inner/visualViewport/client 的最大值;独立App/全屏时再与屏幕尺寸取大,铺满整屏。 */
+ try{var vv=window.visualViewport;if(vv){w=Math.max(w,Math.round(vv.width+vv.offsetLeft));h=Math.max(h,Math.round(vv.height+vv.offsetTop));}
+ w=Math.max(w,document.documentElement.clientWidth||0);h=Math.max(h,document.documentElement.clientHeight||0);
+ if(matchMedia('(display-mode:standalone)').matches||navigator.standalone||document.fullscreenElement){
+   var sw=screen.width,sh=screen.height;if(sw&&sh){w=Math.max(w,Math.min(sw,sh)==w?Math.min(sw,sh):w);h=Math.max(h,Math.max(sw,sh)==h||h<Math.max(sw,sh)?(w<h?Math.max(sw,sh):Math.min(sw,sh)):h);}}
+ }catch(e){}
+ r.setProperty('--appW',w+'px');r.setProperty('--appH',h+'px');r.setProperty('--uPx',(Math.min(w,h)/100)+'px');}
 fitApp();addEventListener('resize',fitApp);addEventListener('pageshow',fitApp);
 addEventListener('orientationchange',function(){setTimeout(fitApp,50);setTimeout(fitApp,350);setTimeout(fitApp,800);});
 if(window.visualViewport){visualViewport.addEventListener('resize',fitApp);visualViewport.addEventListener('scroll',fitApp);}</script>
@@ -1887,6 +1895,16 @@ body.layoutEdit .seat{min-height:82px}
 #howRow{gap:calc(4.5*var(--uPx));padding:calc(1.8*var(--uPx)) 10% 0}
 #bombScreen .howBtn{font-size:calc(4.6*var(--uPx));letter-spacing:calc(.6*var(--uPx));padding:calc(1.7*var(--uPx)) 6px;border-radius:999px}
 #bombScreen .howBtn small{display:none}
+
+/* ===== 竖屏铺满(2026-12-24):iPhone竖屏底部白边 =====
+   旋转容器宽高用lvh/lvw(最大视口,含工具栏底下)兜底appH/appW,内容延伸到屏幕底;
+   html/body底色与大厅蓝绿衔接,即使有缝也不是白的;刘海侧留安全区内边距。 */
+html{background:#0e8a6d}
+body::before{top:-12lvh;height:124lvh;background:linear-gradient(90deg,#0e8a6d 0%,#2b8bd8 55%,#3fa9e0 100%)}
+@media(orientation:portrait){
+ #lobby,#table,#modal,#mjTable{width:max(var(--appH,100dvh),100lvh);height:max(var(--appW,100dvw),100lvw);left:max(var(--appW,100dvw),100lvw)}
+ #lobby{padding-top:calc(4px + env(safe-area-inset-right));padding-bottom:calc(4px + env(safe-area-inset-left))}
+}
 </style></head><body>
 <div id="loadScr"><div class="loadTitle">新化炸弹</div><div class="loadCards"><span>A♠</span><span>K♥</span><span>王</span></div><div class="loadBar"><i></i></div><div id="loadTip">正在加载…</div><div id="loadSub"></div></div><script>fitApp();setTimeout(fitApp,60);setTimeout(fitApp,400);</script>
 <div id="lobby" class="artHall">
