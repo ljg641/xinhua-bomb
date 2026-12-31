@@ -8,6 +8,7 @@ function buildDeck(decks,jokers=true){
   for(let d=0;d<decks;d++) for(const r of RANKS) for(const s of SUITS)
     cards.push({id:cardSeq++,rank:r,suit:s});
   if(decks===4&&jokers) for(let i=0;i<8;i++) cards.push({id:cardSeq++,rank:16,suit:'王',joker:i<4?'big':'small'}); // 八张王赖子：4大王4小王，规则同为赖子
+  if(decks===6&&jokers) for(let i=0;i<12;i++) cards.push({id:cardSeq++,rank:16,suit:'王',joker:i<6?'big':'small'}); // 6副十二张王赖子：6大王6小王
   return cards;
 }
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
@@ -20,8 +21,8 @@ function classify(cards,opts={}){
   const ranks=[...m.keys()].sort((a,b)=>a-b);
   // 炸弹：同点数+王，4张起；全王4张起
   if(ranks.length<=1 && n>=4) return {type:'bomb',rank:ranks[0]||16,len:n,count:n};
-  // 飞机：L连三条，带0..2L张，炸弹可拆（四张取三、余一作带牌）
-  for(let L=Math.floor(n/3);L>=2;L--){
+  // 飞机：L连三条，带0..2L张，炸弹可拆（四张取三、余一作带牌）；6副禁飞机
+  for(let L=opts.decks===6?0:Math.floor(n/3);L>=2;L--){
     const att=n-3*L; if(att>2*L) continue;
     for(let s=5;s+L-1<=15;s++){
       let deficit=0,ok=true;
@@ -50,8 +51,8 @@ function classify(cards,opts={}){
       if(deficit<=j) return {type:'pairchain',rank:s+L-1,len:L,count:n};
     }
   }
-  // 三张可带0/1/2单或一对（总3-5张），只看三张大小
-  if(n>=3&&n<=5){
+  // 三张可带0/1/2单或一对（总3-5张），只看三张大小；6副三带不带牌，只出裸三张
+  if(opts.decks===6?n===3:(n>=3&&n<=5)){
     for(const r of ranks){ if((m.get(r)||0)+j>=3 && (m.get(r)||0)>=1) return {type:'triple',rank:r,len:n,count:n}; }
     if(j>=3&&ranks.length===0) return {type:'triple',rank:16,len:n,count:n};
   }
@@ -65,7 +66,7 @@ function classify(cards,opts={}){
 function classifyVariants(cards,opts={}){
   const primary=classify(cards,opts); if(!primary)return [];
   const out=[primary],n=cards.length;
-  if((n===4||n===5)&&cards.every(c=>c.rank===cards[0].rank))
+  if(opts.decks!==6&&(n===4||n===5)&&cards.every(c=>c.rank===cards[0].rank)) // 6副无三带带牌，整组4/5只判炸弹
     out.push({type:'triple',rank:cards[0].rank,len:n,count:n,splitTriple:true});
   return out;
 }
@@ -113,15 +114,15 @@ function beats(a,b){ // a能否管b
 }
 // 喜分：取消特殊喜。门槛按副牌数；5/2/王线性多一张一喜，普通乘法翻倍不封顶、加法多一张多一喜
 function xiThreshold(decks,rank,opts={}){
-  if(rank===16)return decks===4?4:Infinity;
+  if(rank===16)return decks===4?4:decks===6?5:Infinity; // 王喜：4副4起、6副5起
   if(rank===5||rank===15){
-    let t=decks===2?4:decks===3?5:7;
-    // 开关关：5/2不再提前算喜，按普通牌阈值（2副5起/3副6起/4副8起）
-    if(rank===5&&opts.four5===false)t=decks===2?5:decks===3?6:8;
-    if(rank===15&&opts.four2===false)t=decks===2?5:decks===3?6:8;
+    let t=decks===2?4:decks===3?5:decks===6?9:7; // 6副9个5/9个2起喜
+    // 开关关：5/2不再提前算喜，按普通牌阈值（2副5起/3副6起/4副8起/6副10起）
+    if(rank===5&&opts.four5===false)t=decks===2?5:decks===3?6:decks===6?10:8;
+    if(rank===15&&opts.four2===false)t=decks===2?5:decks===3?6:decks===6?10:8;
     return t;
   }
-  return decks===2?5:decks===3?6:8;
+  return decks===2?5:decks===3?6:decks===6?10:8; // 6副普通牌10个起喜
 }
 function xiPoints(decks,rank,count,mode,opts={}){
   const t=xiThreshold(decks,rank,opts); if(count<t)return 0;
@@ -131,6 +132,7 @@ function xiPoints(decks,rank,count,mode,opts={}){
 // 王喜：抓到就算——发牌时按抓到的王张数算（4张起1喜，多一张+1，线性不分加乘），
 // 之后分开打/配赖子/剩余都保留，不因打出方式增减。
 function dealtJokerXi(decks,jokerCount,opts={}){
+  if(decks===6&&jokerCount===0&&opts.jokers!==false)return 1; // 6副无王喜：抓牌一张王都没有也算1喜（关王赖子不算）
   return xiPoints(decks,16,jokerCount,'add',opts);
 }
 // 炸弹喜分：匹赖子的不算喜——只按真实同点张数算，王赖子补的张数不计入喜。
@@ -148,6 +150,7 @@ function pointValue(rank){return rank===5?5:(rank===10||rank===13)?10:0;}
 // ---- AI 候选生成 ----
 function groupByRank(hand){const g=new Map();for(const c of hand){if(!g.has(c.rank))g.set(c.rank,[]);g.get(c.rank).push(c);}return g;}
 function candidates(hand,opts={}){
+  const six=opts.decks===6; // 6副禁飞机、三带不带牌：AI/提示候选不生成这两类
   const g=groupByRank(hand),out=[],jokers=g.get(16)||[];
   const take=(rank,k)=> (g.get(rank)||[]).slice(0,k);
   for(const r of RANKS){
@@ -155,7 +158,7 @@ function candidates(hand,opts={}){
     out.push(cs.slice(0,1));
     if(cs.length>=2)out.push(cs.slice(0,2));
     if(cs.length>=3){out.push(cs.slice(0,3));
-      const rest=hand.filter(c=>c.rank!==r&&c.rank!==16).sort((a,b)=>a.rank-b.rank);
+      if(!six){const rest=hand.filter(c=>c.rank!==r&&c.rank!==16).sort((a,b)=>a.rank-b.rank);
       // 带牌优先用散单（不成对的点数），不拆对子/炸弹
       const loose=rest.filter(c=>(g.get(c.rank)||[]).length===1);
       const attPool=[...loose,...rest.filter(c=>!loose.includes(c))];
@@ -164,11 +167,11 @@ function candidates(hand,opts={}){
       const smallPair=RANKS.find(x=>x!==r&&(g.get(x)||[]).length===2);
       if(smallPair)out.push([...cs.slice(0,3),...g.get(smallPair)]);
       const bombPair=RANKS.find(x=>x!==r&&(g.get(x)||[]).length>=4);
-      if(bombPair)out.push([...cs.slice(0,3),...(g.get(bombPair)||[]).slice(0,2)]); // 拆炸作对子带牌
+      if(bombPair)out.push([...cs.slice(0,3),...(g.get(bombPair)||[]).slice(0,2)]);} // 拆炸作对子带牌
     }
     if(cs.length>=4){out.push(cs.slice()); // 炸弹整组（整组4/5张只按炸弹，不生成三带版）
-      if(cs.length>=5)out.push(cs.slice(0,4)); // 拆出三带一（4张同点）
-      if(cs.length>=6)out.push(cs.slice(0,5)); // 从大炸拆出三带一对（5张同点）
+      if(!six&&cs.length>=5)out.push(cs.slice(0,4)); // 拆出三带一（4张同点，6副禁）
+      if(!six&&cs.length>=6)out.push(cs.slice(0,5)); // 从大炸拆出三带一对（5张同点，6副禁）
       out.push(cs.slice(0,2));} // 拆炸出对（随心拆，评分会重罚避免浪费）
     if(cs.length>=3&&jokers.length&&cs.length<8)out.push([...cs,...jokers.slice(0,Math.min(jokers.length,4))]);
   }
@@ -177,7 +180,7 @@ function candidates(hand,opts={}){
   // 顺子/连对/飞机（不用王的简单版，足够AI与提示）
   for(let s=5;s<=10;s++){const seq=[];for(let r=s;r<=14;r++){if((g.get(r)||[]).length>=1)seq.push(g.get(r)[0]);else break;if(seq.length>=5)out.push(seq.slice());}}
   for(let s=5;s<=14;s++){const seq=[];for(let r=s;r<=15;r++){if((g.get(r)||[]).length>=2)seq.push(...g.get(r).slice(0,2));else break;if(seq.length>=4)out.push(seq.slice());}}
-  for(let s=5;s<=14;s++){const core=[];let L=0;for(let r=s;r<=15;r++){if((g.get(r)||[]).length>=3){core.push(...g.get(r).slice(0,3));L++;}else break;
+  for(let s=5;!six&&s<=14;s++){const core=[];let L=0;for(let r=s;r<=15;r++){if((g.get(r)||[]).length>=3){core.push(...g.get(r).slice(0,3));L++;}else break;
     if(L>=2){out.push(core.slice());
       const used=new Set(core.map(c=>c.id));
       const rest=hand.filter(c=>!used.has(c.id)&&c.rank!==16).sort((a,b)=>a.rank-b.rank);
@@ -216,8 +219,8 @@ function estimateMoves(hand,opts={}){
     if(opts.straight!==false&&len>=5){moves++;for(let r=start;r<start+len;r++)take(r,1);}}
   for(let start=5;start<=14;start++){let len=0;for(let r=start;r<=15;r++){if(left(r)>=2)len++;else break;}
     if(len>=2){moves++;for(let r=start;r<start+len;r++)take(r,2);}}
-  for(let start=5;start<=14;start++){let len=0;for(let r=start;r<=15;r++){if(left(r)>=3)len++;else break;}
-    if(len>=2){moves++;for(let r=start;r<start+len;r++)take(r,3);}}
+  for(let start=5;opts.decks!==6&&start<=14;start++){let len=0;for(let r=start;r<=15;r++){if(left(r)>=3)len++;else break;}
+    if(len>=2){moves++;for(let r=start;r<start+len;r++)take(r,3);}} // 6副无飞机，估手数不按飞机算
   for(const r of [...RANKS,16]){const k=left(r);if(k<=0)continue;
     if(k>=4)moves+=1;            // 炸弹一手
     else if(k===3)moves+=1;      // 三张可带牌
@@ -261,6 +264,7 @@ function baoScore(hand,opts={}){
   return s;
 }
 function shouldBao(hand,decks,opts={}){
+  if(decks>=4)return false; // 4副/6副不能包庄，电脑永不触发包庄
   const th=decks===2?16:decks===3?40:66; // 约前10%牌力才包庄
   return baoScore(hand,opts)>=th;
 }

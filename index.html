@@ -1768,7 +1768,7 @@ body.layoutEdit .seat{min-height:82px}
 #hallNav{max-width:98%}
 #hallNav button{min-width:0}
 #bombScreen{min-width:0}
-#deckCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+#deckCards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%}
 #bombScreen .deckCard{min-width:0}
 #bombScreen .deckInfo{min-width:0}
 #bombScreen .deckCard .dd{white-space:normal;overflow:hidden}
@@ -1847,6 +1847,7 @@ body.layoutEdit .seat{min-height:82px}
 #bombScreen .d2 .deckArt{background:url(deck2.webp) center 42%/cover no-repeat}
 #bombScreen .d3 .deckArt{background:url(deck3.webp) center 42%/cover no-repeat}
 #bombScreen .d4 .deckArt{background:url(deck4.webp) center 38%/cover no-repeat}
+#bombScreen .d6 .deckArt{background:url(deck6.webp) 50% 16%/175% auto no-repeat,linear-gradient(180deg,#e63a12,#8f1206)}
 #bombScreen .deckArt:before{display:none}
 #bombScreen .deckArt .fanCard,#bombScreen .deckArt .jokerCard{display:none}
 #bombScreen .deckCard{border-color:rgba(255,226,150,.9);box-shadow:0 10px 24px rgba(8,45,90,.45),inset 0 0 0 2px rgba(255,255,255,.35)}
@@ -1874,15 +1875,16 @@ body.layoutEdit .seat{min-height:82px}
 #bombScreen .screenHead h2{font-size:calc(5.6*var(--uPx));letter-spacing:calc(1.2*var(--uPx));color:#ffd94d;text-shadow:0 2px 0 #b85c00,0 4px 10px rgba(6,52,72,.55);text-align:center}
 #bombScreen .stepHint{display:none}
 #bombScreen .stepLab{display:none}
-#deckCards{gap:calc(4.5*var(--uPx));padding:calc(1.4*var(--uPx)) 10% calc(1*var(--uPx))}
+#deckCards{gap:calc(3*var(--uPx));padding:calc(1.4*var(--uPx)) 3.5% calc(1*var(--uPx))}
 #bombScreen .deckCard{border:3px solid rgba(255,226,150,.95);border-radius:calc(4.5*var(--uPx));box-shadow:0 14px 28px rgba(6,45,80,.5),inset 0 0 0 2px rgba(255,255,255,.35);transition:transform .15s}
 #bombScreen .deckCard.on{border-color:#ffd94d;box-shadow:0 0 0 3px #ffb03a,0 0 26px rgba(255,190,60,.9),0 16px 32px rgba(180,110,0,.55);transform:translateY(calc(-1.2*var(--uPx))) scale(1.025);z-index:2}
 #bombScreen .d2 .deckArt{background:url(deck2.webp) 36% 42%/cover no-repeat}
 #bombScreen .d3 .deckArt{background:url(deck3.webp) 34% 42%/cover no-repeat}
 #bombScreen .d4 .deckArt{background:url(deck4.webp) 32% 40%/cover no-repeat}
+#bombScreen .d6 .deckArt{background:url(deck6.webp) 50% 16%/175% auto no-repeat,linear-gradient(180deg,#e63a12,#8f1206)}
 #bombScreen .deckInfo{left:calc(2*var(--uPx));right:calc(2*var(--uPx));bottom:calc(2*var(--uPx));border:2px solid #f3c94f;border-radius:calc(3*var(--uPx));padding:calc(1.2*var(--uPx)) 4px calc(1.4*var(--uPx));box-shadow:0 4px 12px rgba(90,50,0,.35)}
 #bombScreen .deckCard .dn{font-size:calc(6.2*var(--uPx));color:#8a4d00;line-height:1.1}
-#bombScreen .deckCard .dd{font-size:calc(2.55*var(--uPx));color:#a8761a;white-space:nowrap;letter-spacing:0}
+#bombScreen .deckCard .dd{font-size:calc(2.25*var(--uPx));color:#a8761a;white-space:nowrap;letter-spacing:0} /* 4卡并排说明字收小防裁切 */
 #lobby.artDeck{background:url(table-bg.webp) center/cover no-repeat}
 #bombScreen .deckCard .rec{top:calc(2.2*var(--uPx));right:calc(2.4*var(--uPx));font-size:calc(3.2*var(--uPx));padding:calc(.8*var(--uPx)) calc(3.4*var(--uPx))}
 #bombScreen .deckCard.on:before{width:calc(8*var(--uPx));height:calc(8*var(--uPx));font-size:calc(4.8*var(--uPx));top:calc(2.2*var(--uPx));left:calc(2.4*var(--uPx))}
@@ -1974,7 +1976,7 @@ body.layoutEdit .seat{min-height:82px}
     <div id="modules">
       <button class="module bomb" type="button" onclick="showScreen('bombScreen')">
         <span class="art"><span class="miniCard l"><b>A</b><i>♥</i><em>♥</em></span><span class="miniCard r wang"><b>王</b><i>★</i><em>王</em></span><span class="fuse"><i>✦</i></span><span class="bombBall"><span>炸</span></span><span class="chip red bl"></span><span class="chip blue br"></span><span class="enterPill">点击进入 ›</span></span>
-        <span class="mtitle"><span class="mtxt"><span class="mname">新化炸弹</span><span class="msub">2副 / 3副 / 4副 · 选怎么打</span></span></span>
+        <span class="mtitle"><span class="mtxt"><span class="mname">新化炸弹</span><span class="msub">2副 / 3副 / 4副 / 6副 · 选怎么打</span></span></span>
       </button>
       <button class="module majiang locked" type="button" onclick="locked('麻将')">
         <span class="art"><span class="lockPill">🔒 暂时不开放</span><span class="tiles"><span class="tile r zhong">中</span><span class="tile g fa">發</span><span class="tile b tong">筒</span></span></span>
@@ -2009,6 +2011,7 @@ body.layoutEdit .seat{min-height:82px}
       <button class="deckCard d2" type="button" data-decks="2" onclick="setOpt('decks',2)"><span class="deckArt"><span class="fanCard k" style="--r:-8deg"><b>A</b><i>♠</i><em>♠</em></span><span class="fanCard r" style="--r:8deg"><b>K</b><i>♥</i><em>♥</em></span></span><span class="deckInfo"><span class="dn">2副牌</span><span class="dd">22张 · 无王 · 可包庄 · 节奏快</span></span></button>
       <button class="deckCard d3" type="button" data-decks="3" onclick="setOpt('decks',3)"><span class="rec">推荐</span><span class="deckArt"><span class="fanCard r" style="--r:-10deg"><b>A</b><i>♥</i><em>♥</em></span><span class="fanCard k" style="--r:0deg"><b>2</b><i>♠</i><em>♠</em></span><span class="fanCard r" style="--r:10deg"><b>K</b><i>♦</i><em>♦</em></span></span><span class="deckInfo"><span class="dn">3副牌</span><span class="dd">33张 · 无王 · 经典玩法 · 喜分够劲</span></span></button>
       <button class="deckCard d4" type="button" data-decks="4" onclick="setOpt('decks',4)"><span class="rec laizi">赖子</span><span class="deckArt"><span class="jokerCard r" style="--r:-7deg">大<br>王</span><span class="jokerCard k" style="--r:7deg">小<br>王</span></span><span class="deckInfo"><span class="dn">4副牌</span><span class="dd">46张 · 八王赖子 · 不能包庄 · 最刺激</span></span></button>
+      <button class="deckCard d6" type="button" data-decks="6" onclick="setOpt('decks',6)"><span class="rec laizi">赖子</span><span class="deckArt"><span class="jokerCard r" style="--r:-7deg">大<br>王</span><span class="jokerCard k" style="--r:7deg">小<br>王</span></span><span class="deckInfo"><span class="dn">6副牌</span><span class="dd">69张 · 十二王赖子 · 不能包庄</span></span></button>
     </div>
     <div class="stepLab">第二步 · 开房方式</div>
     <div id="howRow">
@@ -2150,7 +2153,7 @@ body.layoutEdit .seat{min-height:82px}
 
   <div class="hallOverlay" id="rulesBox" onclick="if(event.target===this)closeBox('rulesBox')"><div class="box">
     <button class="x" type="button" onclick="closeBox('rulesBox')" aria-label="关闭">×</button><h3>游戏规则</h3>
-    <div id="rulesText">规则：切牌翻明牌，逆时针问包庄1打3，没人包按明牌找盟友调座；5/10/K捡分，拉分按队伍算（2副40、3副60、4副80；拉分只算局内分比大小：上游队抓分加拉分、对方抓分扣拉分定胜负，结算分不加减拉分（结算=底分+喜分）；上游下游同队不拉分，包庄拉分同样只比大小不进结算），半干全干（全干都是输家捡0分；半干下限5分不变、上限每加一副加20（2副5-40、3副5-60、4副5-80）），4副不包庄；一队都出完后，另一队按顺序还能接一手抓尾分（必须管上该队最后一手，管上桌面分加这手分归接的人；接不起/不要桌面分归打出最后一手那队，手里没打出的分不算；只接一手，接完结算，没出完的名次按剩余牌数）；包庄同理，庄家出完闲家接一手、闲家都出完庄家接一手。提前结束（手动按钮，不自动）：赢队抓分已包赢（没上游2副141/3副211/4副281，有上游101/151/201，对方拿光剩余也追不上）且对方已过半干线（抓分超40/60/80，不会半干全干）时，赢队可点提前结束，剩余喜照算、名次按剩余牌数。喜分取消特殊喜：2副普通5起/2和5四起，3副普通6起/2和5五起，4副普通8起/2和5七起/王4起，多一张一喜，乘法翻倍不封顶、加法多一张多一喜；匹赖子的不算喜，只按真实同点张数算（如7个K+1王凑8不算喜）；王喜抓到就算（发牌抓到4张王起算，分开打也算），每人王数在座位明摆。拆炸规则：所有炸弹都能随心拆，单张、对子、顺子、连对、三带、飞机都可从炸弹里拆出，不限最后一手；选项说明：洗牌关=按牌序发牌；八王赖子关=4副不带王每人44张。免费版无房主付/AA/钻石，无IP限制/道具/防作弊。</div>
+    <div id="rulesText">规则：切牌翻明牌，逆时针问包庄1打3，没人包按明牌找盟友调座；5/10/K捡分，拉分按队伍算（2副40、3副60、4副80、6副120；拉分只算局内分比大小：上游队抓分加拉分、对方抓分扣拉分定胜负，结算分不加减拉分（结算=底分+喜分）；上游下游同队不拉分，包庄拉分同样只比大小不进结算），半干全干（全干都是输家捡0分；半干下限5分不变、上限每加一副加20（2副5-40、3副5-60、4副5-80、6副5-120）），4副/6副不包庄；一队都出完后，另一队按顺序还能接一手抓尾分（必须管上该队最后一手，管上桌面分加这手分归接的人；接不起/不要桌面分归打出最后一手那队，手里没打出的分不算；只接一手，接完结算，没出完的名次按剩余牌数）；包庄同理，庄家出完闲家接一手、闲家都出完庄家接一手。提前结束（手动按钮，不自动）：赢队抓分已包赢（没上游2副141/3副211/4副281/6副421，有上游101/151/201/301，对方拿光剩余也追不上）且对方已过半干线（抓分超40/60/80/120，不会半干全干）时，赢队可点提前结束，剩余喜照算、名次按剩余牌数。喜分取消特殊喜：2副普通5起/2和5四起，3副普通6起/2和5五起，4副普通8起/2和5七起/王4起，6副普通10起/2和5九起/王5起（6副一张王都没有也算1喜无王喜，关王赖子不算），多一张一喜，乘法翻倍不封顶、加法多一张多一喜；匹赖子的不算喜，只按真实同点张数算（如7个K+1王凑8不算喜）；王喜抓到就算（4副发牌抓到4张王起算、6副5张王起算，分开打也算），每人王数在座位明摆。拆炸规则：所有炸弹都能随心拆，单张、对子、顺子、连对、三带、飞机都可从炸弹里拆出，不限最后一手；6副特殊：不能出飞机，三带只能出三张不能带牌。选项说明：洗牌关=按牌序发牌；王赖子关=4副不带王每人44张、6副不带王每人66张。免费版无房主付/AA/钻石，无IP限制/道具/防作弊。</div>
     <div class="row"><button class="btn" type="button" style="flex:1" onclick="closeBox('rulesBox')">知道了</button></div>
   </div></div>
 
@@ -2261,7 +2264,7 @@ const OPTDEF=[
  ['rounds','局数',[[8,'8局'],[16,'16局'],[24,'24局'],[0,'不限']]],
  ['players','人数',[[2,'2人'],[4,'4人']]],
  ['base','底分',[[1,'1'],[2,'2'],[5,'5'],[10,'10']]],
- ['decks','牌数',[[2,'2副牌'],[3,'3副牌'],[4,'4副牌']]],
+ ['decks','牌数',[[2,'2副牌'],[3,'3副牌'],[4,'4副牌'],[6,'6副牌']]],
  ['showRemain','显示余牌',[[true,'开'],[false,'关']]],
  ['shuffle','洗牌',[[true,'开'],[false,'关']]],
  ['xi','喜分',[[true,'开'],[false,'关']]],
@@ -2271,16 +2274,16 @@ const OPTDEF=[
  ['four2','4个2有喜',[[true,'开'],[false,'关']]],
  ['stats','输赢统计',[[true,'开'],[false,'关']]],
 ];
-function xiLab(k,decks){const n=decks===2?4:decks===3?5:7;return k==='four5'?`${n}个5有喜`:k==='four2'?`${n}个2有喜`:null;}
+function xiLab(k,decks){const n=decks===2?4:decks===3?5:decks===6?9:7;return k==='four5'?`${n}个5有喜`:k==='four2'?`${n}个2有喜`:null;}
 function renderOpts(){$('optBox').innerHTML=OPTDEF.map(([k,lab,vals])=>
- `<div class="optrow"><span class="lab">${xiLab(k,OPTS.decks)||lab}</span>${vals.map(([v,t])=>
+ `<div class="optrow"><span class="lab">${xiLab(k,OPTS.decks)||(k==='jokers'?(OPTS.decks===6?'十二王赖子':'八王赖子'):lab)}</span>${vals.map(([v,t])=>
   `<button type="button" class="optChip${OPTS[k]===v?' on':''}" onclick="setOpt('${k}',${typeof v==='string'?"'"+v+"'":v})">${t}</button>`).join('')}</div>`).join('');
  document.querySelectorAll('#deckCards .deckCard').forEach(c=>c.classList.toggle('on',+c.dataset.decks===OPTS.decks));
  const sm=$('optSummary');if(sm)sm.textContent='当前选择：'+OPTS.decks+'副牌 · '+(OPTS.rounds?OPTS.rounds+'局':'不限局')+' · '+OPTS.players+'人 · 底分'+OPTS.base+' · '+ruleText(OPTS)+' · 无房费';}
 function setOpt(k,v){OPTS[k]=v;renderOpts();}
 renderOpts();
 function ruleText(o){const on=b=>b?'开':'关';
- return `${o.players}人 · 底分${o.base} · 余牌${on(o.showRemain)} · 洗牌${on(o.shuffle)} · 喜分${o.xi?(o.xiMode==='mul'?'乘法':'加法'):'关'} · 八王赖子${on(o.jokers)} · ${xiLab('four5',o.decks)}${on(o.four5)} · ${xiLab('four2',o.decks)}${on(o.four2)} · 统计${on(o.stats)}`;}
+ return `${o.players}人 · 底分${o.base} · 余牌${on(o.showRemain)} · 洗牌${on(o.shuffle)} · 喜分${o.xi?(o.xiMode==='mul'?'乘法':'加法'):'关'} · ${o.decks===6?'十二王赖子':'八王赖子'}${on(o.jokers)} · ${xiLab('four5',o.decks)}${on(o.four5)} · ${xiLab('four2',o.decks)}${on(o.four2)} · 统计${on(o.stats)}`;}
 let myAvatar=null;try{myAvatar=localStorage.getItem('xhb_avatar')||null;}catch(e){}
 // 角色系统：牛仔T恤成年一男一女，玩家自选，默认女，存本地；建房/加入带上，服务端同步全房
 let myChar='f';try{myChar=localStorage.getItem('xhb_character')==='m'?'m':'f';}catch(e){}
@@ -2990,7 +2993,7 @@ function render(v){fillAvatars(v);S.spectator=!!v.spectator;renderSpec(v);render
   {const me=v.players[v.mySeat];const ids=new Set(me&&me.hand?me.hand.map(c=>c.id):[]);
    for(const id of [...S.selected])if(!ids.has(id))S.selected.delete(id);}
   $('roomInfo').textContent=`${v.code} · ${v.round}/${v.opts.rounds||'不限'}局 · ${v.opts.decks}副`;
-  {const o=v.opts,line2=[o.showRemain?'余牌':'',o.shuffle?'洗牌':'',o.jokers?'八王赖子':'',o.four5?xiLab('four5',o.decks):'',o.four2?xiLab('four2',o.decks):'',o.stats?'统计':''].filter(Boolean).join(' · ');
+  {const o=v.opts,line2=[o.showRemain?'余牌':'',o.shuffle?'洗牌':'',o.jokers?(o.decks===6?'十二王赖子':'八王赖子'):'',o.four5?xiLab('four5',o.decks):'',o.four2?xiLab('four2',o.decks):'',o.stats?'统计':''].filter(Boolean).join(' · ');
    const wm=`${o.decks}副 · 底分${o.base} · 喜${o.xi?(o.xiMode==='mul'?'乘法':'加法'):'关'}${line2?'<br>'+line2:''}`;if($('wmRules').dataset.h!==wm){$('wmRules').dataset.h=wm;$('wmRules').innerHTML=wm;}}
   {const ps=v.pointStats||{playedPoints:0,deskPoints:v.trick?v.trick.points||0:0};
    const ds=`已出 <span class="dsNum playedNum">${ps.playedPoints}</span> | 桌面 <span class="dsNum deskNum">${ps.deskPoints}</span>`;if($('deskScore').dataset.h!==ds){$('deskScore').dataset.h=ds;$('deskScore').innerHTML=ds;}}
@@ -3043,7 +3046,7 @@ function render(v){fillAvatars(v);S.spectator=!!v.spectator;renderSpec(v);render
     el.className='seat'+relCls+(aSeat===p.seat?' turn':'');
     const cnt=p.finished?'第'+p.finished+'名':(v.phase==='cut'?'':p.handCount==null?'?':p.handCount);
     // 王明摆保留（规则要求人人看得见王数）；其余名牌只留名字+余牌数
-    const jk=(v.opts.decks===4&&v.opts.jokers&&p.jokers!=null)?`<span class="jokerPill${p.jokers?'':' zero'}">王×${p.jokers}</span>`:'';
+    const jk=((v.opts.decks===4||v.opts.decks===6)&&v.opts.jokers&&p.jokers!=null)?`<span class="jokerPill${p.jokers?'':' zero'}">王×${p.jokers}</span>`:'';
     const bao=(v.banker!=null&&v.banker===p.seat)?'<span class="baoPill">包庄</span>':'';
     const sig=p.name+'|'+cnt+'|'+jk+'|'+bao+'|'+(p.avatarHash||'')+'|'+(p.avatar?'up':'char')+'|'+(p.character||'f')+'|'+validOutfit(p.outfit)+'|'+validTitle(p.title);
     if(el.dataset.sig!==sig){el.dataset.sig=sig;
@@ -3219,7 +3222,7 @@ document.addEventListener('pointerup',e=>{
 document.addEventListener('pointercancel',()=>{emptyTapStart=null;});
 // ===== 切牌：两排牌背滑动选位置，点确定切牌才切 =====
 // CUT-LOGIC-START（纯逻辑，可抽出单测）
-function cutDeckCount(v){const o=v.opts;const total=o.decks*44+(o.decks===4&&o.jokers?8:0);return total/4*o.players;}
+function cutDeckCount(v){const o=v.opts;const total=o.decks*44+(o.jokers?(o.decks===4?8:o.decks===6?12:0):0);return total/4*o.players;}
 function cutPosForIndex(i,N){return (i+.5)/N;} // 服务端 idx=floor(pos*N)，这样正好翻第i张
 function cutIndexFromFrac(fx,fy,cols,rows,N){
   const col=Math.max(0,Math.min(cols-1,Math.floor(fx*cols)));
@@ -3302,11 +3305,11 @@ function selectedBomb(selCards,handCards){
       best={rank,selCount:selCnt[r],handCount:handCnt[r]};}
   return best;
 }
-function splitOptions(selCards,handCards){
+function splitOptions(selCards,handCards,decks){
   const b=selectedBomb(selCards,handCards);if(!b)return null;
   const opts=[{key:'bomb',label:'整组炸弹 '+b.selCount+'张',count:b.selCount,type:null}];
-  if(b.selCount===5)opts.push({key:'triple5',label:'三带二 5张',count:5,type:'triple'});
-  else if(b.selCount===4)opts.push({key:'triple4',label:'三带一 4张',count:4,type:'triple'});
+  if(decks!==6&&b.selCount===5)opts.push({key:'triple5',label:'三带二 5张',count:5,type:'triple'}); // 6副三带不带牌，拆炸菜单不给三带
+  else if(decks!==6&&b.selCount===4)opts.push({key:'triple4',label:'三带一 4张',count:4,type:'triple'});
   return {rank:b.rank,selCount:b.selCount,handCount:b.handCount,opts};
 }
 // SPLIT-LOGIC-END
@@ -3326,7 +3329,7 @@ function toggleSplitMenu(){
   const m=$('splitMenu');if(!m)return;
   if(m.style.display==='block'){closeSplitMenu();return;}
   const hand=myHandCards(),sel=hand.filter(c=>S.selected.has(c.id));
-  const info=splitOptions(sel,hand);
+  const info=splitOptions(sel,hand,S.view&&S.view.opts?S.view.opts.decks:undefined);
   if(!info){$('msg').textContent='先选中炸弹牌，再点拆炸';return;}
   m.innerHTML=`<div class="smTitle">${info.selCount}个${label(info.rank)} 怎么拆？（不拆就是整组炸弹）</div><div class="smRow">`+
     info.opts.map(o=>`<button type="button" class="${o.key==='bomb'?'smBomb':''}" onclick="chooseSplit('${o.key}',${info.rank})">${o.label}</button>`).join('')+'</div>';
@@ -3334,7 +3337,7 @@ function toggleSplitMenu(){
 }
 function chooseSplit(key,rank){
   const hand=myHandCards(),sel=hand.filter(c=>S.selected.has(c.id));
-  const info=splitOptions(sel,hand);if(!info||info.rank!==rank){closeSplitMenu();return;}
+  const info=splitOptions(sel,hand,S.view&&S.view.opts?S.view.opts.decks:undefined);if(!info||info.rank!==rank){closeSplitMenu();return;}
   const o=info.opts.find(x=>x.key===key);if(!o){closeSplitMenu();return;}
   const cs=hand.filter(c=>c.rank===rank).slice(0,o.count);
   S.selected=new Set(cs.map(c=>c.id));
@@ -3386,7 +3389,7 @@ function scoreRows(v){return v.players.map(p=>({name:p.name,seat:p.seat,isBot:!!
   win:p.stats?p.stats.win:null,lose:p.stats?p.stats.lose:null,
   banker:v.banker!=null&&v.banker===p.seat}));}
 // SCORE-LOGIC-END
-function xiDetail(events,players){return (events&&events.length)?events.map(e=>e.kind==='jokerDealt'?`${players[e.seat].name} 抓到${e.count}张王 王喜${e.pts}喜（抓到就算）`:`${players[e.seat].name} ${e.count}个${label(e.rank)}${e.jokers&&e.rank!==16?`（另配${e.jokers}王赖子不算喜）`:''} ${e.pts}喜${e.played?'':'（剩余未打）'}`).join('；'):'无';}
+function xiDetail(events,players){return (events&&events.length)?events.map(e=>e.kind==='jokerDealt'?(e.count===0?`${players[e.seat].name} 一张王都没有 无王喜${e.pts}喜（抓到就算）`:`${players[e.seat].name} 抓到${e.count}张王 王喜${e.pts}喜（抓到就算）`):`${players[e.seat].name} ${e.count}个${label(e.rank)}${e.jokers&&e.rank!==16?`（另配${e.jokers}王赖子不算喜）`:''} ${e.pts}喜${e.played?'':'（剩余未打）'}`).join('；'):'无';}
 function showPointStats(refresh){const v=S.view;if(!v)return;S.modalKind='points';
   const ps=v.pointStats||{ranks:[],playedPoints:0,remainingPoints:0,deskPoints:v.trick?v.trick.points||0:0};
   $('modalBox').className='box pointBox';
@@ -3397,7 +3400,7 @@ function showPointStats(refresh){const v=S.view;if(!v)return;S.modalKind='points
   $('modal').style.display='flex';}
 function showScore(refresh){const v=S.view;if(!v)return;S.modalKind='score';$('modalBox').className='box';
   const rows=scoreRows(v),hasStats=rows.some(r=>r.win!=null),hasXi=v.opts.xi!==false;
-  const showJk=v.opts.decks===4&&v.opts.jokers&&rows.some(r=>r.jokers!=null);
+  const showJk=(v.opts.decks===4||v.opts.decks===6)&&v.opts.jokers&&rows.some(r=>r.jokers!=null);
   const teamHtml=(v.teamInfo&&v.teamInfo.length)?`<table style="margin-bottom:8px"><tr><th>队伍</th><th>局内队伍分</th><th>抓分±拉分</th><th>队伍历史总分</th>${hasXi?'<th>本局喜分</th>':''}</tr>${v.teamInfo.map(t=>`<tr><td>${esc(t.names.join(' + '))}</td><td class="num ${t.roundScore>0?'pos':t.roundScore<0?'neg':'zero'}"><b style="font-size:16px">${t.roundScore}</b></td><td class="num">${t.captured}${t.pullAdj?` ${t.pullAdj>0?'+':''}${t.pullAdj}拉分`:(t.pullState==='no'?'（上下游同队不拉分）':'（拉分待下游定）')}</td><td class="num ${t.total>0?'pos':t.total<0?'neg':'zero'}">${t.total>0?'+':''}${t.total}</td>${hasXi?`<td class="num xi">${t.xi}喜</td>`:''}</tr>`).join('')}</table>`:'';
   $('modalBox').innerHTML=`<h3 style="text-align:center">记分器 · 第${v.round}/${v.opts.rounds||'不限'}局</h3>
   ${teamHtml}

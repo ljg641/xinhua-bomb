@@ -33,7 +33,7 @@ function sanitizeOpts(o={}){
   const game=o.game==='mahjong'?'mahjong':'bomb';
   return {
     game,
-    decks:pick(+o.decks,[2,3,4],3),
+    decks:pick(+o.decks,[2,3,4,6],3),
     rounds:pick(+o.rounds,[8,16,24,0],8), // 0=不限
     players:game==='mahjong'?4:pick(+o.players,[2,4],4),
     birds:pick(+o.birds,[2,4,6,8],6), // 红中麻将抓鸟数
@@ -45,7 +45,7 @@ function sanitizeOpts(o={}){
     lastSplit:true, // 拆炸无限制，旧选项忽略
     xi:bool(o.xi,true),
     straight:true,  // 单顺固定可出（旧opts忽略）
-    jokers:bool(o.jokers,true),       // 四王：4副王赖子开关
+    jokers:bool(o.jokers,true),       // 王赖子开关：4副八王/6副十二王，关=无王
     baoMing:false,  // 包庄固定不亮牌（旧opts忽略）
     four5:bool(o.four5,true),
     four2:bool(o.four2,true),
@@ -477,14 +477,14 @@ function doCut(room,pos){
     p.jokerXi=room.opts.xi?E.dealtJokerXi(room.opts.decks,p.dealtJokers,room.opts):0;
     if(p.jokerXi>0){
       room.xiEvents.push({seat:p.seat,rank:16,count:p.dealtJokers,total:p.dealtJokers,jokers:p.dealtJokers,pts:p.jokerXi,played:false,kind:'jokerDealt'});
-      room.log.push(`${p.name}抓到${p.dealtJokers}张王，王喜${p.jokerXi}喜`);
+      room.log.push(p.dealtJokers===0?`${p.name}一张王都没有，无王喜1喜`:`${p.name}抓到${p.dealtJokers}张王，王喜${p.jokerXi}喜`);
     }
   }
   room.mingHolders=room.players.filter(p=>p.hand.some(c=>c.rank===r&&c.suit===s&&(r!==16||c.joker===cutCard.joker))).map(p=>p.seat);
   if(room.opts.players===2){ // 2人1v1：不包庄不分组，拿到明牌者先出
     room.teams=[[0],[1]];room.leaderSeat=room.mingHolders[0]??room.cutter;
     beginPlay(room);room.log.push(`明牌 ${mingName(room.ming)}，2人局${room.players[room.leaderSeat].name}先出`);return;}
-  if(room.opts.decks>=4){groupByMing(room);beginPlay(room);room.log.push(`明牌 ${mingName(room.ming)}，4副牌不包庄，按明牌分组`);return;}
+  if(room.opts.decks>=4){groupByMing(room);beginPlay(room);room.log.push(`明牌 ${mingName(room.ming)}，${room.opts.decks}副牌不包庄，按明牌分组`);return;}
   room.phase='bao';
   room.baoQueue=[];const start=room.mingHolders[0]??room.cutter;
   for(let i=0;i<4;i++)room.baoQueue.push((start+i)%4); // 逆时针依次问
@@ -738,7 +738,7 @@ function aiCtx(room,seat){
     oppMinCards:opps.length?Math.min(...opps.map(x=>x.hand.length)):99,
     mateCards:mates.length?Math.min(...mates.map(x=>x.hand.length)):99,
     nextOppCards:next&&teamOf(room,next.seat)!==myTeam?next.hand.length:99,
-    straight:room.opts.straight,lastSplit:room.opts.lastSplit};
+    straight:room.opts.straight,lastSplit:room.opts.lastSplit,decks:room.opts.decks};
 }
 // 接一手抓尾分选牌（电脑/托管/提示）：必须管上对方最后一手，管上的一手里抓分最大的；
 // 管不上或管上也抓不到分（桌面+这手+喜都为0）返回null，电脑就不要（桌面分归上家）；
@@ -1043,7 +1043,7 @@ const server=http.createServer(async(req,res)=>{
     if(url.pathname==='/api/hint'){
       const target=room.trick&&room.trick.top&&room.trick.winner!==me.seat?room.trick.top:null;
       const choice=(room.tailGrab&&room.tailGrab.seat===me.seat)?tailChoice(room,me.seat)
-        :room.teams?E.aiChoose(me.hand,target,aiCtx(room,me.seat)):E.aiChoose(me.hand,target,{straight:room.opts.straight,lastSplit:room.opts.lastSplit});
+        :room.teams?E.aiChoose(me.hand,target,aiCtx(room,me.seat)):E.aiChoose(me.hand,target,{straight:room.opts.straight,lastSplit:room.opts.lastSplit,decks:room.opts.decks});
       return send(res,{cardIds:choice?choice.map(c=>c.id):[],seq:room.actionSeq||0});} // 带回合号：弱网迟到的提示前端按号丢弃，不污染下一手选牌
     if(url.pathname==='/api/auto'){me.auto=false;return send(res,{error:'托管功能已取消',...viewResp(room,me.id,knownAva)},410);}
     if(url.pathname==='/api/addbot'){
@@ -1096,7 +1096,7 @@ const server=http.createServer(async(req,res)=>{
   const pubRoot=path.join(__dirname,'public');
   let fp=path.join(pubRoot,'.'+rel);
   if(!(fp.startsWith(pubRoot+path.sep)&&fs.existsSync(fp)&&fs.statSync(fp).isFile())){
-    const FLAT_OK=new Set(['index.html','voice.js','mjtiles.js','cards.webp','table-bg.webp','hall-closeup.webp','lobby-art.webp','lobby-illustration.webp','lobby-clean.webp','deck2.webp','deck3.webp','deck4.webp',...['J','Q','K'].flatMap(r=>['S','H','D','C'].map(s=>`court-${r}${s}.svg`)),'joker-magician.webp',...OUTFITS.map(o=>`bg-${o}.webp`),'char-f.webp','char-m.webp',...['f','m'].flatMap(g=>OUTFITS.flatMap(o=>[`char-${g}-${o}.webp`,`card-${g}-${o}.webp`,`entr-${g}-${o}.webp`])),'lobby-bgm.mp3','table-bgm.mp3','sw.js','manifest.json','icon.svg','icon-192.png','icon-512.png','apple-touch-icon.png',
+    const FLAT_OK=new Set(['index.html','voice.js','mjtiles.js','cards.webp','table-bg.webp','hall-closeup.webp','lobby-art.webp','lobby-illustration.webp','lobby-clean.webp','deck2.webp','deck3.webp','deck4.webp','deck6.webp',...['J','Q','K'].flatMap(r=>['S','H','D','C'].map(s=>`court-${r}${s}.svg`)),'joker-magician.webp',...OUTFITS.map(o=>`bg-${o}.webp`),'char-f.webp','char-m.webp',...['f','m'].flatMap(g=>OUTFITS.flatMap(o=>[`char-${g}-${o}.webp`,`card-${g}-${o}.webp`,`entr-${g}-${o}.webp`])),'lobby-bgm.mp3','table-bgm.mp3','sw.js','manifest.json','icon.svg','icon-192.png','icon-512.png','apple-touch-icon.png',
       'splash-1179x2556.png','splash-1290x2796.png','splash-2556x1179.png','splash-2796x1290.png']);
     const baseName=path.basename(rel);
     fp=(rel==='/'+baseName&&FLAT_OK.has(baseName))?path.join(__dirname,baseName):null;
